@@ -1,0 +1,123 @@
+{
+  "id": 7,
+  "chapter": {
+    "en": "Chapter 2: Intervals, chords and Persian color",
+    "fa": "فصل ۲ «فاصله‌ها، آکوردها و رنگ ایرانی»"
+  },
+  "title": {
+    "en": "Major or minor chord: bright vs warm",
+    "fa": "آکورد ماژور یا مینور: روشن در برابر گرم"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Listen to three-note triads and distinguish the bright, sunny color of Major from the warm, thoughtful color of Minor.",
+    "fa": "به آکوردهای سه‌نتی گوش می‌دی و رنگِ روشن و شادِ «ماژور» رو از رنگِ گرم و عمیقِ «مینور» تشخیص می‌دی."
+  },
+  "see": {
+    "en": "A three-note chord (triad) stacks a root, a middle note (the 3rd), and a top note (the 5th). The outer notes are identical in both chords—only the middle note shifts by a single half step! In a Major chord the middle note is 4 semitones above the root, shining like morning sunlight. In a Minor chord it is 3 semitones above the root, glowing like warm evening candlelight.",
+    "fa": "آکوردِ سه‌نتی از سه نتِ پایه، وسط (سوم) و بالا (پنجم) ساخته می‌شه. نت اول و آخر توی هر دو یکیه و فقط نتِ وسط نیم‌پرده جابه‌جا می‌شه! در آکورد «ماژور» نت وسط ۴ نیم‌پرده بالاتره و صدایی روشن و آفتابی داره؛ در آکورد «مینور» نت وسط ۳ نیم‌پرده بالاتره و حسی گرم، لطیف و کمی غمگین می‌سازه."
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Tap 'Play sound': the app plays the three notes one by one (arpeggio) and then plays all three together.",
+      "Listen closely to the middle (second) note and the overall mood: bright/sunny (Major) or warm/wistful (Minor)?",
+      "Complete 10 random rounds and score >= 70% to pass."
+    ],
+    "fa": [
+      "روی «پخش صدا» بزن: اول سه نت تک‌تک پخش می‌شن و بعد هر سه با هم به صدا درمیان.",
+      "به نتِ دوم (وسط) و حال‌وهوای کلی آکورد دقت کن: روشن و شاد («ماژور») یا گرم و عمیق («مینور»)؟",
+      "۱۰ مرحله رو کامل کن و حداقل ۷۰٪ امتیاز بگیر."
+    ]
+  },
+  "practice": {
+    "type": "ear-choice",
+    "mode": "major-minor",
+    "rounds": 10
+  },
+  "selfCheck": {
+    "en": [
+      "Did I pay attention to the second note of the broken chord as well as the blended sound at the end?",
+      "Could I feel the emotional contrast between Major and Minor even when the starting root note changed?"
+    ],
+    "fa": [
+      "هم به نتِ وسط و هم به صدای هم‌زمانِ آخرِ آکورد دقت کردم؟",
+      "وقتی نتِ پایه عوض می‌شد باز هم تفاوتِ رنگِ ماژور و مینور رو حس کردم؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "Which note inside a three-note triad determines whether the chord sounds Major or Minor?",
+        "fa": "کدوم نت در یک آکوردِ سه‌نتی مشخص می‌کنه که صدای آکورد ماژور باشه یا مینور؟"
+      },
+      "options": {
+        "en": [
+          "The middle note (the 3rd of the chord)",
+          "The top note (the 5th)",
+          "How loud you press the keys"
+        ],
+        "fa": [
+          "نتِ وسط (فاصله‌ی سومِ آکورد)",
+          "نتِ بالایی (پنجمِ آکورد)",
+          "بلندیِ صدای کلیدها"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! Lowering the middle note by one half step turns a bright Major triad into a warm Minor triad.",
+        "fa": "کاملاً درسته! فقط با نیم‌پرده پایین آوردنِ نتِ وسط، آکورد ماژور تبدیل به مینور می‌شه."
+      },
+      "feedbackWrong": {
+        "en": "The root and 5th stay the same; the middle note (the 3rd) sets the Major or Minor color.",
+        "fa": "نت پایه و پنجم ثابت می‌مونن؛ این نتِ وسطه که رنگ ماژور یا مینور رو تعیین می‌کنه."
+      }
+    },
+    {
+      "question": {
+        "en": "How do musicians usually describe the sound color of a Major triad compared to a Minor triad?",
+        "fa": "معمولاً حس و رنگِ آکورد ماژور در مقایسه با مینور چطور توصیف می‌شه؟"
+      },
+      "options": {
+        "en": [
+          "Major sounds bright and sunny; Minor sounds warm, soft, or nostalgic",
+          "Major is fast and Minor is slow",
+          "They sound completely identical"
+        ],
+        "fa": [
+          "ماژور روشن و شاده؛ مینور گرم، لطیف و کمی خیال‌انگیز یا غمگینه",
+          "ماژور تنده و مینور کنده",
+          "هیچ فرقی با هم ندارن"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! Composers weave Major and Minor chords together like light and shadow in a painting.",
+        "fa": "آفرین! آهنگسازها از کنار هم گذاشتنِ ماژور و مینور مثل نور و سایه در نقاشی استفاده می‌کنن."
+      },
+      "feedbackWrong": {
+        "en": "Major and Minor describe harmonic color (bright vs warm/wistful), not speed.",
+        "fa": "ماژور و مینور رنگِ هماهنگی صدا (روشن در برابر گرم/غمگین) رو نشون می‌دن، نه سرعت رو."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Wonderful harmonic ear! You can now recognize Major and Minor triads across the keyboard.",
+    "fa": "گوشِ هارمونیکِ عالی! حالا آکوردهای ماژور و مینور رو در هر منطقه‌ای از کیبورد تشخیص می‌دی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we connect ear to voice in 'Echo me'—listening to a 3-note pattern and singing it back comfortably!",
+    "fa": "درس فردا: در تمرین «بشنو و بخوان»، یک الگوی سه‌نتی رو می‌شنویم و با صدای راحت تکرارش می‌کنیم!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

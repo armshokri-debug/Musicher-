@@ -1,0 +1,124 @@
+{
+  "id": 2,
+  "chapter": {
+    "en": "Chapter 1: Pulse",
+    "fa": "فصل ۱ «نبض و ضرب»"
+  },
+  "title": {
+    "en": "Tempo: slow, medium, and fast",
+    "fa": "تمپو: کند، متوسط و تند"
+  },
+  "minutes": 5,
+  "goal": {
+    "en": "Keep the beat completely even at different tempos and try the tempo slider from slow to brisk.",
+    "fa": "توی سرعت‌های مختلف ضرب رو کاملاً یکنواخت نگه می‌داری و اسلایدرِ سرعت رو از کند تا تند امتحان می‌کنی."
+  },
+  "see": {
+    "en": "Tempo is the speed of the pulse, measured in Beats Per Minute (BPM). At 60 BPM there is one beat every second, like a clock; at 88 BPM the pulse walks briskly. No matter the tempo, the distance between beats must stay equal—never hit harder just because the tempo is faster!",
+    "fa": "«تمپو» یعنی سرعتِ نبضِ موسیقی که با تعداد ضرب در دقیقه (BPM) سنجیده می‌شه. توی سرعت ۶۰، هر ثانیه یک ضرب داریم؛ توی سرعت ۸۸ قدم‌ها تندتر می‌شه. در هر سرعتی، فاصله‌ی بین ضرب‌ها باید کاملاً مساوی بمونه—وقتی سرعت بالاتره، محکم‌تر ضربه نزن!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Listen to the demo at a brisk 88 BPM and notice how light and even the beats sound.",
+      "Use the tempo slider (50%–120%) if you want to warm up slower first, then try 100%.",
+      "Complete the 8-beat exercise with at least 80% Perfect or Good timing."
+    ],
+    "fa": [
+      "به نمونه‌ی صوتی با سرعت ۸۸ گوش بده و ببین ضرب‌ها چقدر سبک و منظم هستن.",
+      "اگه دوست داری اول با اسلایدرِ سرعت (۵۰٪ تا ۱۲۰٪) کمی کندتر گرم کن و بعد روی ۱۰۰٪ بزن.",
+      "تمرین ۸ ضربی رو با دقتِ حداقل ۸۰٪ کامل کن."
+    ]
+  },
+  "practice": {
+    "type": "rhythm-tap",
+    "tempo": 88,
+    "meter": "4/4",
+    "pattern": "1 1 1 1 | 1 1 1 1"
+  },
+  "selfCheck": {
+    "en": [
+      "Did my hand stay light without tensing up at the faster tempo?",
+      "Did I keep the spacing between beats steady instead of rushing ahead of the click?"
+    ],
+    "fa": [
+      "توی سرعتِ بالاتر دستم سبک و بدون انقباض موند؟",
+      "فاصله‌ی بین ضرب‌ها رو ثابت نگه داشتم و از کلیک جلو نیفتادم؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "What does BPM stand for in music?",
+        "fa": "واحد BPM در موسیقی نشان‌دهنده‌ی چیه؟"
+      },
+      "options": {
+        "en": [
+          "Beats Per Minute (how many pulses happen in one minute)",
+          "Bars Per Melody",
+          "How loud you should strike the instrument"
+        ],
+        "fa": [
+          "تعداد ضرب در دقیقه (سرعتِ نبض موسیقی)",
+          "تعداد میزان در هر آهنگ",
+          "شدت و بلندیِ صدای ساز"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! BPM measures tempo—how many beats occur in 60 seconds.",
+        "fa": "کاملاً درسته! BPM سرعتِ نبض یا تعداد ضرب‌ها در هر دقیقه رو نشون می‌ده."
+      },
+      "feedbackWrong": {
+        "en": "BPM means Beats Per Minute, which measures the speed (tempo) of the pulse.",
+        "fa": "BPM یعنی تعداد ضرب در دقیقه و سرعت (تمپو) رو مشخص می‌کنه."
+      }
+    },
+    {
+      "question": {
+        "en": "When a rhythm is tricky at full speed, what is the smartest way to practice it?",
+        "fa": "وقتی یک ریتم توی سرعتِ اصلی برات سخته، بهترین روش تمرین چیه؟"
+      },
+      "options": {
+        "en": [
+          "Lower the tempo slider to a comfortable slow speed, master it cleanly, then gradually speed up",
+          "Tap randomly as fast as possible",
+          "Skip the rests"
+        ],
+        "fa": [
+          "اسلایدرِ سرعت رو بیاری پایین، توی سرعتِ کند دقیق بزنی و کم‌کم سرعت رو بالا ببری",
+          "با نهایت سرعت و شانسی ضربه بزنی",
+          "سکوت‌ها رو حذف کنی"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! Slow, accurate practice builds clean muscle memory much faster than rushing.",
+        "fa": "دقیقاً! تمرینِ آروم و دقیق، خیلی زودتر از عجله کردن دستت رو راه می‌ندازه."
+      },
+      "feedbackWrong": {
+        "en": "Slowing down the tempo until you can tap cleanly is the golden rule of rhythm practice.",
+        "fa": "کم کردنِ سرعت تا جایی که بتونی تمیز و دقیق بزنی، قانون طلایی تمرین ریتمه."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Well done! You practiced keeping an even pulse at a brisker tempo and learned how BPM and the tempo slider work.",
+    "fa": "آفرین! حفظِ ضربِ یکنواخت در سرعتِ بالاتر رو تمرین کردی و با مفهوم BPM آشنا شدی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we will combine short 1-beat quarter notes with longer 2-beat half notes.",
+    "fa": "درس فردا: نت‌های سیاه (۱ ضربی) رو با نت‌های کشیده‌ترِ سفید (۲ ضربی) ترکیب می‌کنیم."
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "id": 5,
+  "chapter": {
+    "en": "Chapter 1: Pitch and direction",
+    "fa": "فصل ۱ «زیر و بمی و جهت صدا»"
+  },
+  "title": {
+    "en": "Small intervals: 2nd and 3rd",
+    "fa": "فاصله‌های کوچک: دوم و سوم"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Recognize the sound of a 2nd (neighbor step) compared to a 3rd (sweet doorbell skip).",
+    "fa": "صدای «فاصله‌ی دوم» (پله‌ی همسایه) رو در برابر «فاصله‌ی سوم» (پرشِ شیرینِ سه‌نتی) تشخیص می‌دی."
+  },
+  "see": {
+    "en": "An 'interval' is the musical distance between two notes, counted by how many letter names it spans (including start and end): 1) A 2nd spans 2 letters (like C–D): it is a close neighbor step. 2) A 3rd spans 3 letters (like C–E, skipping D): it sounds like a sweet, open doorbell chime!",
+    "fa": "به فاصله‌ی بین دو نت در موسیقی «فاصله» (Interval) می‌گن و با شمردنِ نام نت‌ها از مبدا تا مقصد نام‌گذاری می‌شه: ۱) «فاصله‌ی دوم» دو نامِ همسایه رو در بر می‌گیره (مثل دو تا ر) و همون حرکتِ پله‌ایه. ۲) «فاصله‌ی سوم» سه نام رو در بر می‌گیره (مثل دو تا می، با رد کردنِ ر) و صدایی شیرین و باز مثل زنگِ در داره!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Tap 'Play sound' to hear two notes starting from a random pitch.",
+      "Listen for the character: does it step right next door (2nd) or ring with a sweet doorbell skip (3rd)?",
+      "Complete all 10 rounds with >= 70% accuracy."
+    ],
+    "fa": [
+      "روی «پخش صدا» بزن تا دو نت پخش بشن.",
+      "به حسِ فاصله دقت کن: آیا رفت روی پله‌ی بغل‌دستی («فاصلهٔ دوم») یا مثل زنگِ در یک نت از وسط جا انداخت («فاصلهٔ سوم»)؟",
+      "۱۰ مرحله رو با امتیاز حداقل ۷۰٪ کامل کن."
+    ]
+  },
+  "practice": {
+    "type": "ear-choice",
+    "mode": "small-intervals",
+    "rounds": 10
+  },
+  "selfCheck": {
+    "en": [
+      "Could I hear how the 2nd feels close and step-like while the 3rd feels harmonious and open?",
+      "Did I test singing the hidden middle note when checking for a 3rd?"
+    ],
+    "fa": [
+      "فرقِ نزدیکیِ فاصله‌ی دوم با صدای باز و شیرینِ فاصله‌ی سوم رو حس کردم؟",
+      "توی فاصله‌ی سوم تونستم نتِ پنهانِ وسط رو توی ذهنم پیدا کنم؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "Why is the distance from C to E called a '3rd'?",
+        "fa": "چرا به فاصله‌ی بین نت «دو» (C) تا «می» (E) فاصله‌ی «سوم» می‌گن؟"
+      },
+      "options": {
+        "en": [
+          "Because counting from the first note to the last note spans 3 letter names: C (1) – D (2) – E (3)",
+          "Because it lasts 3 beats",
+          "Because you play it 3 times"
+        ],
+        "fa": [
+          "چون با شمردن از نت اول تا آخر، ۳ نام نت رو طی می‌کنیم: دو (۱) – ر (۲) – می (۳)",
+          "چون ۳ ضرب طول می‌کشه",
+          "چون ۳ بار نواخته می‌شه"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! Intervals always count both the starting letter and the ending letter: C–D–E = 3rd.",
+        "fa": "کاملاً درسته! در شمارش فاصله‌ها همیشه هم نت اول و هم نت آخر شمرده می‌شن: دو، ر، می = سوم."
+      },
+      "feedbackWrong": {
+        "en": "Count the letter names inclusively: C (1), D (2), E (3) makes a 3rd.",
+        "fa": "نام نت‌ها رو از اول تا آخر بشمر: دو (۱)، ر (۲)، می (۳)؛ پس فاصله‌ی سومه."
+      }
+    },
+    {
+      "question": {
+        "en": "Which interval is the exact same thing as a neighbor 'step'?",
+        "fa": "کدوم فاصله دقیقاً معادلِ همون حرکت «پله» (همسایه) است؟"
+      },
+      "options": {
+        "en": [
+          "A 2nd (such as C to D)",
+          "A 3rd (such as C to E)",
+          "An Octave"
+        ],
+        "fa": [
+          "فاصله‌ی دوم (مثل دو به ر)",
+          "فاصله‌ی سوم (مثل دو به می)",
+          "اکتاو"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! Every step from one letter to its immediate neighbor is a 2nd.",
+        "fa": "آفرین! هر حرکتِ پله‌ای به نت همسایه، یک «فاصله‌ی دوم» است."
+      },
+      "feedbackWrong": {
+        "en": "Moving from one note to the very next neighbor (like C to D) spans 2 letters, so it is a 2nd.",
+        "fa": "حرکت به نتِ بغل‌دستی (مثل دو به ر) دو نام داره و بهش فاصله‌ی دوم می‌گن."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Chapter 1 complete! You can hear high/low, same/different, melody contour, and distinguish 2nds from 3rds.",
+    "fa": "فصل اول کامل شد! حالا زیر و بمی، یکسانی، جهت ملودی و فاصله‌های دوم و سوم رو با گوش می‌شناسی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we start Chapter 2 with wide leaps—the 4th, the 5th, and the Octave!",
+    "fa": "درس فردا: فصل دوم رو با پرش‌های بزرگ یعنی «فاصله‌ی چهارم، پنجم و اکتاو» شروع می‌کنیم!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

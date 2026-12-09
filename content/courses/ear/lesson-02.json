@@ -1,0 +1,123 @@
+{
+  "id": 2,
+  "chapter": {
+    "en": "Chapter 1: Pitch and direction",
+    "fa": "فصل ۱ «زیر و بمی و جهت صدا»"
+  },
+  "title": {
+    "en": "Same or different: pitch memory",
+    "fa": "یکسان یا متفاوت: حافظه‌ی صدا"
+  },
+  "minutes": 5,
+  "goal": {
+    "en": "Hold the first note in your mind's ear and decide whether the second note is the exact same pitch (unison) or different.",
+    "fa": "صدای نتِ اول رو توی ذهنت نگه می‌داری و تشخیص می‌دی نتِ دوم دقیقاً همون صداست (هم‌صدا) یا تغییر کرده."
+  },
+  "see": {
+    "en": "When two notes have the exact same pitch, musicians call it a unison (Same ＝). To spot whether the second note changed, hold the first note silently in your head like a steady laser beam. If the second note blends right into that beam without moving up or down, choose Same!",
+    "fa": "وقتی دو نت دقیقاً یک فرکانس و زیر و بمی دارن، بهش می‌گن «هم‌صدا» یا یکسان (＝). برای اینکه بفهمی نت دوم عوض شده یا نه، صدای نت اول رو مثل یک خطِ صاف توی ذهنت نگه دار؛ اگه نت دوم هیچ تکونی به بالا یا پایین نخورد، گزینهٔ «یکسان» رو بزن!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Tap 'Play sound' and lock the first note into your memory.",
+      "Compare the second note: did it stay on the exact same pitch (Same ＝) or move to a new pitch (Different ≠)?",
+      "Complete 10 random rounds and reach at least 70% to pass."
+    ],
+    "fa": [
+      "روی «پخش صدا» بزن و صدای نت اول رو توی ذهنت قفل کن.",
+      "نت دوم رو باهاش مقایسه کن: آیا دقیقاً همون نت موند («یکسان ＝») یا جا‌به‌جا شد («متفاوت ≠»)؟",
+      "۱۰ مرحله‌ی تصادفی رو کامل کن و حداقل ۷۰٪ امتیاز بگیر."
+    ]
+  },
+  "practice": {
+    "type": "ear-choice",
+    "mode": "same-different",
+    "rounds": 10
+  },
+  "selfCheck": {
+    "en": [
+      "Did I keep hearing the first note in my mind while waiting for the second note?",
+      "Did I use 'Play again' whenever I wanted a second listen?"
+    ],
+    "fa": [
+      "تا وقتی نت دوم پخش بشه، صدای نت اول رو توی ذهنم نگه داشتم؟",
+      "هر جا شک داشتم از دکمه‌ی «پخش دوباره» استفاده کردم؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "What do musicians call two notes that have the exact same pitch?",
+        "fa": "در موسیقی به دو نتی که دقیقاً یک صدا و زیر و بمی دارن چی می‌گن؟"
+      },
+      "options": {
+        "en": [
+          "Unison (the exact same pitch)",
+          "An octave leap",
+          "A minor chord"
+        ],
+        "fa": [
+          "هم‌صدا یا یونیژن (Unison)",
+          "پرش اکتاو",
+          "آکورد مینور"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! Unison means 'one sound'—two notes sharing the exact same pitch.",
+        "fa": "درسته! هم‌صدا (Unison) یعنی دو نت که دقیقاً روی یک درجه و فرکانس قرار دارن."
+      },
+      "feedbackWrong": {
+        "en": "When two notes share the exact same pitch with zero distance between them, it is called unison.",
+        "fa": "وقتی بین دو نت هیچ فاصله‌ای نباشه و کاملاً یکسان باشن، بهش هم‌صدا (Unison) می‌گن."
+      }
+    },
+    {
+      "question": {
+        "en": "Why is holding the first note in your memory so important for ear training?",
+        "fa": "چرا نگه داشتنِ صدای نت اول در ذهن، کلیدِ اصلیِ تربیت گوشه؟"
+      },
+      "options": {
+        "en": [
+          "Because you can only judge the second note by comparing it against your memory of the first note",
+          "Because the first note is always C4",
+          "Because the second note is silent"
+        ],
+        "fa": [
+          "چون فقط با مقایسه‌ی نت دوم با خاطره‌ی نت اول می‌تونی فاصله و تغییرش رو بسنجی",
+          "چون نت اول همیشه دوی وسطه",
+          "چون نت دوم بی‌صداست"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! Musical listening is all about comparing what you hear now with what you heard a moment ago.",
+        "fa": "آفرین! تربیت گوش یعنی مقایسه‌ی صدایی که الان می‌شنوی با صدایی که یک لحظه قبل شنیدی."
+      },
+      "feedbackWrong": {
+        "en": "Remembering the first pitch gives your ear the reference point to measure the second pitch.",
+        "fa": "نگه داشتن نت اول توی ذهن، نقطه‌ی مرجع رو بهت می‌ده تا نت دوم رو باهاش مقایسه کنی."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Sharp pitch memory! You practiced locking a reference pitch into your mind and spotting whether the next note stayed the same or changed.",
+    "fa": "حافظه‌ی شنیداری عالی! یاد گرفتی نتِ مرجع رو توی ذهنت نگه داری و یکسان یا متفاوت بودنِ نت دوم رو تشخیص بدی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: when two notes ARE different, did they move by a close neighbor Step or a wider Skip?",
+    "fa": "درس فردا: وقتی دو نت متفاوت هستن، آیا به نتِ همسایه رفتن («پله») یا از روی نت پریدن («پرش»)؟"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

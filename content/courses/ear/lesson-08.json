@@ -1,0 +1,123 @@
+{
+  "id": 8,
+  "chapter": {
+    "en": "Chapter 2: Intervals, chords and Persian color",
+    "fa": "فصل ۲ «فاصله‌ها، آکوردها و رنگ ایرانی»"
+  },
+  "title": {
+    "en": "Echo me: listen and sing back",
+    "fa": "بشنو و تکرار کن: هم‌خوانیِ ۳ نت"
+  },
+  "minutes": 5,
+  "goal": {
+    "en": "Listen to a 3-note stepwise pattern (C–D–E / Do–Re–Mi), hear it in your mind, and sing it back gently without strain.",
+    "fa": "به الگوی سه‌نتیِ «دو – ر – می» گوش می‌دی، توی ذهنت مرورش می‌کنی و با صدای راحت و بدون فشار می‌خونیش."
+  },
+  "see": {
+    "en": "You don't need to be a professional singer to use your voice for ear training! When you sing or hum a phrase back ('Echo me'), your brain links the sound directly to physical sensation. If C4–D4–E4 feels high for your natural speaking voice, toggle 'Low voice (1 octave lower)' so it plays in the C3–D3–E3 range.",
+    "fa": "برای استفاده از صدات توی تربیت گوش، اصلاً نیازی نیست خواننده‌ی حرفه‌ای باشی! وقتی چند نت رو می‌شنوی و آروم با «لا» یا «دو – ر – می» تکرارش می‌کنی، مغزت صدا رو عمیق‌تر درک می‌کنه. اگه منطقه‌ی C4 برات زیره، دکمه‌ی «صدای بم (یک اکتاو پایین‌تر)» رو روشن کن تا نت‌ها در منطقه‌ی راحتِ C3 پخش بشن."
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Tap 'Listen to notes' and hear the three ascending steps: C4 – D4 – E4 (Do – Re – Mi).",
+      "Pause one second to hear the starting note silently in your head, take a relaxed breath, and hum or sing the three notes on 'La' or 'Do–Re–Mi'.",
+      "Listen once more to check that your pitch matched comfortably, then tap the confirm button."
+    ],
+    "fa": [
+      "روی «شنیدن نت‌ها» بزن و به سه پله‌ی رو به بالای «دو – ر – می» (C4 – D4 – E4) گوش بده.",
+      "یک ثانیه مکث کن تا نتِ اول توی ذهنت ساخته بشه، بعد با یه نفسِ راحت با «لا» یا «دو – ر – می» زمزمه‌ش کن.",
+      "یک بار دیگه پخش کن تا مطمئن بشی صدات با نت‌ها هماهنگ بوده و بعد دکمه‌ی تأیید رو بزن."
+    ]
+  },
+  "practice": {
+    "type": "listen-sing",
+    "tempo": 60,
+    "notes": ["C4", "D4", "E4"]
+  },
+  "selfCheck": {
+    "en": [
+      "Did I hear the first note silently in my head before starting to sing?",
+      "Was my throat relaxed and comfortable (using the low-octave toggle if needed)?"
+    ],
+    "fa": [
+      "قبل از شروعِ خوندن، صدای نت اول رو توی ذهنم ساختم؟",
+      "گلو و صدام کاملاً راحت و بدون فشار بود (و در صورت نیاز از دکمه‌ی یک اکتاو پایین‌تر استفاده کردم)؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "What is the best habit right before singing back a note or short melody?",
+        "fa": "بهترین کار درست قبل از اینکه یک نت یا ملودی کوتاه رو با صدات تکرار کنی چیه؟"
+      },
+      "options": {
+        "en": [
+          "Pause for a moment to hear the starting note clearly in your mind (audiation) and take a calm breath",
+          "Shout as loudly as possible",
+          "Tilt your chin high up in the air"
+        ],
+        "fa": [
+          "یک لحظه مکث کنی، صدای نتِ شروع رو واضح توی ذهنت بشنوی و با نفسِ آروم بخونی",
+          "با صدای خیلی بلند داد بزنی",
+          "چانه‌ات رو به سمت بالا بکشی"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! Hearing the note mentally first (audiation) guides your vocal cords straight to the pitch.",
+        "fa": "کاملاً درسته! وقتی اول نت رو توی ذهنت می‌شنوی، حنجره‌ات مستقیم می‌ره سراغ همون کوک."
+      },
+      "feedbackWrong": {
+        "en": "Always imagine the pitch clearly in your mind and breathe gently before singing.",
+        "fa": "همیشه قبل از خوندن، نت رو توی ذهنت تصور کن و بدون هیچ فشاری به گلو زمزمه کن."
+      }
+    },
+    {
+      "question": {
+        "en": "What are the solfege syllables for the three ascending notes C – D – E?",
+        "fa": "نام سلفژِ سه نتِ همسایه‌ی C – D – E به ترتیب چیه؟"
+      },
+      "options": {
+        "en": [
+          "Do – Re – Mi",
+          "Sol – La – Si",
+          "Fa – Sol – La"
+        ],
+        "fa": [
+          "دو – ر – می",
+          "سل – لا – سی",
+          "فا – سل – لا"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! C – D – E is Do – Re – Mi.",
+        "fa": "آفرین! نت‌های C – D – E همون «دو – ر – می» هستن."
+      },
+      "feedbackWrong": {
+        "en": "C is Do, D is Re, and E is Mi.",
+        "fa": "C یعنی دو، D یعنی ر، و E یعنی می."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Great vocal-ear connection! Singing back short patterns is one of the most powerful ways to internalize music.",
+    "fa": "ارتباطِ عالی بین گوش و صدا! زمزمه کردنِ الگوهای کوتاه، قوی‌ترین راه برای درونی کردنِ موسیقیه."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we listen to the delicate Persian quarter-tone step (koron) compared with a standard semitone!",
+    "fa": "درس فردا: به ظرافتِ فاصله‌ی ایرانیِ «کُرُن» (ربع‌پرده) در مقایسه با نیم‌پرده‌ی معمولی گوش می‌دیم!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "id": 8,
+  "chapter": {
+    "en": "Chapter 2: Inside the beat",
+    "fa": "فصل ۲ «درونِ ضرب»"
+  },
+  "title": {
+    "en": "Ties and flowing phrases",
+    "fa": "خط اتحاد و پیوستگی میزان‌ها"
+  },
+  "minutes": 5,
+  "goal": {
+    "en": "Understand how a tie merges two notes into one sustained duration and tap a balanced two-bar phrase.",
+    "fa": "می‌بینی خط اتحاد چطور دو نت رو به یک کششِ واحد تبدیل می‌کنه و یک جمله‌ی دو میزانیِ متقارن می‌زنی."
+  },
+  "see": {
+    "en": "What if a composer wants a note at the end of bar 1 to keep ringing into bar 2? Because a bar line closes bar 1, they write a note at the end of bar 1, another at the start of bar 2, and join them with a curved Tie. You strike only the first note and hold through the second! Today we practice the building blocks of long held notes across two bars: '1 1 2 | 2 1 1'.",
+    "fa": "اگه بخوایم نتی که آخرِ میزان اول شروع شده، توی میزان دوم هم بدونِ قطع شدن ادامه پیدا کنه چی؟ چون خط میزان وسطش قرار می‌گیره، دو تا نت می‌نویسن و با یک کمانِ «خط اتحاد» به هم وصلشون می‌کنن؛ یعنی فقط اولی رو می‌زنی و تا پایان دومی نگه می‌داری! امروز الگوی دو میزانیِ «1 1 2 | 2 1 1» رو تمرین می‌کنیم."
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Listen to the demo and feel the mirror symmetry between bar 1 ('1 1 2') and bar 2 ('2 1 1').",
+      "Tap 'Start tap practice' and hold the 2-beat half note at the end of bar 1 right up to the downbeat of bar 2.",
+      "Hold the 2-beat half note at the start of bar 2 before finishing with two crisp quarter notes on beats 3 and 4."
+    ],
+    "fa": [
+      "به نمونه گوش بده و تقارنِ قشنگِ میزان اول («1 1 2») و میزان دوم («2 1 1») رو حس کن.",
+      "تمرین رو شروع کن و نتِ ۲ ضربیِ آخرِ میزان اول رو کامل تا سرِ میزان دوم نگه دار.",
+      "توی میزان دوم، نتِ ۲ ضربیِ اول رو صبر کن و بعد دو نت سیاه رو سرِ ضرب ۳ و ۴ بزن."
+    ]
+  },
+  "practice": {
+    "type": "rhythm-tap",
+    "tempo": 72,
+    "meter": "4/4",
+    "pattern": "1 1 2 | 2 1 1"
+  },
+  "selfCheck": {
+    "en": [
+      "Did I hold beat 4 of bar 1 without tapping early?",
+      "Did I wait through beat 2 of bar 2 so my final two taps landed on beats 3 and 4?"
+    ],
+    "fa": [
+      "ضرب ۴ در میزان اول رو بدون عجله صبر کردم؟",
+      "توی میزان دوم، ضرب ۲ رو نگه داشتم تا دو ضربه‌ی آخرم دقیقاً روی ضرب ۳ و ۴ بیفته؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "When two notes of the same pitch are connected by a tie across a bar line, how do you play them?",
+        "fa": "وقتی دو نتِ هم‌نام از دو طرفِ خط میزان با «خط اتحاد» به هم وصل بشن، چطور اجراشون می‌کنی؟"
+      },
+      "options": {
+        "en": [
+          "Strike only the first note and hold it for the combined beats of both notes",
+          "Strike both notes extra loudly",
+          "Skip both notes"
+        ],
+        "fa": [
+          "فقط نت اول رو می‌زنی و به اندازه‌ی مجموعِ ضرب‌های هر دو نت نگهش می‌داری",
+          "هر دو نت رو جدا و محکم می‌زنی",
+          "از هر دو نت رد می‌شی"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! A tie adds the two durations together into one single unbroken sound.",
+        "fa": "کاملاً درسته! خط اتحاد کششِ دو نت رو با هم جمع می‌کنه و فقط یک بار ضربه می‌زنی."
+      },
+      "feedbackWrong": {
+        "en": "Never re-strike the second note of a tie—hold the first note through the combined duration.",
+        "fa": "نتِ دوم در خط اتحاد دوباره زده نمی‌شه؛ صدای نت اول رو تا پایانِ نت دوم نگه می‌داری."
+      }
+    },
+    {
+      "question": {
+        "en": "If a quarter note (1 beat) on beat 4 is tied across the bar line to a half note (2 beats) on beat 1, how many total beats does that sound last?",
+        "fa": "اگه یک نت سیاه (۱ ضرب) در آخر میزان با خط اتحاد به یک نت سفید (۲ ضرب) در اول میزان بعد وصل بشه، کلِ اون صدا چند ضرب طول می‌کشه؟"
+      },
+      "options": {
+        "en": [
+          "3 beats total (1 + 2 = 3)",
+          "1 beat",
+          "2 beats"
+        ],
+        "fa": [
+          "۳ ضرب کامل (۱ + ۲ = ۳)",
+          "۱ ضرب",
+          "۲ ضرب"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! 1 beat + 2 beats = 3 continuous beats across the bar line.",
+        "fa": "آفرین! ۱ ضرب به‌اضافه‌ی ۲ ضرب می‌شه ۳ ضربِ پیوسته از روی خط میزان."
+      },
+      "feedbackWrong": {
+        "en": "Add the two durations together: 1 beat (quarter) + 2 beats (half) = 3 beats.",
+        "fa": "کششِ دو نت با هم جمع می‌شه: ۱ ضرب + ۲ ضرب = ۳ ضرب."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Chapter 2 complete! You now know eighth notes, 2/4–3/4–4/4 meters, dotted notes, and ties across the bar line.",
+    "fa": "فصل دوم تمام شد! حالا نت چنگ، کسرهای میزان، نت نقطه‌دار و خط اتحاد رو کامل می‌شناسی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we begin Chapter 3 (Rhythm of the world) with triplets—fitting three even notes inside one single beat!",
+    "fa": "درس فردا: فصل سوم (ریتم‌های جهان) رو با «تریوله» یعنی سه نتِ مساوی در دلِ یک ضرب شروع می‌کنیم!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

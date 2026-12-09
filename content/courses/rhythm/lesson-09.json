@@ -1,0 +1,124 @@
+{
+  "id": 9,
+  "chapter": {
+    "en": "Chapter 3: Rhythm of the world",
+    "fa": "فصل ۳ «ریتم‌های جهان»"
+  },
+  "title": {
+    "en": "Triplets: three inside one beat",
+    "fa": "تریوله: سه نت در دلِ یک ضرب"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Divide a single beat into three equal thirds (⅓ + ⅓ + ⅓) and switch smoothly between quarter notes and a triplet.",
+    "fa": "یک ضرب رو به سه قسمتِ کاملاً مساوی (⅓ + ⅓ + ⅓) تقسیم می‌کنی و بین نت سیاه و تریوله روان جابه‌جا می‌شی."
+  },
+  "see": {
+    "en": "Eighth notes split a beat into 2 halves, while a Triplet splits a single beat into 3 equal thirds (⅓ beat each, marked with a small '3'). To feel a triplet naturally, say a smooth 3-syllable word like 'tri-po-let' or 'pa-ri-sa' inside one beat: 'ONE, TWO-pa-ri, THREE, FOUR'!",
+    "fa": "نت‌های چنگ هر ضرب رو به ۲ نیمه تقسیم می‌کردن، اما «تریوله» (سه بر دو) یک ضربِ واحد رو به ۳ قسمتِ کاملاً مساوی (هر کدوم یک‌سوم ضرب) تقسیم می‌کنه. برای اینکه تریوله رو راحت حس کنی، توی دلِ ضربِ دوم یک کلمه‌ی سه‌بخشیِ روان مثل «پَ-ری-سا» یا «یک-دو-سه» بگو: «یک، پَ-ری-سا، سه، چهار»!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Play the demo and hear how beat 2 rolls smoothly with three equal taps ('0.33 0.33 0.34') before landing right on beat 3.",
+      "Use the tempo slider to slow down to 80% first if you want extra room to feel the three equal thirds.",
+      "Tap beat 1, the 3-note triplet across beat 2, then steady quarter notes on beats 3 and 4."
+    ],
+    "fa": [
+      "به نمونه گوش بده و ببین چطور توی ضربِ دوم، سه ضربه‌ی مساوی («⅓ ⅓ ⅓») نرم می‌چرخن و درست به ضرب ۳ می‌رسن.",
+      "اگه دوست داری اول با اسلایدر سرعت رو بذار روی ۸۰٪ تا سه قسمتِ مساویِ تریوله راحت توی دستت بشینه.",
+      "ضرب ۱، تریوله‌ی سه‌تایی روی ضرب ۲، و بعد دو نت سیاه روی ضرب ۳ و ۴ رو بزن."
+    ]
+  },
+  "practice": {
+    "type": "rhythm-tap",
+    "tempo": 64,
+    "meter": "4/4",
+    "pattern": "1 0.33 0.33 0.34 1 1"
+  },
+  "selfCheck": {
+    "en": [
+      "Were all three taps of the triplet spaced evenly (instead of two fast + one slow)?",
+      "Did the note after the triplet land right on the 3rd metronome click?"
+    ],
+    "fa": [
+      "هر سه ضربه‌ی تریوله با فاصله‌ی کاملاً مساوی زده شدن (نه دو تا تند و یکی کند)؟",
+      "نتِ بعد از تریوله دقیقاً روی کلیکِ سوم مترونوم نشست؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "How many equal notes make up an eighth-note triplet inside a single quarter-note beat?",
+        "fa": "در یک «تریوله»، چند نتِ مساوی در دلِ یک ضربِ سیاه جا می‌گیرن؟"
+      },
+      "options": {
+        "en": [
+          "3 equal notes (each lasting ⅓ of a beat)",
+          "2 notes",
+          "6 notes"
+        ],
+        "fa": [
+          "۳ نتِ کاملاً مساوی (هر کدوم یک‌سومِ ضرب)",
+          "۲ نت",
+          "۶ نت"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! A triplet divides one beat into three equal thirds.",
+        "fa": "درسته! تریوله یک ضرب رو به سه بخشِ کاملاً مساوی تقسیم می‌کنه."
+      },
+      "feedbackWrong": {
+        "en": "'Tri-plet' means three equal notes sharing one beat.",
+        "fa": "تریوله یعنی سه نتِ برابر که در زمانِ یک ضرب اجرا می‌شن."
+      }
+    },
+    {
+      "question": {
+        "en": "What is the most common mistake beginners make when tapping a triplet?",
+        "fa": "رایج‌ترین اشتباه موقع زدنِ تریوله چیه؟"
+      },
+      "options": {
+        "en": [
+          "Rushing the first two notes so it sounds uneven instead of three equal syllables",
+          "Playing softly",
+          "Using the spacebar"
+        ],
+        "fa": [
+          "دو نت اول رو تند زدن و نت سوم رو جدا کردن، به‌جای سه قسمتِ کاملاً یکنواخت",
+          "آروم ضربه زدن",
+          "استفاده از کلید فاصله"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! Speaking a smooth 3-syllable word keeps all three notes evenly spaced.",
+        "fa": "آفرین! گفتنِ یک کلمه‌ی سه‌بخشیِ روان کمک می‌کنه هر سه نت کاملاً هم‌اندازه بمونن."
+      },
+      "feedbackWrong": {
+        "en": "Rushing the first two notes turns a triplet into two sixteenth notes and an eighth; keep all three thirds equal.",
+        "fa": "تند زدنِ دو نت اول تعادل تریوله رو به هم می‌زنه؛ هر سه بخش باید کاملاً مساوی باشن."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Smooth rolling triplets! You can now divide a beat into both 2 (eighths) and 3 (triplets).",
+    "fa": "تریوله‌های روان و عالی! حالا بلدی هر ضرب رو هم به ۲ قسمت و هم به ۳ قسمتِ مساوی تقسیم کنی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we dive into 6/8 meter—the swinging two-wave groove heard across Persian folk and dance music!",
+    "fa": "درس فردا: وارد میزانِ شیرینِ ۶/۸ می‌شیم؛ ریتمِ موج‌دار و محبوبِ موسیقی محلی و شاد ایرانی!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

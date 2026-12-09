@@ -1,0 +1,124 @@
+{
+  "id": 7,
+  "chapter": {
+    "en": "Chapter 2: Inside the beat",
+    "fa": "فصل ۲ «درونِ ضرب»"
+  },
+  "title": {
+    "en": "Dotted notes: 1.5 beats + half beat",
+    "fa": "نت‌های نقطه‌دار: یک‌ونیم ضرب + نیم ضرب"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Tap the classic dotted-quarter + eighth-note pattern (1.5 + 0.5 + 1 + 1) by counting '1-and-2, and, 3, 4'.",
+    "fa": "الگوی معروفِ «سیاه نقطه‌دار + چنگ» (1.5 0.5 1 1) رو با شمردنِ «یک-و-دو، و، سه، چهار» دقیق می‌زنی."
+  },
+  "see": {
+    "en": "A dot placed after a note adds half of that note's duration. So a dotted half note lasts 2 + 1 = 3 beats, and a dotted quarter note lasts 1 + 0.5 = 1.5 beats! In '1.5 0.5 1 1', you tap on beat 1, hold past the click of beat 2, tap the eighth note on the 'and' after beat 2, then tap beats 3 and 4.",
+    "fa": "نقطه‌ای که جلوی یک نت قرار می‌گیره، کششِ اون نت رو به اندازه‌ی نصفِ خودش زیاد می‌کنه. پس سفیدِ نقطه‌دار می‌شه ۳ ضرب (۲+۱) و سیاهِ نقطه‌دار می‌شه ۱.۵ ضرب (۱ + نیم)! در الگوی «1.5 0.5 1 1»، سرِ ضرب ۱ می‌زنی، می‌ذاری کلیکِ ضرب ۲ رد بشه، درست روی «و» بعد از ضرب ۲ چنگ رو می‌زنی و بعد ضرب ۳ و ۴ رو می‌زنی."
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Listen to the demo and hear how the second note jumps in right after the 2nd click (on '2-and').",
+      "Count out loud: 'ONE - and - two - AND - THREE - FOUR'.",
+      "Tap the pattern in practice mode and aim for >= 80% accuracy."
+    ],
+    "fa": [
+      "به نمونه گوش بده و ببین نت دوم چطور کمی بعد از کلیکِ دوم (روی «دو-و») وارد می‌شه.",
+      "با صدای بلند بشمر: «یک - و - دو - و - سه - چهار» و روی یک، «و»ی دوم، سه و چهار ضربه بزن.",
+      "الگو رو توی بخش تمرین بزن و دقتِ بالای ۸۰٪ بگیر."
+    ]
+  },
+  "practice": {
+    "type": "rhythm-tap",
+    "tempo": 68,
+    "meter": "4/4",
+    "pattern": "1.5 0.5 1 1"
+  },
+  "selfCheck": {
+    "en": [
+      "Did I let click 2 sound before tapping the 0.5-beat eighth note?",
+      "Did the third tap land right on beat 3?"
+    ],
+    "fa": [
+      "صبر کردم صدای کلیکِ ضرب ۲ بیاد و بعد نت چنگ (نیم‌ضربی) رو زدم؟",
+      "ضربه‌ی سومم دقیقاً سرِ ضرب ۳ فرود اومد؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "How long is a dotted quarter note (♩.)?",
+        "fa": "یک نتِ «سیاه نقطه‌دار» چند ضرب کشش داره؟"
+      },
+      "options": {
+        "en": [
+          "1.5 beats (1 beat + ½ beat)",
+          "2 beats",
+          "3 beats"
+        ],
+        "fa": [
+          "۱.۵ ضرب (یک ضربِ کامل به‌اضافه‌ی نیم ضرب)",
+          "۲ ضرب",
+          "۳ ضرب"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! A quarter note is 1 beat, and the dot adds half of that (0.5), making 1.5 beats.",
+        "fa": "درسته! نت سیاه ۱ ضربه و نقطه‌اش نیم ضرب اضافه می‌کنه که روی هم ۱.۵ ضرب می‌شه."
+      },
+      "feedbackWrong": {
+        "en": "A dot adds half the note's value: 1 + 0.5 = 1.5 beats (whereas a dotted half note is 2 + 1 = 3 beats).",
+        "fa": "نقطه نصفِ ارزش نت رو اضافه می‌کنه: ۱ به‌اضافه‌ی ۰.۵ می‌شه ۱.۵ ضرب."
+      }
+    },
+    {
+      "question": {
+        "en": "In a 4/4 measure starting with a dotted quarter note (1.5 beats) followed by an eighth note (0.5 beat), when do you tap that eighth note?",
+        "fa": "وقتی میزان با یک سیاه نقطه‌دار (۱.۵ ضرب) و یک چنگ (۰.۵ ضرب) شروع می‌شه، نتِ چنگ رو کی می‌زنی؟"
+      },
+      "options": {
+        "en": [
+          "On the 'and' halfway between beat 2 and beat 3",
+          "Right on beat 2",
+          "Right on beat 3"
+        ],
+        "fa": [
+          "روی «و» بعد از ضرب ۲ (وسطِ فاصله‌ی ضرب ۲ و ۳)",
+          "دقیقاً سرِ ضرب ۲",
+          "دقیقاً سرِ ضرب ۳"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! The dotted quarter covers beat 1 and the first half of beat 2, so the eighth note lands on the 'and' of beat 2.",
+        "fa": "آفرین! سیاه نقطه‌دار تا نیمه‌ی اول ضرب ۲ کشیده می‌شه، پس چنگ درست روی «و» بعد از ضرب ۲ می‌افته."
+      },
+      "feedbackWrong": {
+        "en": "1.5 beats takes you past beat 2 to the halfway point ('2-and') before beat 3.",
+        "fa": "۱.۵ ضرب از سرِ ضرب ۲ رد می‌شه و نت بعدی درست وسطِ ضرب ۲ و ۳ («دو-و») قرار می‌گیره."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Awesome job! The dotted quarter + eighth pattern is one of the most expressive rhythms in both Western and Persian music.",
+    "fa": "عالی بود! الگوی سیاه نقطه‌دار و چنگ یکی از پرکاربردترین ریتم‌ها در موسیقی جهانی و ایرانیه."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we finish Chapter 2 by learning how ties connect durations smoothly across beats and bar lines.",
+    "fa": "درس فردا: در پایان فصل دوم یاد می‌گیریم خط اتحاد چطور کششِ نت‌ها رو از روی خط میزان به هم وصل می‌کنه."
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "id": 12,
+  "chapter": {
+    "en": "Chapter 3: Rhythm of the world",
+    "fa": "فصل ۳ «ریتم‌های جهان»"
+  },
+  "title": {
+    "en": "Rhythm challenge: full course review",
+    "fa": "چالش ریتم: مرورِ کامل دوره"
+  },
+  "minutes": 7,
+  "goal": {
+    "en": "Combine quarter notes, eighth notes, a silent rest, a dotted quarter, and a half note in one complete two-bar challenge.",
+    "fa": "نت سیاه، دو چنگ، سکوت، سیاه نقطه‌دار و نت سفید رو توی یک چالشِ دو میزانی با دقتِ بالا اجرا می‌کنی."
+  },
+  "see": {
+    "en": "Congratulations on reaching the finale of Rhythm & Meter! Look at the two-bar challenge below: Bar 1 ('1 0.5 0.5 1 r1') tests your steady pulse, eighth-note subdivision on beat 2, quarter note on beat 3, and silent rest on beat 4. Bar 2 ('1.5 0.5 2') tests your dotted-quarter groove on beats 1–2 and a smooth 2-beat half note on beats 3–4!",
+    "fa": "تبریک! به ایستگاه پایانیِ دوره‌ی «ریتم و وزن» رسیدی. به الگوی دو میزانیِ پایین نگاه کن: میزان اول («1 0.5 0.5 1 r1») نبضِ ثابت در ضرب ۱، دو نت چنگ در ضرب ۲، نت سیاه در ضرب ۳ و سکوتِ سیاه در ضرب ۴ رو می‌سنجه. میزان دوم («1.5 0.5 2») الگوی سیاه نقطه‌دار و چنگ و در پایان یک نت سفیدِ ۲ ضربی رو ترکیب می‌کنه!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Listen to the demo once or twice while reading each token from left to right.",
+      "Warm up at 85% tempo if you like, then take the full-speed challenge and aim for >= 80% Perfect + Good.",
+      "Notice the green/yellow/red timeline dots at the end to see your exact timing across every beat!"
+    ],
+    "fa": [
+      "یک یا دو بار به نمونه گوش بده و هم‌زمان جعبه‌های ریتم رو از چپ به راست دنبال کن.",
+      "اگه دوست داری اول با سرعتِ ۸۵٪ گرم کن و بعد چالش اصلی رو بزن تا بالای ۸۰٪ امتیاز بگیری.",
+      "در پایان به ردیفِ نقطه‌های سبز/زرد/قرمز نگاه کن تا دقتِ ضرب‌هات رو روی تک‌تک نت‌ها ببینی!"
+    ]
+  },
+  "practice": {
+    "type": "rhythm-tap",
+    "tempo": 76,
+    "meter": "4/4",
+    "pattern": "1 0.5 0.5 1 r1 | 1.5 0.5 2"
+  },
+  "selfCheck": {
+    "en": [
+      "Did I stay completely silent on beat 4 of bar 1 ('r1') before starting bar 2 right on beat 1?",
+      "Did I achieve at least 80% Perfect + Good on the final timeline?"
+    ],
+    "fa": [
+      "روی ضرب ۴ میزان اول («r1») کاملاً سکوت کردم و بعد دقیق سرِ ضرب ۱ میزان دوم وارد شدم؟",
+      "توی جدولِ پایانی حداقل ۸۰٪ ضرب‌هام سبز (عالی) یا زرد (خوب) شد؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "In Bar 1 ('1 0.5 0.5 1 r1'), how many total beats are inside the measure?",
+        "fa": "در میزان اول («1 0.5 0.5 1 r1»)، مجموعاً چند ضرب در داخلِ میزان وجود داره؟"
+      },
+      "options": {
+        "en": [
+          "4 beats total (1 + 0.5 + 0.5 + 1 + 1 rest = 4)",
+          "5 beats",
+          "3 beats"
+        ],
+        "fa": [
+          "۴ ضرب کامل (۱ + ۰.۵ + ۰.۵ + ۱ + ۱ ضرب سکوت = ۴)",
+          "۵ ضرب",
+          "۳ ضرب"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! The two eighth notes share beat 2, and the quarter rest fills beat 4, totaling 4 beats.",
+        "fa": "کاملاً درسته! دو نت چنگ با هم ۱ ضرب می‌شن و با سکوتِ آخر، جمعِ میزان دقیقاً ۴ ضربه."
+      },
+      "feedbackWrong": {
+        "en": "Add the durations: 1 + (0.5 + 0.5) + 1 + 1 rest = 4 beats in 4/4 time.",
+        "fa": "کشش‌ها رو جمع بزن: ۱ + (۰.۵ + ۰.۵) + ۱ + ۱ سکوت = ۴ ضرب در کسر ۴/۴."
+      }
+    },
+    {
+      "question": {
+        "en": "In Bar 2 ('1.5 0.5 2'), why do these three notes also add up to 4 beats?",
+        "fa": "چرا در میزان دوم («1.5 0.5 2»)، این سه نت هم جمعاً ۴ ضرب کامل می‌شن؟"
+      },
+      "options": {
+        "en": [
+          "Because 1.5 (dotted quarter) + 0.5 (eighth) = 2 beats, plus the 2-beat half note = 4 beats",
+          "Because rests are hidden",
+          "Because it is in 3/4 time"
+        ],
+        "fa": [
+          "چون سیاه نقطه‌دار (۱.۵) + چنگ (۰.۵) روی هم ۲ ضرب می‌شن و با نت سفید (۲ ضرب) جمعاً ۴ ضرب می‌سازن",
+          "چون سکوتِ پنهان داره",
+          "چون میزان ۳/۴ است"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! You have mastered the core building blocks of musical rhythm.",
+        "fa": "آفرین! حالا تمام پایه‌های اصلیِ ریتم‌خوانی و ضرب‌شناسی رو کامل بلدی."
+      },
+      "feedbackWrong": {
+        "en": "1.5 + 0.5 = 2 beats (covering beats 1 and 2), and the half note covers beats 3 and 4.",
+        "fa": "۱.۵ به‌اضافه‌ی ۰.۵ می‌شه ۲ ضرب، و نت سفیدِ آخر هم ۲ ضربه که جمعاً ۴ ضرب می‌شه."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Congratulations! You have completed all 12 lessons of the Rhythm & Meter course—a foundation that will support every instrument you play.",
+    "fa": "تبریک! هر ۱۲ درسِ دوره‌ی «ریتم و وزن» رو با موفقیت تموم کردی؛ مهارتی که توی نواختنِ هر سازی همراهته."
+  },
+  "tomorrow": {
+    "en": "Next step: continue to Ear Training & Sight-Reading or apply your steady rhythm on Piano & Keyboard!",
+    "fa": "گام بعدی: به سراغِ دوره‌ی «تربیت گوش» برو یا ریتمِ دقیقت رو روی پیانو و کیبورد به کار بگیر!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

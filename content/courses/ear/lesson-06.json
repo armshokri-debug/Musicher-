@@ -1,0 +1,123 @@
+{
+  "id": 6,
+  "chapter": {
+    "en": "Chapter 2: Intervals, chords and Persian color",
+    "fa": "فصل ۲ «فاصله‌ها، آکوردها و رنگ ایرانی»"
+  },
+  "title": {
+    "en": "Big intervals: 4th, 5th, and octave",
+    "fa": "فاصله‌های بزرگ: چهارم، پنجم و اکتاو"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Tell three wide leaps apart by ear: the 4th (fanfare call), the 5th (open 'Twinkle' leap), and the Octave (mirror pitch).",
+    "fa": "سه پرشِ بزرگ رو با گوش از هم تفکیک می‌کنی: چهارم (شیپوری)، پنجم (پرشِ ستاره‌ی کوچولو) و اکتاو (نتِ هم‌نام در آینه)."
+  },
+  "see": {
+    "en": "Wide leaps give melodies heroic energy! Each of the three big intervals has its own unmistakable character: 1) Perfect 4th (5 semitones, like C–F): a bold, rising fanfare call. 2) Perfect 5th (7 semitones, like C–G): the wide, open leap of 'Twinkle, Twinkle, Little Star' (C–C–G–G). 3) Octave (12 semitones, like C4–C5): the exact same note name higher up, blending like a mirror!",
+    "fa": "پرش‌های بلند به ملودی اوج و انرژی می‌دن! هر کدوم از این سه فاصله‌ی بزرگ یک نشونه‌ی شنیداریِ واضح دارن: ۱) «فاصله‌ی چهارم» (مثل دو به فا): صدای فراخوانِ محکم و جمع‌وجور. ۲) «فاصله‌ی پنجم» (مثل دو به سل): پرشِ باز و درخشانِ اولِ آهنگ «ستاره‌ی کوچولو» (دو-دو-سل-سل). ۳) «اکتاو» (مثل C4 به C5): رسیدن به همون نت در طبقه‌ی بالاتر که انگار تصویرِ نت اول توی آینه‌ست!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Tap 'Play sound' to hear a wide leap from a random starting note.",
+      "Compare the three characters: compact fanfare (4th), open Twinkle leap (5th), or same-note mirror (Octave).",
+      "Complete 10 random rounds and reach >= 70% to pass."
+    ],
+    "fa": [
+      "روی «پخش صدا» بزن تا یک پرش بزرگ پخش بشه.",
+      "بین سه حس مقایسه کن: چهارم (جمع‌تر)، پنجم (باز، مثل ستاره‌ی کوچولو) یا اکتاو (هم‌نام و آینه‌ای).",
+      "۱۰ مرحله رو با دقتِ حداقل ۷۰٪ کامل کن."
+    ]
+  },
+  "practice": {
+    "type": "ear-choice",
+    "mode": "big-intervals",
+    "rounds": 10
+  },
+  "selfCheck": {
+    "en": [
+      "Did singing 'Twinkle, Twinkle' in my head help me spot the 5th?",
+      "Could I hear how the Octave sounds like the exact same note higher up?"
+    ],
+    "fa": [
+      "یادآوریِ شروعِ «ستاره‌ی کوچولو» کمک کرد فاصله‌ی پنجم رو بشناسم؟",
+      "شنیدم که اکتاو چقدر شبیه خودِ نتِ اول در طبقه‌ی بالاتره؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "Which interval matches the famous opening leap of 'Twinkle, Twinkle, Little Star' (C to G)?",
+        "fa": "پرشِ معروفِ اولِ آهنگ «ستاره‌ی کوچولو» (از دو به سل) کدوم فاصله‌ست؟"
+      },
+      "options": {
+        "en": [
+          "A 5th (C–D–E–F–G spans 5 letter names)",
+          "A 2nd",
+          "An Octave"
+        ],
+        "fa": [
+          "فاصله‌ی پنجم (دو–ر–می–فا–سل شامل ۵ نام نت)",
+          "فاصله‌ی دوم",
+          "اکتاو"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! C to G spans five letters (C–D–E–F–G), making it a Perfect 5th.",
+        "fa": "کاملاً درسته! از دو تا سل پنج نام نت فاصله‌ست و یک «پنجم درست» می‌سازه."
+      },
+      "feedbackWrong": {
+        "en": "Counting C(1)–D(2)–E(3)–F(4)–G(5) gives a 5th.",
+        "fa": "با شمردنِ دو(۱)، ر(۲)، می(۳)، فا(۴)، سل(۵) به فاصله‌ی پنجم می‌رسیم."
+      }
+    },
+    {
+      "question": {
+        "en": "Why does an Octave (like C4 to C5) sound so pure and blended?",
+        "fa": "چرا فاصله‌ی «اکتاو» (مثل C4 به C5) این‌قدر یکدست و شبیه به یک نت شنیده می‌شه؟"
+      },
+      "options": {
+        "en": [
+          "Because the higher note vibrates at exactly twice the frequency of the lower note, sharing the same letter name",
+          "Because both notes have the exact same frequency",
+          "Because it is only 1 semitone wide"
+        ],
+        "fa": [
+          "چون فرکانسِ نت بالایی دقیقاً دو برابرِ نت پایینیه و هر دو یک نام دارن",
+          "چون فرکانسشون کاملاً یکیه",
+          "چون فقط نیم‌پرده فاصله دارن"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! Doubling the frequency gives the same note name one octave higher.",
+        "fa": "آفرین! دو برابر شدنِ فرکانس باعث می‌شه همون نت در یک اکتاو بالاتر تکرار بشه."
+      },
+      "feedbackWrong": {
+        "en": "An octave spans 8 letter names (12 semitones) and doubles the sound wave frequency.",
+        "fa": "اکتاو ۸ نام نت (۱۲ نیم‌پرده) فاصله داره و فرکانس صدا در اون دو برابر می‌شه."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Impressive ear! You can now distinguish the 4th, 5th, and Octave across random starting pitches.",
+    "fa": "گوشِ تیزبین! حالا فاصله‌های بزرگِ چهارم، پنجم و اکتاو رو از روی هر نتِ شروعی تشخیص می‌دی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we listen to 3-note chords and hear the emotional difference between Major and Minor!",
+    "fa": "درس فردا: به آکوردهای سه‌نتی گوش می‌دیم و تفاوتِ حسِ «ماژور» و «مینور» رو کشف می‌کنیم!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

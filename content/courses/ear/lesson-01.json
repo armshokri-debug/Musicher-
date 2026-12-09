@@ -1,0 +1,123 @@
+{
+  "id": 1,
+  "chapter": {
+    "en": "Chapter 1: Pitch and direction",
+    "fa": "فصل ۱ «زیر و بمی و جهت صدا»"
+  },
+  "title": {
+    "en": "High or low: pitch direction",
+    "fa": "زیر یا بم: جهتِ حرکت صدا"
+  },
+  "minutes": 5,
+  "goal": {
+    "en": "Listen to two notes and tell whether the second note moves higher (brighter) or lower (deeper).",
+    "fa": "به دو نت گوش می‌دی و تشخیص می‌دی نتِ دوم نسبت به نت اول زیرتر (بالاتر) شده یا بم‌تر (پایین‌تر)."
+  },
+  "see": {
+    "en": "In music, 'high' and 'low' describe pitch (frequency), not loudness! A bird chirp is high even when whispered softly; distant thunder is low even when loud. In each of the 10 rounds below, listen to the two notes and feel whether the second note climbs Higher (↑) or steps Lower (↓).",
+    "fa": "توی موسیقی، «زیر» (بالا) و «بم» (پایین) به نازکی و کلفتیِ صدا اشاره داره، نه به بلندیِ صدا! صدای جیک‌جیک گنجشک حتی وقتی آرومه زیره، و صدای رعدوبرق بمه. توی ۱۰ مرحله‌ی پایین به دو نت گوش بده و بگو نت دوم زیرتر (↑) رفت یا بم‌تر (↓)."
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Tap 'Play sound' to hear two notes played one after another.",
+      "Hum both notes softly in your throat—your voice naturally feels whether it moves up or down.",
+      "Complete all 10 random rounds and score at least 70% (7/10) to pass!"
+    ],
+    "fa": [
+      "روی «پخش صدا» بزن تا دو نت پشت سر هم پخش بشن.",
+      "هر دو نت رو خیلی آروم زمزمه کن؛ حنجره‌ات طبیعی حس می‌کنه صدا بالا رفت یا پایین اومد.",
+      "هر ۱۰ مرحله رو جواب بده و حداقل ۷۰٪ (۷ از ۱۰) امتیاز بگیر!"
+    ]
+  },
+  "practice": {
+    "type": "ear-choice",
+    "mode": "higher-lower",
+    "rounds": 10
+  },
+  "selfCheck": {
+    "en": [
+      "Did I separate pitch (high/low) from volume (loud/soft)?",
+      "Did humming the two notes help me feel the direction immediately?"
+    ],
+    "fa": [
+      "تفاوتِ زیر و بمی صدا رو با بلندی و کوتاهی صدا تفکیک کردم؟",
+      "زمزمه کردنِ دو نت کمک کرد جهت حرکت رو راحت‌تر حس کنم؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "What does 'higher' mean when comparing two musical notes?",
+        "fa": "وقتی می‌گیم نتِ دوم «زیرتر» (Higher) است، منظورمون چیه؟"
+      },
+      "options": {
+        "en": [
+          "Its pitch vibrates faster and sounds brighter (further right on the piano)",
+          "It is played with more force and volume",
+          "It lasts for more beats"
+        ],
+        "fa": [
+          "فرکانس بالاتری داره و صداش روشن‌تر و نازک‌تره (سمتِ راست‌تر روی پیانو)",
+          "با قدرت و صدای بلندتری نواخته شده",
+          "کششِ طولانی‌تری داره"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! Pitch height is about frequency (high vs low), independent of how loudly you play.",
+        "fa": "کاملاً درسته! زیر و بمی به فرکانسِ نت مربوطه، نه به بلندی یا زورِ دست."
+      },
+      "feedbackWrong": {
+        "en": "Higher means higher pitch (brighter sound), not louder volume.",
+        "fa": "زیرتر بودن یعنی فرکانسِ بالاتر، نه صدای بلندتر."
+      }
+    },
+    {
+      "question": {
+        "en": "If you are unsure whether the second note went up or down, what physical trick helps right away?",
+        "fa": "اگه شک کردی نت دوم رفت بالا یا اومد پایین، چه راهکار ساده‌ای فوراً کمکت می‌کنه؟"
+      },
+      "options": {
+        "en": [
+          "Tap 'Play again' and hum both notes softly to feel your voice move up or down",
+          "Look away from the screen and guess",
+          "Tap faster"
+        ],
+        "fa": [
+          "دوباره صدا رو پخش کنی و دو نت رو آروم زمزمه کنی تا حرکتِ صدات رو حس کنی",
+          "بدون گوش دادنِ دوباره حدس بزنی",
+          "سریع‌تر کلیک کنی"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! Connecting your ear to your voice is the fastest path to a reliable musical ear.",
+        "fa": "آفرین! وصل کردنِ گوش به زمزمه‌ی صدا، سریع‌ترین راه برای تقویتِ گوش موسیقاییه."
+      },
+      "feedbackWrong": {
+        "en": "Replaying the notes and humming them gently lets your throat feel the pitch direction.",
+        "fa": "پخش دوباره و زمزمه‌ی آرومِ دو نت، جهتِ حرکت صدا رو کاملاً روشن می‌کنه."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Great listening! You trained your ear to spot whether pitch moves higher or lower across random starting notes.",
+    "fa": "عالی گوش دادی! گوشت رو تمرین دادی تا روی نت‌های مختلف تشخیص بده صدا زیرتر می‌شه یا بم‌تر."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we train pitch memory by telling whether two notes are the exact Same pitch or Different.",
+    "fa": "درس فردا: حافظه‌ی شنیداری رو تمرین می‌کنیم تا تشخیص بدیم دو نت کاملاً «یکسان» هستن یا «متفاوت»."
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

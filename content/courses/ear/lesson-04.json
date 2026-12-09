@@ -1,0 +1,123 @@
+{
+  "id": 4,
+  "chapter": {
+    "en": "Chapter 1: Pitch and direction",
+    "fa": "فصل ۱ «زیر و بمی و جهت صدا»"
+  },
+  "title": {
+    "en": "Melody direction: up, down, or wave",
+    "fa": "جهت ملودی: رو به بالا، پایین یا موجی"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Follow the shape (contour) of a short melody and tell whether it climbs up, steps down, or curves in an arch/wave.",
+    "fa": "مسیر حرکت یک ملودی کوتاه رو دنبال می‌کنی و تشخیص می‌دی یکسره بالا می‌ره، پایین میاد یا حالتِ موجی داره."
+  },
+  "see": {
+    "en": "When several notes connect into a melody, they draw a shape in the air called melodic contour: 1) Going up (↗): each note climbs higher like stairs. 2) Going down (↘): each note descends lower. 3) Wave (∿): the melody rises first and then curves back down (or dips and rises) like a gentle wave!",
+    "fa": "وقتی چند تا نت پشت سر هم میان، یک خطِ حرکت توی فضا می‌کشن که بهش «مسیر ملودی» می‌گیم: ۱) رو به بالا (↗): نت‌ها پله‌پله زیرتر می‌شن. ۲) رو به پایین (↘): نت‌ها پله‌پله بم‌تر می‌شن. ۳) موجی (∿): صدا اول بالا می‌ره و بعد دوباره برمی‌گرده پایین، درست مثل یک موج!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Tap 'Play sound' and trace the pitch height in the air with your index finger as the notes play.",
+      "Watch your hand: did it move steadily up (↗), steadily down (↘), or curve up and back in a wave (∿)?",
+      "Complete 10 rounds and score at least 70% to pass."
+    ],
+    "fa": [
+      "روی «پخش صدا» بزن و هم‌زمان با پخش نت‌ها، با انگشت اشاره‌ت خطِ حرکت صدا رو توی هوا بکش.",
+      "به حرکت دستت نگاه کن: یکسره رفت بالا (↗)، یکسره اومد پایین (↘) یا رفت بالا و برگشت («موجی ∿»)؟",
+      "۱۰ مرحله رو کامل کن و حداقل ۷۰٪ امتیاز بگیر."
+    ]
+  },
+  "practice": {
+    "type": "ear-choice",
+    "mode": "melody-direction",
+    "rounds": 10
+  },
+  "selfCheck": {
+    "en": [
+      "Did I listen to the whole phrase from first note to last note instead of only the final note?",
+      "Did drawing the contour in the air make the wave shape easy to spot?"
+    ],
+    "fa": [
+      "از نت اول تا نت آخر به کلِ مسیر گوش دادم (نه فقط به نت آخر)؟",
+      "کشیدنِ خطِ ملودی توی هوا کمک کرد شکلِ موجی رو راحت تشخیص بدم؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "If a melody plays C4 – D4 – E4 – C4, what is its melodic direction (contour)?",
+        "fa": "اگه یک ملودی نت‌های C4 – D4 – E4 – C4 رو بزنه، جهتِ حرکتش چطوره؟"
+      },
+      "options": {
+        "en": [
+          "Wave / Arch (it rises up from C4 to E4 and then curves back down to C4)",
+          "Straight up",
+          "Straight down"
+        ],
+        "fa": [
+          "موجی (اول از دو تا می بالا می‌ره و بعد دوباره به دو برمی‌گرده)",
+          "یکسره رو به بالا",
+          "یکسره رو به پایین"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! Rising and then returning creates an arch or wave contour.",
+        "fa": "درسته! بالا رفتن و برگشتن به پایین یک کمان یا موج می‌سازه."
+      },
+      "feedbackWrong": {
+        "en": "Because the melody climbs from C4 to E4 first and then drops back to C4, its shape is a wave.",
+        "fa": "چون اول بالا می‌ره و بعد برمی‌گرده پایین، مسیرش موجی است."
+      }
+    },
+    {
+      "question": {
+        "en": "Why do beginners sometimes misjudge a wave melody as 'going down'?",
+        "fa": "چرا بعضی وقت‌ها یک ملودیِ موجی رو اشتباهی «رو به پایین» تشخیص می‌دیم؟"
+      },
+      "options": {
+        "en": [
+          "Because they only pay attention to the final downward note and forget the upward climb at the start",
+          "Because wave melodies have no pitch",
+          "Because the piano is out of tune"
+        ],
+        "fa": [
+          "چون فقط به نتِ آخر که پایین اومده توجه می‌کنن و بالا رفتنِ اولش یادشون می‌ره",
+          "چون ملودی موجی زیر و بمی نداره",
+          "چون پیانو ناکوکه"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! Tracing the melody with your hand from the very first note prevents last-note bias.",
+        "fa": "آفرین! وقتی از همون نت اول با دستت مسیر رو توی هوا بکشی، کلِ شکلِ موج رو می‌بینی."
+      },
+      "feedbackWrong": {
+        "en": "Always follow the melody from the very first note so you catch both halves of the wave.",
+        "fa": "باید از نتِ اول مسیر رو دنبال کنی تا هم بالا رفتنِ اول و هم برگشتِ آخرش رو بشنوی."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Great contour tracking! You can now follow ascending, descending, and wave-shaped melodic phrases by ear.",
+    "fa": "مسیرشناسی عالی! حالا ملودی‌های صعودی (رو به بالا)، نزولی (رو به پایین) و موجی رو با گوش دنبال می‌کنی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we finish Chapter 1 by naming our first specific intervals—the 2nd (step) and the 3rd (skip)!",
+    "fa": "درس فردا: در پایان فصل اول، اولین فاصله‌های دقیق موسیقی یعنی «فاصله‌ی دوم» و «فاصله‌ی سوم» رو با گوش تشخیص می‌دیم!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

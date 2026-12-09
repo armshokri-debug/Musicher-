@@ -1,0 +1,124 @@
+{
+  "id": 11,
+  "chapter": {
+    "en": "Chapter 3: Rhythm of the world",
+    "fa": "فصل ۳ «ریتم‌های جهان»"
+  },
+  "title": {
+    "en": "Odd meters: 5/8 and 7/8 as 2 + 3",
+    "fa": "میزان‌های لنگ: ۵/۸ و ۷/۸ با ترکیب ۲ و ۳"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Feel asymmetrical meters (5/8 and 7/8) effortlessly by breaking them into short building blocks of 2 and 3 pulses.",
+    "fa": "میزان‌های لنگ (۵/۸ و ۷/۸) رو خیلی راحت با شکستن به دسته‌های کوچکِ ۲ تایی و ۳ تایی حس و اجرا می‌کنی."
+  },
+  "see": {
+    "en": "In Persian, Kurdish, Turkish, and Balkan music, you often hear lively meters like 5/8 and 7/8. The secret is simple: never count to 5 or 7 in one breath! Instead, feel them as short groups of 2 and 3: 5/8 is '1-2, 1-2-3' (2 + 3), and 7/8 is '1-2, 1-2, 1-2-3' (2 + 2 + 3). In our 5/8 practice today ('1 1.5 | 1 0.5 1'), the first wave lasts 2 eighth pulses (1 beat) and the second wave lasts 3 eighth pulses (1.5 beats)!",
+    "fa": "توی موسیقی ایرانی، کردی، خراسانی و شمالی، میزان‌های جذابِ ۵/۸ و ۷/۸ (میزان‌های لنگ) خیلی شنیده می‌شن. رازش خیلی ساده‌ست: هیچ‌وقت یک‌نفس تا ۵ یا ۷ نشمر! به‌جاش اون‌ها رو به دسته‌های کوچکِ ۲ و ۳ تایی تقسیم کن: ۵/۸ می‌شه «یک-دو، یک-دو-سه» (۲ + ۳)، و ۷/۸ می‌شه «یک-دو، یک-دو، یک-دو-سه» (۲ + ۲ + ۳). توی تمرین ۵/۸ امروز، بخش اول ۲ پالس (۱ ضرب) و بخش دوم ۳ پالس (۱.۵ ضرب) داره!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Play the demo and say 'ONE-two, ONE-two-three' along with the 5 quick pulses of each bar.",
+      "Listen to the 5-click count-in ('1-2, 1-2-3') and tap bar 1 ('1 1.5'): short wave (2 pulses) + long wave (3 pulses).",
+      "In bar 2 ('1 0.5 1'), tap the first group of 2, then split the group of 3 into 'short + long' (1 + 2 pulses)!"
+    ],
+    "fa": [
+      "نمونه رو پخش کن و همراه با ۵ پالسِ هر میزان بگو: «یک-دو، یک-دو-سه».",
+      "به ۵ کلیکِ شمارشِ اول گوش بده و میزان اول («1 1.5») رو بزن: موجِ کوتاه (۲ پالس) + موجِ کشیده (۳ پالس).",
+      "در میزان دوم («1 0.5 1»)، اول دسته‌ی ۲ تایی رو بزن و بعد دسته‌ی ۳ تایی رو با دو ضربه پر کن!"
+    ]
+  },
+  "practice": {
+    "type": "rhythm-tap",
+    "tempo": 76,
+    "meter": "5/8",
+    "pattern": "1 1.5 | 1 0.5 1"
+  },
+  "selfCheck": {
+    "en": [
+      "Did counting '1-2, 1-2-3' make the 5/8 bar feel natural and predictable?",
+      "Did I land cleanly on beat 1 of the second measure after the 3-pulse group?"
+    ],
+    "fa": [
+      "شمردنِ «یک-دو، یک-دو-سه» باعث شد میزان ۵/۸ برات روان و قابل‌پیش‌بینی بشه؟",
+      "بعد از دسته‌ی سه‌تاییِ آخرِ میزان اول، دقیق سرِ ضربِ اولِ میزان دوم فرود اومدم؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "How do musicians naturally feel a 5/8 measure?",
+        "fa": "نوازنده‌ها یک میزان ۵/۸ رو چطور در ذهن و بدنشون دسته‌بندی می‌کنن؟"
+      },
+      "options": {
+        "en": [
+          "As a combination of one group of 2 and one group of 3 (2 + 3 or 3 + 2)",
+          "As 5 slow whole notes",
+          "By ignoring the bar line"
+        ],
+        "fa": [
+          "به‌صورت ترکیبِ یک دسته‌ی ۲ تایی و یک دسته‌ی ۳ تایی (۲+۳ یا ۳+۲)",
+          "به‌صورت ۵ نت گرد",
+          "با حذف کردن خط میزان"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! Every asymmetrical meter is built from simple building blocks of 2s and 3s.",
+        "fa": "کاملاً درسته! تمام میزان‌های لنگ از کنار هم قرار گرفتنِ دسته‌های سادهٔ ۲ تایی و ۳ تایی ساخته می‌شن."
+      },
+      "feedbackWrong": {
+        "en": "5/8 is felt by grouping the five eighth-note pulses into 2 + 3 (or 3 + 2).",
+        "fa": "پنج پالسِ میزان ۵/۸ به‌صورت ۲ + ۳ (یا ۳ + ۲) حس و شمرده می‌شه."
+      }
+    },
+    {
+      "question": {
+        "en": "How is a 7/8 measure broken down into simple pulse groups?",
+        "fa": "میزانِ ۷/۸ از ترکیبِ چه دسته‌های ساده‌ای ساخته می‌شه؟"
+      },
+      "options": {
+        "en": [
+          "Two groups of 2 and one group of 3 (such as 2 + 2 + 3 or 3 + 2 + 2)",
+          "Seven groups of 4",
+          "One group of 10"
+        ],
+        "fa": [
+          "دو دسته‌ی ۲ تایی و یک دسته‌ی ۳ تایی (مثل ۲ + ۲ + ۳ یا ۳ + ۲ + ۲)",
+          "هفت دسته‌ی ۴ تایی",
+          "یک دسته‌ی ۱۰ تایی"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! 2 + 2 + 3 = 7 quick pulses, giving 7/8 its infectious forward drive.",
+        "fa": "آفرین! ترکیبِ ۲ + ۲ + ۳ جمعاً ۷ پالس می‌سازه و حسِ پرانرژیِ ۷/۸ رو شکل می‌ده."
+      },
+      "feedbackWrong": {
+        "en": "7/8 combines two groups of 2 and one group of 3 (2 + 2 + 3 = 7).",
+        "fa": "میزان ۷/۸ از دو دسته‌ی ۲ تایی و یک دسته‌ی ۳ تایی (۲+۲+۳=۷) تشکیل می‌شه."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Bravo! Odd meters like 5/8 and 7/8 are no longer mysterious once you feel their 2 + 3 building blocks.",
+    "fa": "دمت گرم! حالا که رازِ دسته‌های ۲ و ۳ تایی رو بلدی، میزان‌های ۵/۸ و ۷/۸ برات کاملاً آشنا هستن."
+  },
+  "tomorrow": {
+    "en": "Next lesson: our final Rhythm Challenge combining quarter notes, eighths, rests, dotted notes, and half notes!",
+    "fa": "درس فردا: چالشِ پایانیِ دوره‌ی ریتم با ترکیبِ نت سیاه، چنگ، سکوت، نقطه‌دار و سفید!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

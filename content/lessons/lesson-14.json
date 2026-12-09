@@ -1,0 +1,108 @@
+{
+  "id": 14,
+  "chapter": {
+    "en": "Chapter 4: Melody starts moving",
+    "fa": "فصل ۴ «ملودی راه می‌افته»"
+  },
+  "title": {
+    "en": "High, low and Middle C",
+    "fa": "بم، زیر و دوی وسط"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Find Middle C (C4), low C (C3), and high C (C5), and understand where each hand naturally sits.",
+    "fa": "دوی وسط (C4)، دوی بم (C3) و دوی زیر (C5) رو پیدا می‌کنی و می‌فهمی هر دست کجا راحته."
+  },
+  "see": {
+    "en": "Middle C (C4) is your home base near the center of the keyboard. Moving to the left makes notes sound deeper and lower: the C one octave below is C3, where your left hand comfortably sits. Moving to the right makes notes sound brighter and higher: the C one octave above is C5, in your right hand's higher register.",
+    "fa": "«دوی وسط» (<span dir=\"ltr\">C4</span>) خونه‌ی اصلی تو وسط کیبورده. سمت چپ صداها بم‌ترن: یه اکتاو پایین‌تر <span dir=\"ltr\">C3</span> هست که جای راحت دست چپه. سمت راست صداها زیرترن: یه اکتاو بالاتر <span dir=\"ltr\">C5</span> هست که با دست راست می‌زنی."
+  },
+  "imageUrl": "assets/lesson-14.jpeg",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Find the three groups of 2 black keys on the keyboard and spot the C just to the left of each group: C3 (low), C4 (Middle C), and C5 (high).",
+      "Notice how your left hand naturally covers the lower side (C3 to G3) while your right hand covers Middle C (C4) and higher.",
+      "Play C3, then C4, then C5, and come back to Middle C (C4), listening to how the same note sounds in three octaves."
+    ],
+    "fa": [
+      "سه گروه دوتایی سیاه رو پیدا کن و «دو»ی سمت چپ هرکدوم رو ببین: C3 (بم)، C4 (وسط) و C5 (زیر).",
+      "ببین دست چپت چقدر راحت سمت بم (C3) می‌شینه و دست راستت روی دوی وسط (C4) و بالاتر.",
+      "به ترتیب C3، بعد C4، بعد C5 رو بزن و برگرد به C4؛ به صدای یه نت تو سه اکتاو گوش کن."
+    ]
+  },
+  "practice": {
+    "mode": "follow",
+    "tempo": 60,
+    "hand": "both",
+    "notes": ["C3", "C4", "C5", "C4"]
+  },
+  "selfCheck": {
+    "en": [
+      "Did I find C3, C4, and C5 quickly by looking to the left of each 2-black-key group?",
+      "Am I clear on which side is lower (left, C3) and which side is higher (right, C5)?"
+    ],
+    "fa": [
+      "هر سه «دو» (C3 و C4 و C5) رو سریع سمت چپ گروه‌های دوتایی پیدا کردم؟",
+      "معلومه کدوم طرف بم‌تره (چپ، C3) و کدوم طرف زیرتره (راست، C5)؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "Which C is higher in pitch than Middle C (C4)?",
+        "fa": "کدوم «دو» صداش از دوی وسط (C4) زیرتره؟"
+      },
+      "options": {
+        "en": ["C5 (to the right of Middle C)", "C3 (to the left of Middle C)", "They all have the exact same pitch"],
+        "fa": ["C5 (سمت راستِ دوی وسط)", "C3 (سمت چپِ دوی وسط)", "صدای هر سه یکیه"]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! Moving to the right on the piano always raises the pitch, so C5 is one octave higher than C4.",
+        "fa": "دقیقاً! رو پیانو هرچی بری راست صدا زیرتر می‌شه، پس C5 یه اکتاو از C4 بالاتره."
+      },
+      "feedbackWrong": {
+        "en": "On the piano, pitch goes higher as you move right—so C5 (to the right) is higher, while C3 (to the left) is lower.",
+        "fa": "رو پیانو سمت راست زیرتره؛ پس C5 (راست) زیرتره و C3 (چپ) بم‌تره."
+      }
+    },
+    {
+      "question": {
+        "en": "Which hand naturally sits in the lower C3 area to play bass notes?",
+        "fa": "کدوم دست راحت رو بخش بم (C3) می‌شینه؟"
+      },
+      "options": {
+        "en": ["Left hand", "Right hand", "Neither hand"],
+        "fa": ["دست چپ", "دست راست", "هیچ‌کدوم"]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! Since C3 is on the left side of Middle C, your left hand naturally plays there without crossing arms.",
+        "fa": "درسته! C3 سمت چپ دوی وسطه، پس دست چپ راحت همون‌جا رو می‌زنه."
+      },
+      "feedbackWrong": {
+        "en": "Low notes like C3 are on the left side of the keyboard, right in front of your left hand.",
+        "fa": "نت‌های بم مثل C3 سمت چپ کیبوردن، درست روبه‌روی دست چپت."
+      }
+    }
+  ],
+  "summary": {
+    "en": "You now know your landmarks across two octaves: low C (C3) for the left hand, Middle C (C4) in the center, and high C (C5) above.",
+    "fa": "حالا هر سه «دو» رو می‌شناسی: C3 برای دست چپ، C4 وسط، و C5 بالا."
+  },
+  "tomorrow": {
+    "en": "Playing smooth (legato) vs. short and detached (staccato).",
+    "fa": "زدنِ نرم و پیوسته (لگاتو) یا کوتاه و بریده (استاکاتو)."
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

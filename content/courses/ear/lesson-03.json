@@ -1,0 +1,123 @@
+{
+  "id": 3,
+  "chapter": {
+    "en": "Chapter 1: Pitch and direction",
+    "fa": "فصل ۱ «زیر و بمی و جهت صدا»"
+  },
+  "title": {
+    "en": "Step or skip: neighbor vs jump",
+    "fa": "پله یا پرش: نتِ همسایه در برابر پرش"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Distinguish smooth neighbor motion (a Step) from wider leaps that jump over one or more notes (a Skip).",
+    "fa": "حرکتِ نرم به نتِ همسایه («پله/گام») رو از حرکتِ بازتر که از روی نت‌ها رد می‌شه («پرش») تشخیص می‌دی."
+  },
+  "see": {
+    "en": "Melodies move in two main ways: Steps and Skips. A Step moves to the very next neighbor note (like walking to the next stair: C to D, or E to F), so no other scale note fits in between. A Skip jumps over at least one note (like C to E or C to G), leaving an open space in the middle!",
+    "fa": "ملودی‌ها به دو شکلِ اصلی حرکت می‌کنن: «پله» (گام) و «پرش». در حرکتِ پله‌ای، صدا می‌ره روی نتِ همسایه‌ی بغل‌دستی (مثل دو به ر، یا می به فا) و هیچ نتی وسطشون جا نمی‌شه. اما در «پرش»، صدا از روی یک یا چند نت می‌پره (مثل دو به می یا دو به سل) و بینشون فضای باز حس می‌شه!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Tap 'Play sound' and listen to how close or wide the two notes feel.",
+      "Ask yourself: could I sing another scale note in the gap between them? If no = Step; if yes = Skip!",
+      "Finish 10 random rounds with at least 70% accuracy."
+    ],
+    "fa": [
+      "روی «پخش صدا» بزن و به نزدیکی یا دوریِ دو نت دقت کن.",
+      "از خودت بپرس: آیا می‌تونم بین این دو صدا، یه نتِ دیگه وسطشون بخونم؟ اگه جا نبود یعنی «پله»، اگه جا بود یعنی «پرش»!",
+      "۱۰ مرحله رو با دقتِ حداقل ۷۰٪ کامل کن."
+    ]
+  },
+  "practice": {
+    "type": "ear-choice",
+    "mode": "step-skip",
+    "rounds": 10
+  },
+  "selfCheck": {
+    "en": [
+      "Could I hear the smooth closeness of a neighbor step?",
+      "Could I hear the open space inside a skip?"
+    ],
+    "fa": [
+      "نزدیکی و نرمیِ دو نت همسایه (پله) رو حس کردم؟",
+      "فضای بازِ بین دو نت در حرکتِ پرشی برام مشخص بود؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "What is the difference between a melodic step and a skip?",
+        "fa": "تفاوتِ حرکت «پله» (Step) و «پرش» (Skip) در ملودی چیه؟"
+      },
+      "options": {
+        "en": [
+          "A step moves to the immediate neighbor note; a skip jumps over one or more notes",
+          "A step is always loud and a skip is always soft",
+          "A step only goes up and a skip only goes down"
+        ],
+        "fa": [
+          "پله به نتِ همسایه‌ی بلافاصله می‌ره، اما پرش از روی یک یا چند نت عبور می‌کنه",
+          "پله همیشه بلنده و پرش همیشه ضعیف",
+          "پله فقط بالا می‌ره و پرش فقط پایین میاد"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! Both steps and skips can go up or down—the difference is whether they land on the next-door neighbor or jump across notes.",
+        "fa": "کاملاً درسته! چه رو به بالا چه رو به پایین، حرکت به نت همسایه «پله» و رد کردنِ نت «پرش» است."
+      },
+      "feedbackWrong": {
+        "en": "Steps move to the adjacent neighbor note, while skips jump over at least one note.",
+        "fa": "پله یعنی رفتن به نتِ بغل‌دستی، و پرش یعنی پریدن از روی حداقل یک نت."
+      }
+    },
+    {
+      "question": {
+        "en": "Moving from C4 to D4 is a step. What is moving from C4 to G4?",
+        "fa": "حرکت از نت دو (C4) به ر (D4) یک «پله» است. حرکت از دو (C4) به سل (G4) چیه؟"
+      },
+      "options": {
+        "en": [
+          "A skip (it jumps over D, E, and F)",
+          "A unison",
+          "A neighbor step"
+        ],
+        "fa": [
+          "پرش (چون از روی ر، می و فا پریده)",
+          "هم‌صدا (یکسان)",
+          "پله‌ی همسایه"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! Jumping from C to G skips over three white keys in between.",
+        "fa": "آفرین! از دو تا سل از روی سه نتِ وسط پریده، پس یک پرشِ واضحه."
+      },
+      "feedbackWrong": {
+        "en": "Since D, E, and F sit between C and G, jumping from C to G is a skip.",
+        "fa": "چون بین دو و سل چند نت فاصله افتاده، این حرکت «پرش» است."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Well done! Your ear can now tell smooth neighbor steps apart from wider melodic skips.",
+    "fa": "آفرین! حالا گوشت فرقِ حرکتِ نرمِ همسایه (پله) و حرکتِ باز (پرش) رو تشخیص می‌ده."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we listen to 4-note melodies and trace their overall contour—going up, going down, or curving in a wave!",
+    "fa": "درس فردا: به ملودی‌های ۴ نتی گوش می‌دیم و مسیرِ کلی حرکتشون (رو به بالا، رو به پایین یا موجی) رو پیدا می‌کنیم!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

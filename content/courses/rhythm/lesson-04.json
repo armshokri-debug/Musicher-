@@ -1,0 +1,124 @@
+{
+  "id": 4,
+  "chapter": {
+    "en": "Chapter 1: Pulse",
+    "fa": "فصل ۱ «نبض و ضرب»"
+  },
+  "title": {
+    "en": "Silence counts: quarter and half rests",
+    "fa": "سکوت هم شمرده می‌شه: سکوت سیاه و سفید"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Count silent beats accurately and stay completely silent on 1-beat and 2-beat rests.",
+    "fa": "ضرب‌های سکوت رو دقیق می‌شمری و روی سکوت‌های ۱ ضربی و ۲ ضربی هیچ ضربه‌ای نمی‌زنی."
+  },
+  "see": {
+    "en": "Music is made of both sound and silence. A rest means 'play nothing for this many beats while the pulse keeps moving.' A 1-beat rest (r1) is one silent click; a 2-beat rest (r2) is two silent clicks. Remember: tapping during a rest counts as a mistake!",
+    "fa": "موسیقی از ترکیبِ صدا و سکوت ساخته می‌شه. «سکوت» یعنی نبضِ آهنگ ادامه داره، اما تو به اندازه‌ی اون ضرب هیچ صدایی درنمیاری. سکوتِ ۱ ضربی (r1) یعنی یک کلیکِ بی‌صدا و سکوتِ ۲ ضربی (r2) یعنی دو کلیکِ بی‌صدا. یادت باشه ضربه زدن وسطِ سکوت خطا محسوب می‌شه!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Play the demo and whisper 'shh' on each dashed rest box while the metronome clicks.",
+      "Start the exercise: in bar 1 tap on beats 1 and 3 while staying silent on beats 2 and 4.",
+      "In bar 2 tap the 2-beat half note on beat 1, then stay silent for the 2-beat rest on beats 3 and 4."
+    ],
+    "fa": [
+      "نمونه رو پخش کن و روی هر جعبه‌ی نقطه‌چینِ سکوت، هم‌زمان با کلیک مترونوم آروم بگو «شـش».",
+      "تمرین رو شروع کن: توی میزان اول روی ضرب ۱ و ۳ بزن و روی ضرب ۲ و ۴ کاملاً سکوت کن.",
+      "توی میزان دوم سرِ ضرب ۱ بزن و بعد روی ضرب‌های ۳ و ۴ به اندازه‌ی دو ضرب سکوت کن."
+    ]
+  },
+  "practice": {
+    "type": "rhythm-tap",
+    "tempo": 70,
+    "meter": "4/4",
+    "pattern": "1 r1 1 r1 | 2 r2"
+  },
+  "selfCheck": {
+    "en": [
+      "Did I keep my hands completely quiet during every rest?",
+      "Did I come back in right on time after the 1-beat rest?"
+    ],
+    "fa": [
+      "توی همه‌ی سکوت‌ها دستم رو کاملاً بی‌صدا نگه داشتم؟",
+      "بعد از سکوتِ اول، نت بعدی رو دقیقاً سرِ ضربِ ۳ زدم؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "What happens to the underlying pulse during a rest?",
+        "fa": "موقع اجرای یک «سکوت»، چه اتفاقی برای نبضِ اصلی موسیقی می‌افته؟"
+      },
+      "options": {
+        "en": [
+          "The pulse keeps ticking steadily at the exact same speed while you stay silent",
+          "The pulse stops and waits until you feel like playing again",
+          "The tempo doubles"
+        ],
+        "fa": [
+          "نبضِ موسیقی با همون سرعتِ ثابت ادامه پیدا می‌کنه و فقط تو صدایی تولید نمی‌کنی",
+          "نبض متوقف می‌شه تا هر وقت خواستی دوباره بزنی",
+          "سرعت دو برابر می‌شه"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! Silence in music is measured—the beat keeps moving underneath every rest.",
+        "fa": "کاملاً درسته! سکوت در موسیقی زمانِ دقیق داره و نبض زیرِ پات بدون توقف ادامه داره."
+      },
+      "feedbackWrong": {
+        "en": "The beat never stops during a rest; you simply count the beat silently.",
+        "fa": "ضربِ موسیقی توی سکوت متوقف نمی‌شه؛ باید ضرب رو توی دلت بشمری و سکوت کنی."
+      }
+    },
+    {
+      "question": {
+        "en": "In the pattern '1 r1 1 r1', how many times do you actually tap in that 4-beat bar?",
+        "fa": "در الگوی «1 r1 1 r1»، توی کلِ اون میزانِ چهارضربی چند بار ضربه می‌زنی؟"
+      },
+      "options": {
+        "en": [
+          "2 times (on beats 1 and 3, with silent rests on beats 2 and 4)",
+          "4 times",
+          "1 time"
+        ],
+        "fa": [
+          "۲ بار (روی ضرب‌های ۱ و ۳ می‌زنی و ضرب‌های ۲ و ۴ سکوته)",
+          "۴ بار",
+          "۱ بار"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! Beats 1 and 3 are notes, and beats 2 and 4 are 1-beat rests.",
+        "fa": "آفرین! فقط روی ضرب‌های ۱ و ۳ ضربه می‌زنی و ضرب‌های ۲ و ۴ سکوت هستن."
+      },
+      "feedbackWrong": {
+        "en": "Each 'r1' is a 1-beat rest where you stay silent, so you only tap on the two '1' notes.",
+        "fa": "هر «r1» یک ضرب سکوته که نباید روش بزنی، پس فقط ۲ بار ضربه می‌زنی."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Chapter 1 complete! You can feel the pulse, control tempo, hold long notes, and count silent rests accurately.",
+    "fa": "فصل اول کامل شد! حالا نبض، سرعت، نت‌های کشیده و سکوت‌های زمان‌دار رو دقیق اجرا می‌کنی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we start Chapter 2 by splitting a single beat into two equal halves—eighth notes!",
+    "fa": "درس فردا: فصل دوم رو با نصف کردنِ هر ضرب به دو قسمتِ مساوی یعنی «نت‌های چنگ» شروع می‌کنیم!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

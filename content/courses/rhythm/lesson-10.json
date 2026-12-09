@@ -1,0 +1,124 @@
+{
+  "id": 10,
+  "chapter": {
+    "en": "Chapter 3: Rhythm of the world",
+    "fa": "فصل ۳ «ریتم‌های جهان»"
+  },
+  "title": {
+    "en": "6/8 feel: two big waves of three",
+    "fa": "حسِ ۶/۸: دو موجِ بزرگِ سه‌تایی"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Feel 6/8 meter as two big swinging beats (each holding three quick eighth-note pulses) and tap a classic Persian 6/8 groove.",
+    "fa": "میزان ۶/۸ رو به‌صورت دو موجِ بزرگ (که هر کدوم سه پالسِ چنگ دارن) حس می‌کنی و الگوی پایهٔ ۶/۸ ایرانی رو می‌زنی."
+  },
+  "see": {
+    "en": "6/8 meter is the heartbeat of countless Persian folk dances and lyrical songs. Instead of six flat clicks, musicians feel 6/8 as TWO big swinging beats per measure, each divided into three quick pulses (1-2-3, 4-5-6). In bar 1 ('1.5 1.5') you tap the two big waves; in bar 2 ('1 0.5 1.5') you add the classic 'long-short, long' lilt!",
+    "fa": "کسر میزان ۶/۸ قلبِ تپنده‌ی خیلی از آهنگ‌های محلی، شیرازی و شاد ایرانیه. نوازنده‌ها ۶/۸ رو شیش تا ضربِ خشک نمی‌شمرن، بلکه مثل «دو تا موجِ بزرگِ سه‌تایی» در هر میزان حسش می‌کنن: «یک-دو-سه، چهار-پنج-شش». توی میزان اول («1.5 1.5») سرِ دو موجِ اصلی می‌زنی و توی میزان دوم («1 0.5 1.5») حرکتِ شیرینِ «بلند-کوتاه، بلند» رو اجرا می‌کنی!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Play the demo and sway gently left-right on the two big beats of each 6/8 bar.",
+      "Listen to the 6 quick count-in clicks ('1-2-3, 4-5-6'), then tap the two big dotted-quarter waves in bar 1.",
+      "In bar 2, tap on count 1, snap the light pickup on count 3, and land warmly on count 4!"
+    ],
+    "fa": [
+      "نمونه رو پخش کن و همراه با دو موجِ اصلیِ هر میزان ۶/۸ آروم تاب بخور.",
+      "به ۶ کلیکِ شمارشِ اول («۱-۲-۳، ۴-۵-۶») گوش بده و در میزان اول سرِ شماره‌ی ۱ و ۴ ضربه بزن.",
+      "در میزان دوم، روی شماره‌ی ۱، شماره‌ی ۳ (ضربِ کوتاهِ قبل از موج دوم) و شماره‌ی ۴ ضربه بزن!"
+    ]
+  },
+  "practice": {
+    "type": "rhythm-tap",
+    "tempo": 84,
+    "meter": "6/8",
+    "pattern": "1.5 1.5 | 1 0.5 1.5"
+  },
+  "selfCheck": {
+    "en": [
+      "Did I feel two flowing waves per bar rather than six stiff beats?",
+      "In bar 2 ('1 0.5 1.5'), did my middle tap land lightly right before the second big wave?"
+    ],
+    "fa": [
+      "هر میزان رو مثل دو موجِ روانِ سه‌تایی حس کردم؟",
+      "توی میزان دوم («1 0.5 1.5»)، ضربه‌ی وسطم درست روی پالسِ سوم (قبل از موج دوم) نشست؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "How are the six eighth-note pulses grouped inside a standard 6/8 measure?",
+        "fa": "شش پالسِ چنگ در یک میزان ۶/۸ استاندارد چطور دسته‌بندی و حس می‌شن؟"
+      },
+      "options": {
+        "en": [
+          "Into 2 big beats of 3 pulses each (1-2-3, 4-5-6)",
+          "Into 6 unrelated beats with no accent",
+          "Into 4 equal beats"
+        ],
+        "fa": [
+          "در ۲ موجِ بزرگِ ۳ تایی («۱-۲-۳، ۴-۵-۶»)",
+          "در ۶ ضربِ بی‌ارتباط و بدون تکیه",
+          "در ۴ ضربِ مساوی"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! 6/8 is a compound meter felt in two big waves of three eighth notes each.",
+        "fa": "کاملاً درسته! میزان ۶/۸ از دو ضربِ بزرگ (هر کدوم شامل سه چنگ) تشکیل می‌شه."
+      },
+      "feedbackWrong": {
+        "en": "6/8 is grouped as 3 + 3—two big beats, each containing three quick pulses.",
+        "fa": "میزان ۶/۸ به‌صورت ۳ + ۳ یعنی دو موجِ سه‌تایی حس می‌شه."
+      }
+    },
+    {
+      "question": {
+        "en": "Why does 6/8 sound so natural in Persian folk and dance melodies?",
+        "fa": "چرا میزان ۶/۸ در ملودی‌های محلی و رقص‌های ایرانی این‌قدر طبیعی و روان به گوش می‌رسه؟"
+      },
+      "options": {
+        "en": [
+          "Its 'long-short' (2+1) wave inside each big beat creates a natural lilt and forward swing",
+          "Because it has no bar lines",
+          "Because it is only played very slowly"
+        ],
+        "fa": [
+          "چون ترکیبِ «کشیده–کوتاه» (۲+۱) در هر موج، یک تاب و تحرکِ شیرین و طبیعی ایجاد می‌کنه",
+          "چون خط میزان نداره",
+          "چون فقط خیلی کند نواخته می‌شه"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! That 2+1 ('DAA-am tak') lilt gives 6/8 its unmistakable warmth and bounce.",
+        "fa": "آفرین! همین حرکتِ ۲+۱ («دااام-تک») به ۶/۸ ایرانی اون حسِ گرم و رقصان رو می‌ده."
+      },
+      "feedbackWrong": {
+        "en": "The swinging 2+1 grouping inside each 3-pulse wave gives 6/8 its lively dance feel.",
+        "fa": "تقسیمِ سه‌تایی و ترکیبِ کشیده-کوتاه در هر موج، رازِ تحرک و شیرینی ۶/۸ است."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Lovely 6/8 swing! You felt the two big waves of three and tapped the classic Persian 6/8 lilt.",
+    "fa": "موجِ ۶/۸ عالی بود! دو ضربِ بزرگِ سه‌تایی و الگوی شیرینِ ۶/۸ ایرانی رو دقیق اجرا کردی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we explore odd meters (5/8 and 7/8) by combining simple groups of 2 and 3!",
+    "fa": "درس فردا: با ترکیبِ دسته‌های سادهٔ ۲ تایی و ۳ تایی، رازِ میزان‌های لنگ (۵/۸ و ۷/۸) رو کشف می‌کنیم!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

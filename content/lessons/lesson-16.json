@@ -1,0 +1,108 @@
+{
+  "id": 16,
+  "chapter": {
+    "en": "Chapter 4: Melody starts moving",
+    "fa": "فصل ۴ «ملودی راه می‌افته»"
+  },
+  "title": {
+    "en": "Piece: Twinkle Little Star",
+    "fa": "قطعه: ستاره‌ی کوچولو (Twinkle Little Star)"
+  },
+  "minutes": 7,
+  "goal": {
+    "en": "Play the opening theme of \"Twinkle Little Star\" (\"Ah! vous dirai-je, maman\") with your right hand in C.",
+    "fa": "ملودی «ستاره‌ی کوچولو» (آهنگ قدیمی فرانسوی Ah! vous dirai-je, maman) رو با دست راست تو گام دو می‌زنی."
+  },
+  "see": {
+    "en": "This beloved 18th-century French folk melody (\"Ah! vous dirai-je, maman\", public domain) brings together everything from Chapter 4: a wide leap from C4 up to G4, a neighbor step up to A4 and back to G4, and then a smooth downward walk step by step: F4, E4, D4, C4. Start with your right thumb (finger 1) on Middle C (C4), play G4 with finger 4 and A4 with finger 5 (pinky), then walk down 4–3–2–1 on F–E–D–C.",
+    "fa": "این ملودی قدیمی فرانسوی (<span dir=\"ltr\">Ah! vous dirai-je, maman</span>) همه‌ی چیزایی که تو فصل ۴ یاد گرفتی رو یک‌جا داره. اول از دوی وسط (<span dir=\"ltr\">C4</span>) می‌پره به سل (<span dir=\"ltr\">G4</span>)، بعد یه قدم می‌ره بالا رو لا (<span dir=\"ltr\">A4</span>) و برمی‌گرده به سل. آخرش هم قدم‌به‌قدم روی فا، می، ر، دو میاد پایین. شست دست راست (۱) رو بذار رو دوی وسط، سل رو با انگشت ۴ و لا رو با انگشت ۵ بزن، بعد با ۴–۳–۲–۱ روی فا–می–ر–دو نرم بیا پایین."
+  },
+  "imageUrl": "assets/lesson-16.jpeg",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Play the first phrase with your right hand: C4, C4 (finger 1), jump to G4, G4 (finger 4), step to A4, A4 (finger 5), and hold G4 (finger 4) for 2 beats.",
+      "Walk smoothly down for the second phrase: F4, F4 (finger 4), E4, E4 (finger 3), D4, D4 (finger 2), and hold C4 (finger 1) for 2 beats.",
+      "Connect both phrases at a steady tempo of 60 BPM using the practice keyboard below."
+    ],
+    "fa": [
+      "بخش اول رو با دست راست بزن: دو، دو (انگشت ۱)، بپر رو سل، سل (انگشت ۴)، برو رو لا، لا (انگشت ۵) و سل (۴) رو ۲ ضرب نگه دار.",
+      "بخش دوم رو قدم‌به‌قدم و نرم بیا پایین: فا، فا (انگشت ۴)، می، می (انگشت ۳)، ر، ر (انگشت ۲) و دو (۱) رو ۲ ضرب نگه دار.",
+      "حالا هر دو بخش رو پشت سر هم با ضرب ثابت رو کیبورد پایین بزن."
+    ]
+  },
+  "practice": {
+    "mode": "follow",
+    "tempo": 60,
+    "hand": "right",
+    "notes": ["C4", "C4", "G4", "G4", "A4", "A4", "G4", "F4", "F4", "E4", "E4", "D4", "D4", "C4"]
+  },
+  "selfCheck": {
+    "en": [
+      "Did I reach A4 comfortably with finger 5 (pinky) without tensing my shoulder or wrist?",
+      "Did I hold the seventh note (G4) and the final note (C4) slightly longer so the melody could breathe?"
+    ],
+    "fa": [
+      "نت «لا» (A4) رو راحت با انگشت ۵ زدم و مچم سفت نشد؟",
+      "نت هفتم (سل) و نت آخر (دو) رو یه کم بیشتر نگه داشتم؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "In \"Twinkle Little Star\" starting on C4, which note comes right after the two G4 notes (\"Twinkle, twinkle, little...\")?",
+        "fa": "تو «ستاره‌ی کوچولو»، بعد از دو بار زدن «سل» کدوم نت میاد؟"
+      },
+      "options": {
+        "en": ["A4 (La), one step higher than G4", "F4 (Fa), one step lower than G4", "C5 (Do), an octave higher"],
+        "fa": ["لا (A4)، یه قدم بالاتر از سل", "فا (F4)، یه قدم پایین‌تر از سل", "دوی بالا (C5)"]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Bravo! After C–C–G–G, the melody steps up one white key to A4 (La) twice before returning to G4.",
+        "fa": "دمت گرم! بعد از دو–دو–سل–سل، ملودی یه کلید سفید می‌ره بالا رو «لا» (A4) و برمی‌گرده به سل."
+      },
+      "feedbackWrong": {
+        "en": "Listen to how the melody rises on 'little': from G4 it steps up one white key to A4 (La) before coming back to G4.",
+        "fa": "گوش کن چطور صدا می‌ره بالا: از سل یه کلید سفید می‌ره بالاتر رو «لا» (A4) و بعد برمی‌گرده به سل."
+      }
+    },
+    {
+      "question": {
+        "en": "How does the second half of the melody (F4–F4–E4–E4–D4–D4–C4) move back home to C4?",
+        "fa": "نیمه‌ی دوم ملودی (فا–فا–می–می–ر–ر–دو) چطوری برمی‌گرده به «دو»؟"
+      },
+      "options": {
+        "en": ["By stepping down one neighbor white key at a time", "By skipping every other white key", "By jumping straight from F4 to C4"],
+        "fa": ["قدم‌به‌قدم روی کلیدهای سفید همسایه میاد پایین", "یکی‌درمیون از روی کلیدها می‌پره", "یهو از فا می‌پره به دو"]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Exactly right! F, E, D, and C are neighbor white keys walking smoothly down step by step.",
+        "fa": "دقیقاً! فا، می، ر و دو همسایه‌ن و قدم‌به‌قدم و نرم میان پایین."
+      },
+      "feedbackWrong": {
+        "en": "Look at the keys F4, E4, D4, C4 on the keyboard—each one is the immediate neighbor to the left, so the melody walks down in steps.",
+        "fa": "به فا، می، ر و دو نگاه کن؛ هرکدوم همسایه‌ی قبلیه، پس ملودی قدم‌به‌قدم میاد پایین."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Congratulations on finishing Chapter 4! You combined leaps, steps, and smooth phrasing to play \"Twinkle Little Star\".",
+    "fa": "ایول، فصل ۴ هم تموم شد! حالا با ترکیب پرش و قدم، «ستاره‌ی کوچولو» رو می‌زنی."
+  },
+  "tomorrow": {
+    "en": "Review your favorite Chapter 4 lessons or practice \"Twinkle Little Star\" in Free-Play Piano.",
+    "fa": "مرور درس‌های فصل ۴ یا زدن «ستاره‌ی کوچولو» تو پیانوی آزاد."
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content; melody: traditional, public domain",
+      "fa": "محتوای اختصاصی MUSICHER؛ ملودی: سنتی، مالکیت عمومی (Public Domain)"
+    }
+  }
+}

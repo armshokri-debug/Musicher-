@@ -1,0 +1,124 @@
+{
+  "id": 3,
+  "chapter": {
+    "en": "Chapter 1: Pulse",
+    "fa": "فصل ۱ «نبض و ضرب»"
+  },
+  "title": {
+    "en": "Long and short: quarter and half notes",
+    "fa": "کشیده و کوتاه: نت سیاه و نت سفید"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Tap 1-beat quarter notes (♩) and let 2-beat half notes (𝅗𝅥) ring across two clicks before tapping again.",
+    "fa": "نت‌های سیاه (۱ ضربی) و سفید (۲ ضربی) رو اجرا می‌کنی و روی نتِ سفید دو کلیک صبر می‌کنی."
+  },
+  "see": {
+    "en": "Not every note happens on every single click! A quarter note (♩, 1b) lasts 1 beat. A half note (𝅗𝅥, 2b) lasts 2 full beats: you tap on its first beat and let it ring while the next metronome click passes underneath.",
+    "fa": "قرار نیست روی تک‌تکِ کلیک‌ها ضربه بزنیم! نت سیاه (♩، ۱ ضرب) به اندازه‌ی یک کلیک طول می‌کشه. اما نت سفید (𝅗𝅥، ۲ ضرب) دو ضرب کامل کشش داره: سرِ ضرب اولش می‌زنی و می‌ذاری صدای کلیکِ دوم از زیرش رد بشه."
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Tap 'Play demo' and notice how bar 1 goes 'tap, tap, hold-2' (1 1 2) and bar 2 goes 'hold-2, hold-2' (2 2).",
+      "Start the tap practice, listen to the 4 count-in clicks, and tap only when each note starts.",
+      "During each 2-beat half note, let the second click pass without tapping early!"
+    ],
+    "fa": [
+      "روی «پخش نمونه» بزن و گوش کن که میزان اول «یک، دو، سه-چهار» (1 1 2) و میزان دوم دو تا نتِ ۲ ضربی (2 2) است.",
+      "تمرین رو شروع کن، بعد از ۴ کلیک شمارش، فقط سرِ شروع هر نت ضربه بزن.",
+      "توی هر نتِ ۲ ضربی، صبر کن کلیکِ دوم رد بشه و زودتر از موقع نزن!"
+    ]
+  },
+  "practice": {
+    "type": "rhythm-tap",
+    "tempo": 72,
+    "meter": "4/4",
+    "pattern": "1 1 2 | 2 2"
+  },
+  "selfCheck": {
+    "en": [
+      "Did I wait through both beats of each half note before tapping the next note?",
+      "Did the two bars each add up to 4 steady clicks?"
+    ],
+    "fa": [
+      "توی هر نت سفید، هر دو ضربش رو کامل صبر کردم و بعد نت بعدی رو زدم؟",
+      "مجموع ضرب‌های هر کدوم از دو میزان دقیقاً ۴ کلیک شد؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "How many beats does a half note (𝅗𝅥) last in 4/4 time?",
+        "fa": "در میزان ۴/۴، هر نت سفید (𝅗𝅥) چند ضرب طول می‌کشه؟"
+      },
+      "options": {
+        "en": [
+          "2 beats (tap on the first beat, hold through the second beat)",
+          "1 beat",
+          "4 beats"
+        ],
+        "fa": [
+          "۲ ضرب (سرِ ضرب اول می‌زنی و تا پایان ضرب دوم نگه می‌داری)",
+          "۱ ضرب",
+          "۴ ضرب"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! A half note lasts 2 beats—equal to two quarter notes.",
+        "fa": "درسته! نت سفید ۲ ضرب کشش داره، یعنی هم‌اندازه‌ی دو تا نت سیاه."
+      },
+      "feedbackWrong": {
+        "en": "A quarter note is 1 beat and a whole note is 4 beats; a half note is 2 beats.",
+        "fa": "نت سیاه ۱ ضرب و نت گرد ۴ ضربه؛ نت سفید دقیقاً ۲ ضرب طول می‌کشه."
+      }
+    },
+    {
+      "question": {
+        "en": "In the pattern '1 1 2', on which beats of the 4-beat measure do you tap?",
+        "fa": "در الگوی «1 1 2» توی یک میزان چهارضربی، سرِ کدوم ضرب‌ها ضربه می‌زنی؟"
+      },
+      "options": {
+        "en": [
+          "Beats 1, 2, and 3 (and hold through beat 4)",
+          "Beats 1, 2, 3, and 4",
+          "Only beat 1"
+        ],
+        "fa": [
+          "ضرب‌های ۱، ۲ و ۳ (و روی ضرب ۴ نگه می‌داری)",
+          "هر چهار ضرب ۱، ۲، ۳ و ۴",
+          "فقط ضرب ۱"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! You tap on beats 1, 2, and 3, and let the half note ring through beat 4.",
+        "fa": "آفرین! سرِ ضرب‌های ۱ و ۲ و ۳ ضربه می‌زنی و ضرب ۴ ادامه‌ی همون نت سفیده."
+      },
+      "feedbackWrong": {
+        "en": "The two quarter notes land on beats 1 and 2, and the 2-beat half note starts on beat 3 and holds through beat 4.",
+        "fa": "دو تا نت سیاه روی ضرب ۱ و ۲ می‌افتن و نت سفید روی ضرب ۳ شروع می‌شه و ضرب ۴ رو هم پر می‌کنه."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Nice control! You combined 1-beat quarter notes and 2-beat half notes without rushing the longer durations.",
+    "fa": "کنترل عالی! نت‌های ۱ ضربی و ۲ ضربی رو با هم زدی و کششِ نت‌های سفید رو کامل رعایت کردی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we will discover rests—why measured silence is just as important as sound.",
+    "fa": "درس فردا: با «سکوت‌ها» آشنا می‌شیم و می‌بینیم چرا سکوتِ زمان‌دار به اندازه‌ی خودِ نت مهمه."
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

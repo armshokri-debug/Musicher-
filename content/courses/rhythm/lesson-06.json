@@ -1,0 +1,124 @@
+{
+  "id": 6,
+  "chapter": {
+    "en": "Chapter 2: Inside the beat",
+    "fa": "فصل ۲ «درونِ ضرب»"
+  },
+  "title": {
+    "en": "Measures and meters: 2/4, 3/4, 4/4",
+    "fa": "میزان و کسر میزان: ۲/۴، ۳/۴ و ۴/۴"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Understand how bar lines group beats into 2/4, 3/4, and 4/4 meters, and tap a 3/4 waltz pattern.",
+    "fa": "می‌بینی خط میزان چطور ضرب‌ها رو توی قالب‌های ۲/۴، ۳/۴ و ۴/۴ دسته‌بندی می‌کنه و یک الگوی ۳/۴ والس می‌زنی."
+  },
+  "see": {
+    "en": "Bar lines (|) organize pulses into recurring groups called measures (bars). In 2/4 time we feel a 2-beat march (ONE-two). In 3/4 time we feel a 3-beat waltz circle (ONE-two-three). In 4/4 time we feel 4 beats per bar. Notice how the count-in in 3/4 gives you 3 clicks before you start!",
+    "fa": "خط‌های میزان (|) نبض‌ها رو توی جعبه‌های منظم دسته‌بندی می‌کنن. در ۲/۴ حسِ مارشِ دوضربی («یک–دو»)، در ۳/۴ حسِ چرخشِ سه‌ضربیِ والس («یک–دو–سه») و در ۴/۴ چهار ضرب در هر میزان داریم. دقت کن که توی ۳/۴، شمارشِ اول هم ۳ تا کلیک داره!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Listen to the demo in 3/4 time and hear the accented first beat of each 3-beat measure.",
+      "Tap 'Start tap practice': listen to the 3-click count-in ('1, 2, 3'), then tap bar 1 ('1 1 1') and bar 2 ('2 1').",
+      "In bar 2, hold the half note across beats 1 and 2, then tap the quarter note on beat 3!"
+    ],
+    "fa": [
+      "به نمونه‌ی ۳/۴ گوش بده و صدای قوی‌ترِ ضربِ اولِ هر میزان سه‌ضربی رو بشنو.",
+      "تمرین رو شروع کن: به ۳ کلیکِ شمارشِ اول («۱، ۲، ۳») گوش بده و بعد میزان اول (سه تا سیاه) و میزان دوم (سفید + سیاه) رو بزن.",
+      "توی میزان دوم، نت سفید رو روی ضرب ۱ و ۲ نگه دار و نت سیاه رو درست سرِ ضرب ۳ بزن!"
+    ]
+  },
+  "practice": {
+    "type": "rhythm-tap",
+    "tempo": 74,
+    "meter": "3/4",
+    "pattern": "1 1 1 | 2 1"
+  },
+  "selfCheck": {
+    "en": [
+      "Did I start right after the 3rd count-in click (instead of waiting for a 4th click)?",
+      "In bar 2 ('2 1'), did I tap on beat 1 and beat 3?"
+    ],
+    "fa": [
+      "بلافاصله بعد از کلیکِ سومِ شمارش شروع کردم (و منتظر کلیک چهارم نموندم)؟",
+      "توی میزان دوم («2 1»)، دقیقاً سرِ ضرب ۱ و ضرب ۳ ضربه زدم؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "What does the top number in the meter 3/4 tell you?",
+        "fa": "عددِ بالایی در کسر میزان ۳/۴ چه چیزی رو به ما نشون می‌ده؟"
+      },
+      "options": {
+        "en": [
+          "There are 3 beats in every measure (bar)",
+          "You must play with 3 fingers",
+          "The song lasts 3 minutes"
+        ],
+        "fa": [
+          "در هر میزان دقیقاً ۳ ضرب وجود داره",
+          "باید با ۳ انگشت بنوازی",
+          "قطعه ۳ دقیقه طول می‌کشه"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! In 3/4 time, every measure contains 3 quarter-note beats.",
+        "fa": "کاملاً درسته! در کسر میزان ۳/۴، هر میزان ۳ ضربِ سیاه جا داره."
+      },
+      "feedbackWrong": {
+        "en": "The top number of a time signature tells you how many beats are grouped into each measure.",
+        "fa": "عدد بالایی در کسر میزان، تعداد ضرب‌های داخلِ هر میزان رو مشخص می‌کنه."
+      }
+    },
+    {
+      "question": {
+        "en": "Which beat is naturally felt as the strongest anchor in 2/4, 3/4, and 4/4 meters?",
+        "fa": "در میزان‌های ۲/۴، ۳/۴ و ۴/۴ کدوم ضرب همیشه قوی‌ترین تکیه‌گاهِ میزان حس می‌شه؟"
+      },
+      "options": {
+        "en": [
+          "Beat 1 (the downbeat right after the bar line)",
+          "The very last beat of the bar",
+          "None of them"
+        ],
+        "fa": [
+          "ضربِ اولِ هر میزان (بلافاصله بعد از خط میزان)",
+          "ضربِ آخرِ میزان",
+          "هیچ‌کدوم"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! Beat 1 is the downbeat that gives every meter its clear shape.",
+        "fa": "آفرین! ضرب اول تکیه‌گاهِ اصلیه و باعث می‌شه سه‌ضربی یا چهارضربی بودنِ آهنگ رو حس کنیم."
+      },
+      "feedbackWrong": {
+        "en": "Beat 1 (right after the bar line) carries the primary accent in standard meters.",
+        "fa": "ضرب اول (بعد از خط میزان) همیشه ضربِ قویِ اصلی در میزان‌های استاندارده."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Wonderful waltz feel! You counted a 3-beat count-in and tapped cleanly in 3/4 time.",
+    "fa": "حسِ سه‌ضربی عالی! با شمارشِ ۳ ضربی همراه شدی و الگوی ۳/۴ رو دقیق اجرا کردی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we learn what a rhythmic dot does—stretching a note by half of its own value.",
+    "fa": "درس فردا: با «نت نقطه‌دار» آشنا می‌شیم که کششِ نت رو به اندازه‌ی نصفِ خودش بیشتر می‌کنه."
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

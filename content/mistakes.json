@@ -1,0 +1,1431 @@
+[
+  {
+    "id": "do_fa",
+    "keywords": [
+      "دو با فا",
+      "فا قاطی",
+      "دو رو پیدا نمیکنم",
+      "دو را پیدا نمیکنم",
+      "پیدا نمیکنم",
+      "جای دو",
+      "کدوم دو",
+      "دو و فا",
+      "find c",
+      "find do",
+      "c and f",
+      "mix up c",
+      "where is c",
+      "cant find c"
+    ],
+    "cause": {
+      "en": "Both sit immediately to the left of a black-key group, so they look similar at first glance.",
+      "fa": "هر دو سمت چپ یه گروه سیاه‌ان و در نگاه اول شبیه به نظر می‌رسن."
+    },
+    "fix": {
+      "en": "C (Do) is next to the group of two black keys; F (Fa) is next to the group of three.",
+      "fa": "«دو» کنار گروه دوتاییه، «فا» کنار گروه سه‌تایی."
+    },
+    "lessonId": 1
+  },
+  {
+    "id": "lost_groups",
+    "keywords": [
+      "گروهها رو گم",
+      "گم میکنم",
+      "کیبورد کوچیک",
+      "کلاویه ها زیاد",
+      "گیج میشم",
+      "lose the groups",
+      "small keyboard",
+      "too many keys",
+      "confused by keys"
+    ],
+    "cause": {
+      "en": "Looking at the entire keyboard at once makes the repeating patterns overwhelming.",
+      "fa": "وقتی به کل کیبورد یک‌جا نگاه می‌کنی، تکرار گروه‌ها چشم رو خسته می‌کنه."
+    },
+    "fix": {
+      "en": "Work only in the middle of the keyboard and focus on one pair and one triplet of black keys.",
+      "fa": "فقط وسط کیبورد کار کن و روی یک گروه دوتایی و سه‌تایی تمرکز کن."
+    },
+    "lessonId": 1
+  },
+  {
+    "id": "note_names",
+    "keywords": [
+      "اسمها رو پیدا نمیکنم",
+      "اسم نتها",
+      "اسم نت",
+      "ترتیب نتها",
+      "حفظ نمیشم",
+      "note names",
+      "find the names",
+      "remember notes",
+      "which note"
+    ],
+    "cause": {
+      "en": "Counting white keys from the far edge of the keyboard is slow and error-prone.",
+      "fa": "شمردن تک‌تک کلیدها از لبه‌ی کیبورد زمان‌بره و باعث خطا می‌شه."
+    },
+    "fix": {
+      "en": "Instead of counting from the edge, always anchor from the black-key groups (C/Do and F/Fa).",
+      "fa": "به‌جای شمردن از لبه، همیشه از گروه‌های سیاه («دو» و «فا») شروع کن."
+    },
+    "lessonId": 2
+  },
+  {
+    "id": "si_do",
+    "keywords": [
+      "سی و دو",
+      "می و فا",
+      "کلید سیاه نیست",
+      "سی با دو",
+      "سی دو",
+      "b and c",
+      "e and f",
+      "mix up b",
+      "no black key"
+    ],
+    "cause": {
+      "en": "Your mind expects a black key between every pair of white keys.",
+      "fa": "ذهن انتظار داره بین همه‌ی کلیدهای سفید یک کلید سیاه باشه."
+    },
+    "fix": {
+      "en": "Remember that between B & C (Si & Do) and between E & F (Mi & Fa) there is no black key.",
+      "fa": "یادت باشه بین «سی و دو» و همین‌طور بین «می و فا» کلید سیاه نیست."
+    },
+    "lessonId": 2
+  },
+  {
+    "id": "hand_tired",
+    "keywords": [
+      "دستم خسته",
+      "خسته میشه",
+      "درد",
+      "مچم",
+      "شونه",
+      "تیر میکشه",
+      "سفت",
+      "hand gets tired",
+      "tired",
+      "pain",
+      "wrist",
+      "hurt",
+      "stiff"
+    ],
+    "cause": {
+      "en": "Your wrist or shoulder has tensed up while playing.",
+      "fa": "مچ یا شونه موقع زدن سفت شده و فشار اضافی داره."
+    },
+    "fix": {
+      "en": "Let your arms hang loosely at your sides and shake them gently for 10 seconds; if pain continues, stop practicing and rest.",
+      "fa": "۱۰ ثانیه دست‌ها رو کنار بدن آویزون کن و تکون بده؛ اگه درد ادامه داشت تمرین رو قطع کن."
+    },
+    "lessonId": 3
+  },
+  {
+    "id": "weak_4_5",
+    "keywords": [
+      "انگشت ۴",
+      "انگشت ۵",
+      "انگشت 4",
+      "انگشت 5",
+      "ضعیف",
+      "انگشت کوچیک",
+      "انگشتری",
+      "finger 4",
+      "finger 5",
+      "weak",
+      "pinky",
+      "ring finger"
+    ],
+    "cause": {
+      "en": "Completely normal—fingers 4 and 5 rarely move independently in everyday life.",
+      "fa": "کاملاً طبیعیه؛ انگشت ۴ و ۵ در کارهای روزمره کمتر مستقل حرکت می‌کنن."
+    },
+    "fix": {
+      "en": "Do a gentle, low-pressure \"4, 5\" tapping exercise for 30 seconds a day.",
+      "fa": "تمرین آروم «۴، ۵» رو روزی ۳۰ ثانیه بدون فشار دادن زیاد انجام بده."
+    },
+    "lessonId": 3
+  },
+  {
+    "id": "flat_fingers",
+    "keywords": [
+      "انگشتهام صاف",
+      "انگشتها صاف",
+      "صاف میشن",
+      "صاف میشه",
+      "خم نمیشن",
+      "flatten",
+      "flat fingers",
+      "fingers straight",
+      "collapse"
+    ],
+    "cause": {
+      "en": "You are pressing the keys too hard, causing your finger joints to lock flat.",
+      "fa": "فشار زیادی به کلیدها میاری و مفصل انگشت باز می‌شه."
+    },
+    "fix": {
+      "en": "Picture holding a small orange in your hand and press the keys more gently.",
+      "fa": "تصویر گرفتن یه پرتقال کوچیک تو دستت رو به یاد بیار و آروم‌تر بزن."
+    },
+    "lessonId": 3
+  },
+  {
+    "id": "wrong_finger",
+    "keywords": [
+      "انگشت اشتباه",
+      "شماره انگشت",
+      "کدوم انگشت",
+      "انگشتم قاطی",
+      "wrong finger",
+      "finger number",
+      "which finger"
+    ],
+    "cause": {
+      "en": "Your hand is pressing the key before your mind picks the finger number.",
+      "fa": "دستت قبل از این‌که ذهنت شماره رو انتخاب کنه کلید رو می‌زنه."
+    },
+    "fix": {
+      "en": "Say the finger number out loud first, then press the key.",
+      "fa": "اول شماره‌ی انگشت رو بلند بگو، بعد کلید رو بزن."
+    },
+    "lessonId": 4
+  },
+  {
+    "id": "steps_vs_skips_confusion",
+    "keywords": [
+      "قدم و پرش",
+      "پرش",
+      "فاصله نت",
+      "کلید جا میفته",
+      "کدوم انگشت برای پرش",
+      "steps and skips",
+      "skip",
+      "step vs skip",
+      "skipping keys"
+    ],
+    "cause": {
+      "en": "Your whole hand is shifting sideways on a skip instead of letting finger 1, 3, or 5 press the key already under it.",
+      "fa": "هنگام پرش، کل دستت رو به چپ و راست جابه‌جا می‌کنی به‌جای این‌که بذاری انگشت‌های ۱، ۳ و ۵ کلید زیر خودشون رو بزنن."
+    },
+    "fix": {
+      "en": "Keep all five fingers resting gently on C–D–E–F–G; use neighbor fingers (1–2–3) for steps and odd fingers (1–3–5) for skips.",
+      "fa": "هر پنج انگشت رو آرام روی دو تا سل نگه دار؛ برای قدم‌ها از انگشت‌های همسایه (۱–۲–۳) و برای پرش‌ها از انگشت‌های فرد (۱–۳–۵) استفاده کن."
+    },
+    "lessonId": 13
+  },
+  {
+    "id": "which_octave_c",
+    "keywords": [
+      "کدوم دو",
+      "دوی وسط",
+      "دوی بم",
+      "دوی زیر",
+      "اکتاو",
+      "C3",
+      "C4",
+      "C5",
+      "middle c",
+      "which c",
+      "high low c",
+      "octave"
+    ],
+    "cause": {
+      "en": "All C keys look the same next to the 2 black keys, so it is easy to lose track of which octave is Middle C (C4).",
+      "fa": "همه‌ی کلیدهای «دو» کنار دسته‌ی ۲تایی سیاه شبیه هم هستن و ممکنه بین دوی بم (C3)، دوی وسط (C4) و دوی زیر (C5) شک کنی."
+    },
+    "fix": {
+      "en": "Find the C nearest the center of the keyboard for Middle C (C4); the C to the left is low C (C3, left hand) and the C to the right is high C (C5, right hand).",
+      "fa": "کلید «دو» در مرکز کیبورد همون دوی وسط (C4) است؛ «دو»ی سمت چپش دوی بم (C3، دست چپ) و «دو»ی سمت راستش دوی زیر (C5، دست راست) است."
+    },
+    "lessonId": 14
+  },
+  {
+    "id": "legato_staccato_touch",
+    "keywords": [
+      "لگاتو",
+      "استاکاتو",
+      "پیوسته",
+      "بریده",
+      "کوتاه و کشیده",
+      "صداها قاطی میشه",
+      "legato",
+      "staccato",
+      "smooth",
+      "detached",
+      "blurry notes"
+    ],
+    "cause": {
+      "en": "In legato the old key is held too long (blurring two notes), or in staccato the wrist stiffens instead of using a light fingertip bounce.",
+      "fa": "در لگاتو کلید قبلی رو دیر رها می‌کنی و دو صدا قاطی می‌شن، یا در استاکاتو به‌جای ضربه‌ی نرم نوک انگشت، مچ دستت رو سفت می‌کنی."
+    },
+    "fix": {
+      "en": "For legato, lift the old finger at the exact instant the next finger goes down; for staccato, keep your wrist loose and let your fingertip bounce lightly off the key.",
+      "fa": "برای لگاتو، انگشت قبلی رو دقیقاً هم‌زمان با پایین رفتن انگشت بعدی بلند کن؛ برای استاکاتو، مچ رو آزاد بذار و با نوک انگشت ضربه‌ای سبک بزن و رها کن."
+    },
+    "lessonId": 15
+  },
+  {
+    "id": "twinkle_reach_a4",
+    "keywords": [
+      "ستاره کوچولو",
+      "چشمک بزن",
+      "نت لا",
+      "انگشت ۵ به لا نمیرسه",
+      "پرش دو به سل",
+      "twinkle",
+      "little star",
+      "reach a",
+      "jump c to g"
+    ],
+    "cause": {
+      "en": "Jumping from C4 up to G4 and A4 surprises your hand because A4 is one white key above the five-finger C–G position.",
+      "fa": "پرش از «دو» به «سل» و «لا» دستت رو غافلگیر می‌کنه چون نت «لا» یک کلید سفید بالاتر از پوزیشن پنج‌انگشتیِ دو تا سل قرار داره."
+    },
+    "fix": {
+      "en": "Keep your thumb near C4, play G4 with finger 4 and A4 with finger 5 (pinky), then walk smoothly down 4–3–2–1 on F–E–D–C.",
+      "fa": "شست رو نزدیک «دو» نگه دار، نت سل رو با انگشت ۴ و لا رو با انگشت ۵ (کوچک) بزن، و بعد روی فا–می–ر–دو با انگشت‌های ۴–۳–۲–۱ نرم پایین بیا."
+    },
+    "lessonId": 16
+  },
+  {
+    "id": "eighth_notes_uneven",
+    "keywords": [
+      "نت چنگ",
+      "چنگ",
+      "یک و دو و",
+      "تند زدن چنگ",
+      "ریتم چنگ",
+      "eighth notes",
+      "1-and 2-and",
+      "rushing eighth notes",
+      "uneven eighth"
+    ],
+    "cause": {
+      "en": "Playing the two eighth notes as a quick burst and then waiting for the next beat instead of dividing the beat into two equal halves.",
+      "fa": "دو تا نت چنگ رو تند پشت سر هم می‌زنی و بعد تا ضرب بعدی صبر می‌کنی، به‌جای اینکه ضرب رو به دو نیمه‌ی کاملاً مساوی تقسیم کنی."
+    },
+    "fix": {
+      "en": "Count '1-and 2-and' out loud at a steady walking pace so every number and every 'and' gets the exact same time.",
+      "fa": "با سرعت قدم‌زدنِ ثابت بلند بشمار «یک-و دو-و» تا هم عددها و هم «و»ها دقیقاً به یک اندازه زمان بگیرن."
+    },
+    "lessonId": 17
+  },
+  {
+    "id": "three_four_cutting_beat_3",
+    "keywords": [
+      "سه چهارم",
+      "میزان سه چهارم",
+      "سفید نقطه دار",
+      "ضرب سوم",
+      "والس",
+      "three-four",
+      "3/4",
+      "dotted half note",
+      "waltz"
+    ],
+    "cause": {
+      "en": "Lifting the dotted half note after 2 beats out of habit from 4/4 time, or rushing straight from beat 3 back to beat 1.",
+      "fa": "از روی عادتِ چهارچهارم، نت سفید نقطه‌دار رو بعد از ۲ ضرب ول می‌کنی، یا از ضرب ۳ با عجله می‌پری روی ضرب ۱."
+    },
+    "fix": {
+      "en": "Feel the '1-2-3' waltz sway and keep your finger down on the dotted half note all the way through beat 3 before moving on.",
+      "fa": "موجِ «۱-۲-۳» رو حس کن و روی نت سفید نقطه‌دار انگشتت رو تا پایان کاملِ ضرب ۳ پایین نگه دار."
+    },
+    "lessonId": 18
+  },
+  {
+    "id": "tie_replaying_second_note",
+    "keywords": [
+      "خط اتحاد",
+      "اتحاد",
+      "فرق اتحاد و لگاتو",
+      "نت دوم اتحاد",
+      "tie",
+      "tied notes",
+      "tie vs slur"
+    ],
+    "cause": {
+      "en": "Pressing the key a second time on the tied note, or confusing a tie (same note held) with a slur (different notes played smoothly).",
+      "fa": "کلید رو روی نت دومِ خط اتحاد دوباره می‌زنی، یا خط اتحاد (نگه‌داشتنِ دو نت هم‌نام) رو با خط لگاتو (نرم زدنِ نت‌های مختلف) قاطی می‌کنی."
+    },
+    "fix": {
+      "en": "When the curved line connects two identical notes, strike the key only once and keep your finger down while counting both notes' beats together.",
+      "fa": "وقتی خط منحنی دو نتِ هم‌نام رو وصل کرده، کلید رو فقط یک بار بزن و انگشتت رو پایین نگه دار تا ضرب‌های هر دو نت رو با هم بشماری."
+    },
+    "lessonId": 19
+  },
+  {
+    "id": "brahms_shift_to_c5",
+    "keywords": [
+      "لالایی برامس",
+      "برامس",
+      "دو بالا",
+      "جابجایی دست",
+      "انگشت به دو بالا نمیرسه",
+      "brahms",
+      "lullaby",
+      "high c",
+      "hand shift",
+      "reach c5"
+    ],
+    "cause": {
+      "en": "Trying to stretch pinky 5 all the way from G4 to high C5 without moving the thumb up to E4 first.",
+      "fa": "سعی می‌کنی بدون جابه‌جا کردن شست روی می (E4)، انگشت ۵ رو از سل تا دوی بالا (C5) بکشی."
+    },
+    "fix": {
+      "en": "Before jumping to C5, move your thumb (1) onto E4 and finger 2 onto G4; your pinky (5) will then sit naturally right above C5.",
+      "fa": "قبل از پرش به دوی بالا (C5)، شست (۱) رو بذار روی می (E4) و انگشت ۲ رو روی سل (G4)؛ این‌طوری انگشت ۵ خیلی راحت دقیقاً بالای C5 قرار می‌گیره."
+    },
+    "lessonId": 20
+  },
+  {
+    "id": "half_step_missing_black_key",
+    "keywords": [
+      "نیم پرده",
+      "نیم‌پرده",
+      "پرده",
+      "می و فا",
+      "سی و دو",
+      "half step",
+      "whole step",
+      "e and f",
+      "b and c"
+    ],
+    "cause": {
+      "en": "Looking only at the front edge of the white keys and forgetting that most white-key neighbors have a black key in between (making them a whole step, except E–F and B–C).",
+      "fa": "فقط به لبه‌ی پایینیِ کلیدهای سفید نگاه می‌کنی و حواست نیست که بین بیشتر کلیدهای سفید یه کلید سیاه هست (که می‌شه یک پرده، به‌جز می–فا و سی–دو)."
+    },
+    "fix": {
+      "en": "Glance toward the back of the keyboard: if a black key sits between two white keys, the black key is the half step; only E–F and B–C have no black key between them.",
+      "fa": "به بخش بالاییِ کلیدها نگاه کن: اگه بین دو تا کلید سفید، کلید سیاه هست، نیم‌پرده همون کلید سیاهه؛ فقط بین می–فا و سی–دو کلید سیاه نیست."
+    },
+    "lessonId": 21
+  },
+  {
+    "id": "sharp_flat_direction",
+    "keywords": [
+      "دیز",
+      "بمل",
+      "جهت دیز و بمل",
+      "دو دیز",
+      "ر بمل",
+      "sharp",
+      "flat",
+      "sharps and flats",
+      "c sharp",
+      "d flat"
+    ],
+    "cause": {
+      "en": "Mixing up which direction sharp (♯) and flat (♭) move on the keyboard.",
+      "fa": "جهت حرکتِ دیز (♯) و بمل (♭) رو روی کیبورد با هم قاطی می‌کنی."
+    },
+    "fix": {
+      "en": "Remember: sharp (♯) goes one half step higher (to the right), and flat (♭) goes one half step lower (to the left).",
+      "fa": "این‌طوری یادت بمونه: دیز (♯) یعنی نیم‌پرده بالاتر (به سمت راست) و بمل (♭) یعنی نیم‌پرده پایین‌تر (به سمت چپ)."
+    },
+    "lessonId": 22
+  },
+  {
+    "id": "c_scale_thumb_under_elbow",
+    "keywords": [
+      "گام دو ماژور",
+      "رد کردن شست",
+      "چرخش آرنج",
+      "انگشت کم میارم",
+      "c major scale",
+      "thumb under",
+      "passing thumb"
+    ],
+    "cause": {
+      "en": "Waiting until finger 5 before shifting, or swinging the elbow outward when passing thumb (1) under finger 3.",
+      "fa": "تا انگشت ۵ پیش می‌ری و انگشت کم میاری، یا موقع رد کردن شست (۱) از زیر انگشت ۳، آرنجت رو به بیرون می‌چرخونی."
+    },
+    "fix": {
+      "en": "Pass thumb (1) gently under right after finger 3 on E4 while keeping your wrist level and your elbow relaxed by your side.",
+      "fa": "بلافاصله بعد از انگشت ۳ روی می (E4)، مچ و آرنجت رو آروم نگه دار و شست (۱) رو نرم از زیر رد کن بذار روی فا (F4)."
+    },
+    "lessonId": 23
+  },
+  {
+    "id": "g_scale_forgetting_f_sharp",
+    "keywords": [
+      "گام سل ماژور",
+      "فا دیز",
+      "سل ماژور",
+      "فراموش کردن فا دیز",
+      "g major scale",
+      "f sharp",
+      "g scale"
+    ],
+    "cause": {
+      "en": "Playing the white key F4 out of habit from C major instead of raising finger 4 onto the black key F♯4.",
+      "fa": "از روی عادتِ گام دو ماژور، کلید سفیدِ فا رو می‌زنی به‌جای اینکه انگشت ۴ رو ببری روی کلید سیاهِ فا دیز (F♯4)."
+    },
+    "fix": {
+      "en": "As soon as your thumb (1) lands on C4 in the G major scale, let finger 4 rest slightly forward near the black key F♯4 so it is ready.",
+      "fa": "تو گام سل ماژور به محض اینکه شست (۱) نشست روی دو (C4)، انگشت ۴ رو کمی جلوتر نزدیک کلید سیاهِ فا دیز (F♯4) آماده نگه دار."
+    },
+    "lessonId": 24
+  },
+  {
+    "id": "chord_extra_fingers_down",
+    "courseId": "piano",
+    "lessonId": 25,
+    "keywords": [
+      "آکورد",
+      "آکورد دو",
+      "سه نت با هم",
+      "انگشت ۲ و ۴",
+      "کلیدهای وسط",
+      "chord",
+      "triad",
+      "c chord",
+      "play together",
+      "fingers 2 and 4"
+    ],
+    "cause": {
+      "en": "Fingers 2 and 4 tense up or accidentally press D and F when you try to press fingers 1, 3, and 5 together.",
+      "fa": "موقع پایین بردنِ هم‌زمان انگشت‌های ۱، ۳ و ۵، انگشت‌های ۲ و ۴ سفت می‌شن یا ناخواسته کلیدهای ر و فا رو هم فشار می‌دن."
+    },
+    "fix": {
+      "en": "Play C–E–G one note at a time with 1–3–5 first, then let your gently curved hand drop straight down using arm weight while fingers 2 and 4 float lightly above the keys.",
+      "fa": "اول نت‌های دو–می–سل رو یکی‌یکی با ۱–۳–۵ بزن، بعد با وزن آزاد دست هر سه رو با هم پایین ببر و بذار انگشت‌های ۲ و ۴ خیلی نرم بالای کلیدها آزاد بمونن."
+    }
+  },
+  {
+    "id": "major_minor_middle_note_slip",
+    "courseId": "piano",
+    "lessonId": 26,
+    "keywords": [
+      "ماژور و مینور",
+      "آکورد مینور",
+      "دو مینور",
+      "می بمل",
+      "major and minor",
+      "minor chord",
+      "c minor",
+      "e flat"
+    ],
+    "cause": {
+      "en": "Reaching for the black key E♭4 with finger 3 pulls your thumb (1) off C4 or your pinky (5) off G4.",
+      "fa": "وقتی انگشت ۳ رو می‌بری روی کلید سیاهِ می بمل (E♭4)، شست از روی دو یا انگشت ۵ از روی سل سر می‌خوره."
+    },
+    "fix": {
+      "en": "Slide your whole hand slightly forward toward the black keys so thumb (1) and pinky (5) rest deeper on C4 and G4 while finger 3 sits comfortably on E♭4.",
+      "fa": "کل دستت رو فقط یک سانتی‌متر ببر جلوتر به سمت کلیدهای سیاه تا شست و انگشت ۵ راحت روی C4 و G4 بمونن و انگشت ۳ بدون کشش روی E♭4 بشینه."
+    }
+  },
+  {
+    "id": "left_hand_chords_thumb_pinky_flip",
+    "courseId": "piano",
+    "lessonId": 27,
+    "keywords": [
+      "سه آکورد اصلی",
+      "آکورد دست چپ",
+      "آکورد فا",
+      "آکورد سل",
+      "انگشت گذاری دست چپ",
+      "left hand chords",
+      "c f g chords",
+      "three main chords",
+      "5 3 1"
+    ],
+    "cause": {
+      "en": "Mixing up left-hand finger numbers and trying to put thumb (1) on the bottom root note instead of pinky (5).",
+      "fa": "شماره‌ی انگشت‌های دست چپ رو با دست راست قاطی می‌کنی و می‌خوای شست (۱) رو بذاری روی نتِ بمِ اول."
+    },
+    "fix": {
+      "en": "Remember that your hands mirror each other: in the left hand, pinky (5) always plays the lowest root note (C3, F3, or G3) and thumb (1) plays the highest note of the triad.",
+      "fa": "یادت باشه دو دست آینه‌ی هم هستن: تو دست چپ همیشه انگشت کوچیک (۵) بم‌ترین نتِ آکورد (C3، F3 یا G3) رو می‌زنه و شست (۱) بالاترین نتِ آکورد رو."
+    }
+  },
+  {
+    "id": "ode_to_joy_two_hands_sync",
+    "courseId": "piano",
+    "lessonId": 28,
+    "keywords": [
+      "سرود شادی با آکورد",
+      "اجرای دو دستی",
+      "هماهنگی دو دست",
+      "چپ و راست",
+      "ode to joy chords",
+      "both hands",
+      "hands together",
+      "two hands"
+    ],
+    "cause": {
+      "en": "Pausing the melody at the start of every measure while looking down to find the left-hand C3 or G3 chord.",
+      "fa": "اولِ هر میزان ملودیِ دست راست متوقف می‌شه چون چشمت دنبال پیدا کردنِ کلید دست چپ (C3 یا G3) می‌گرده."
+    },
+    "fix": {
+      "en": "Keep your left pinky (5) resting directly on C3 and left thumb (1) on G3 the entire time so your left hand never has to search or jump!",
+      "fa": "از همون اول، انگشت ۵ دست چپ رو روی C3 و شست دست چپ (۱) رو روی G3 آماده نگه دار تا دست چپت اصلاً نیازی به گشتن یا پرش نداشته باشه!"
+    }
+  },
+  {
+    "id": "bass_clef_reading_as_treble",
+    "courseId": "piano",
+    "lessonId": 29,
+    "keywords": [
+      "کلید فا",
+      "نت های دست چپ",
+      "خط چهارم کلید فا",
+      "قاطی کردن کلید فا و سل",
+      "bass clef",
+      "f clef",
+      "left hand notes",
+      "line 4 f3"
+    ],
+    "cause": {
+      "en": "Reading bass-clef lines and spaces using treble-clef note names out of habit.",
+      "fa": "از روی عادتِ کلید سل، خط‌ها و فاصله‌های کلید فا رو با اسم نت‌های کلید سل می‌خونی."
+    },
+    "fix": {
+      "en": "Always spot the two bass-clef dots first: they lock the 4th line from the bottom as F3, and the 2nd space from the bottom is low C (C3).",
+      "fa": "اول از همه به دو نقطه‌ی کلید فا نگاه کن: اون دو نقطه خط چهارم رو به عنوان «فا» (F3) قفل می‌کنن و فاصله‌ی دوم از پایین هم «دو بم» (C3) است."
+    }
+  },
+  {
+    "id": "grand_staff_middle_c_gap",
+    "courseId": "piano",
+    "lessonId": 30,
+    "keywords": [
+      "حامل بزرگ",
+      "دو حامل",
+      "دوی وسط بین دو حامل",
+      "grand staff",
+      "two staves",
+      "middle c ledger line"
+    ],
+    "cause": {
+      "en": "Thinking the wide blank space between the treble and bass staves means the notes are far apart on the keyboard.",
+      "fa": "فکر می‌کنی چون بین حامل بالا و پایین روی کاغذ فاصله‌ی سفید هست، روی کیبورد هم بینشون کلیدهای زیادی فاصله‌ست."
+    },
+    "fix": {
+      "en": "The gap on paper is only for visual clarity—Middle C (C4) sits on one single ledger line right between the two staves, connecting them seamlessly!",
+      "fa": "فاصله‌ی بین دو حامل فقط برای خواناییِ چشمه؛ در واقع دوی وسط (C4) دقیقاً روی تنها یک خطِ کوتاه بین دو حامل نشسته و اون‌ها رو مستقیم به هم وصل می‌کنه!"
+    }
+  },
+  {
+    "id": "reading_letter_by_letter_pause",
+    "courseId": "piano",
+    "lessonId": 31,
+    "keywords": [
+      "خواندن الگوها",
+      "کند خواندن نت",
+      "تند نت خوانی",
+      "خط به خط",
+      "reading patterns",
+      "sight reading",
+      "read shapes",
+      "line to line"
+    ],
+    "cause": {
+      "en": "Stopping on every single notehead to translate its letter name before moving your finger.",
+      "fa": "سرِ تک‌تک نت‌ها مکث می‌کنی تا اسم حرفی‌ش رو یادت بیاری و رشتهکار از دستت درمی‌ره."
+    },
+    "fix": {
+      "en": "Find the first note, then read the shape: line-to-space means play the next finger (step); line-to-line or space-to-space means skip one finger (skip).",
+      "fa": "فقط نت اول رو پیدا کن و بعد شکل حرکت رو بخون: از خط به فاصله یعنی انگشتِ بغلی (قدم)؛ از خط به خط یا فاصله به فاصله یعنی یک انگشت درمیون (پرش)."
+    }
+  },
+  {
+    "id": "dynamics_banging_forte",
+    "courseId": "piano",
+    "lessonId": 32,
+    "keywords": [
+      "قوی و ضعیف",
+      "دینامیک",
+      "فورته",
+      "پیانو",
+      "کرشندو",
+      "دیمینوئندو",
+      "loud and soft",
+      "dynamics",
+      "forte",
+      "crescendo",
+      "diminuendo"
+    ],
+    "cause": {
+      "en": "Slamming the keys from high up with a stiff wrist when trying to play forte (loud), or rushing the tempo during a crescendo.",
+      "fa": "وقتی می‌خوای قوی (f) بزنی مچت رو سفت می‌کنی و از بالا روی کلید می‌کوبی، یا موقع کرشندو ناخودآگاه سرعت رو تندتر می‌کنی."
+    },
+    "fix": {
+      "en": "Keep your fingertips close to the keys and lean gently with warm arm weight for forte; keep the beat steady while swelling the volume in a crescendo.",
+      "fa": "نوک انگشت‌ها رو نزدیک کلیدها نگه دار و برای صدای قوی از وزنِ نرم بازو کمک بگیر؛ موقع کرشندو هم فقط حجم صدا رو بیشتر کن، نه سرعت ضرب رو."
+    }
+  },
+  {
+    "id": "ear_step_vs_skip_guess",
+    "courseId": "piano",
+    "lessonId": 33,
+    "keywords": [
+      "تربیت گوش ۱",
+      "تشخیص گام و پرش",
+      "زیرتر یا بم تر",
+      "گوشم تشخیص نمیده",
+      "ear 1",
+      "higher or lower",
+      "step or skip by ear",
+      "ear training"
+    ],
+    "cause": {
+      "en": "Answering right after the first note before letting the second note ring in your ear and humming the connection.",
+      "fa": "هنوز صدای نت دوم کامل تو گوشت ننشسته گزینه رو می‌زنی و ارتباط بین دو نت رو زمزمه نمی‌کنی."
+    },
+    "fix": {
+      "en": "Listen to both notes, hum them softly on 'la', and feel whether they touch like neighbors (step) or leave a gap in between (skip).",
+      "fa": "به هر دو نت کامل گوش بده، آروم با «لا» زمزمه‌شون کن و ببین آیا چسبیده به هم هستن (گام) یا بینشون جای خالی حس می‌شه (پرش)."
+    }
+  },
+  {
+    "id": "ear_major_minor_chord_confusion",
+    "courseId": "piano",
+    "lessonId": 34,
+    "keywords": [
+      "تربیت گوش ۲",
+      "تشخیص ماژور و مینور",
+      "صدای ماژور و مینور",
+      "ear 2",
+      "major or minor by ear",
+      "hear major minor"
+    ],
+    "cause": {
+      "en": "Focusing only on the highest or lowest note of the chord, which are identical in parallel major and minor triads.",
+      "fa": "موقع شنیدن آکورد، حواست فقط به نت اول یا نت آخر می‌ره که تو ماژور و مینورِ هم‌پایه یکسان هستن."
+    },
+    "fix": {
+      "en": "Listen closely to the second note played during the broken-chord preview: that middle note carries the sunny major or warm minor color!",
+      "fa": "وقتی اولش نت‌های آکورد تک‌تک پخش می‌شن، حواست رو بده به نتِ دوم (نت وسط)؛ همون نت رنگِ شادِ ماژور یا گرمِ مینور رو لو می‌ده!"
+    }
+  },
+  {
+    "id": "quarter_tone_koron_on_piano",
+    "courseId": "piano",
+    "lessonId": 35,
+    "keywords": [
+      "ربع پرده",
+      "کرن",
+      "سری",
+      "موسیقی ایرانی با پیانو",
+      "quarter tone",
+      "koron",
+      "sori",
+      "persian intervals on piano"
+    ],
+    "cause": {
+      "en": "Thinking a koron is the exact same pitch as a flat (♭) black key on the piano.",
+      "fa": "تصور می‌کنی علامت «کُرُن» دقیقاً همون کلید سیاهِ بمل (♭) روی پیانوست."
+    },
+    "fix": {
+      "en": "A flat (♭) lowers a note by a full half step (100 cents), whereas a koron lowers it by roughly a quarter tone—a pitch that sits in between two adjacent piano keys.",
+      "fa": "بمل (♭) نت رو یک نیم‌پرده‌ی کامل پایین میاره، اما کُرُن نت رو حدودِ ربع‌پرده بم‌تر می‌کنه؛ یعنی صدایی که بین کلید سفید و کلید سیاهِ همسایه‌اش قرار داره."
+    }
+  },
+  {
+    "id": "fur_elise_d_sharp_rock",
+    "courseId": "piano",
+    "lessonId": 36,
+    "keywords": [
+      "فور الیز",
+      "بتهوون",
+      "می ر دیز",
+      "قطعه پایانی",
+      "fur elise",
+      "für elise",
+      "beethoven",
+      "e d sharp"
+    ],
+    "cause": {
+      "en": "Twisting the wrist back and forth during the opening E5–D♯5–E5–D♯5–E5 alternation instead of keeping the hand quiet in the A4–E5 position.",
+      "fa": "موقع زدنِ حرکت رفت‌وبرگشتیِ E5–D♯5–E5–D♯5–E5 مچ دستت رو به چپ و راست می‌چرخونی."
+    },
+    "fix": {
+      "en": "Rest your hand slightly forward over A4–E5 so finger 4 is already touching the front of the black key D♯5 and pinky 5 rests right on E5.",
+      "fa": "دستت رو روی پوزیشنِ A4 تا E5 کمی جلوتر نگه دار تا انگشت ۴ از اول نزدیکِ کلید سیاه D♯5 و انگشت ۵ روی E5 آماده باشن."
+    }
+  },
+  {
+    "id": "rhythm_pulse_speeding_up",
+    "courseId": "rhythm",
+    "lessonId": 1,
+    "keywords": [
+      "نبض",
+      "ضرب ثابت",
+      "تند شدن ضرب",
+      "سرعت ضرب",
+      "steady pulse",
+      "rushing the beat",
+      "keep steady beat"
+    ],
+    "cause": {
+      "en": "Tapping from a tense wrist without moving your body, which makes your taps gradually speed up.",
+      "fa": "فقط با مچِ سفت ضربه می‌زنی و بدنت بی‌حرکته؛ همین باعث می‌شه ضرب‌هات ناخودآگاه تندتر بشه."
+    },
+    "fix": {
+      "en": "Breathe calmly and nod your head or tap your foot lightly so the steady pulse lives in your whole body.",
+      "fa": "نفس آروم بکش و هم‌زمان سر یا پات رو خیلی نرم تکون بده تا نبضِ ثابت توی کل بدنت جریان داشته باشه."
+    }
+  },
+  {
+    "id": "rhythm_tempo_equals_volume",
+    "courseId": "rhythm",
+    "lessonId": 2,
+    "keywords": [
+      "تمپو",
+      "تند و کند",
+      "بلند زدن در سرعت بالا",
+      "tempo",
+      "fast and slow",
+      "loud when fast"
+    ],
+    "cause": {
+      "en": "Hitting harder and louder when the tempo gets faster, or dragging when playing softly.",
+      "fa": "وقتی سرعت (تمپو) بالاتر می‌ره ناخودآگاه محکم‌تر و بلندتر ضربه می‌زنی."
+    },
+    "fix": {
+      "en": "Use smaller, lighter hand movements at faster tempos so speed and volume stay independent.",
+      "fa": "توی سرعت‌های بالاتر حرکت دستت رو کوچیک‌تر و سبک‌تر کن تا سرعت از بلندی صدا جدا بمونه."
+    }
+  },
+  {
+    "id": "rhythm_rush_through_rest",
+    "courseId": "rhythm",
+    "lessonId": 3,
+    "keywords": [
+      "سکوت سیاه",
+      "رد کردن سکوت",
+      "عجله در سکوت",
+      "quarter rest",
+      "rushing rests",
+      "skipping silence"
+    ],
+    "cause": {
+      "en": "Treating a rest as 'nothing' and jumping straight to the next note without counting the silent beat.",
+      "fa": "سکوت رو «هیچی» فرض می‌کنی و بدون شمردنِ ضربش، مستقیم می‌پری سراغ نت بعدی."
+    },
+    "fix": {
+      "en": "Open your hands silently or whisper 'shh' on the rest beat so the silence takes up its full beat.",
+      "fa": "روی ضربِ سکوت، دست‌هات رو بی‌صدا باز کن یا توی دلت بگو «شـش» تا سکوت دقیقاً به اندازه‌ی یک ضرب کامل طول بکشه."
+    }
+  },
+  {
+    "id": "rhythm_meter_2_4_flat_beats",
+    "courseId": "rhythm",
+    "lessonId": 4,
+    "keywords": [
+      "میزان دو چهارم",
+      "ضرب قوی",
+      "مارش",
+      "two four meter",
+      "2/4 time",
+      "strong weak beat"
+    ],
+    "cause": {
+      "en": "Tapping both beats of 2/4 with the exact same heavy weight so the music loses its march groove.",
+      "fa": "هر دو ضربِ میزان ۲/۴ رو با یه وزنِ یکسان می‌زنی و حسِ «چپ، راست» مارش از بین می‌ره."
+    },
+    "fix": {
+      "en": "Lean gently into beat 1 (ONE-two, ONE-two) and let beat 2 rebound lightly.",
+      "fa": "ضرب ۱ رو کمی گرم‌تر و سنگین‌تر حس کن («یک–دو، یک–دو») و بذار ضرب ۲ سبک‌تر برگرده."
+    }
+  },
+  {
+    "id": "rhythm_meter_3_4_extra_pause",
+    "courseId": "rhythm",
+    "lessonId": 5,
+    "keywords": [
+      "میزان سه چهارم",
+      "والس",
+      "مکث آخر میزان",
+      "three four meter",
+      "3/4 waltz",
+      "turning 3/4 into 4/4"
+    ],
+    "cause": {
+      "en": "Adding an accidental pause after beat 3, which turns a 3/4 waltz into 4/4.",
+      "fa": "بعد از ضرب سوم یه مکثِ اضافه می‌ذاری و میزان ۳/۴ رو ناخودآگاه تبدیل به ۴/۴ می‌کنی."
+    },
+    "fix": {
+      "en": "Let beat 3 flow right back into beat 1 in a smooth circle: ONE-two-three, ONE-two-three.",
+      "fa": "بذار ضرب ۳ مثل یه دایره‌ی نرم، بدون مکث برگرده به ضرب ۱: «یک–دو–سه، یک–دو–سه»."
+    }
+  },
+  {
+    "id": "rhythm_meter_4_4_losing_count",
+    "courseId": "rhythm",
+    "lessonId": 6,
+    "keywords": [
+      "میزان چهار چهارم",
+      "گم کردن ضرب",
+      "چهار ضرب",
+      "four four meter",
+      "4/4 time",
+      "losing the beat in 4/4"
+    ],
+    "cause": {
+      "en": "Forgetting which beat you are on in the middle of a 4-beat bar.",
+      "fa": "وسطِ میزان چهارضربی قاطی می‌کنی که الان روی ضرب دومی یا سومی."
+    },
+    "fix": {
+      "en": "Feel beat 1 as the heavy anchor and beat 3 as a medium bounce: ONE-two-THREE-four.",
+      "fa": "ضرب ۱ رو قوی و ضرب ۳ رو نیمه‌قوی حس کن («یک–دو–سه–چهار») تا همیشه جای خودت رو تو میزان بدونی."
+    }
+  },
+  {
+    "id": "rhythm_eighth_notes_uneven",
+    "courseId": "rhythm",
+    "lessonId": 7,
+    "keywords": [
+      "نت چنگ",
+      "یک و دو و",
+      "چنگ نامنظم",
+      "eighth notes",
+      "one and two and",
+      "uneven eighths"
+    ],
+    "cause": {
+      "en": "Playing the two eighth notes like a limping gallop instead of splitting the beat into two equal halves.",
+      "fa": "دو تا نت چنگ رو به‌جای دو نیمه‌ی کاملاً مساوی، لنگان و نامساوی می‌زنی."
+    },
+    "fix": {
+      "en": "Speak '1-and 2-and' out loud like a steady ticking clock before tapping.",
+      "fa": "قبل از ضربه زدن، با صدای بلند و کاملاً یکنواخت مثل تیک‌تاک ساعت بگو: «یک-و دو-و»."
+    }
+  },
+  {
+    "id": "rhythm_dotted_quarter_early_eighth",
+    "courseId": "rhythm",
+    "lessonId": 8,
+    "keywords": [
+      "سیاه نقطه دار",
+      "ریتم نقطه دار",
+      "یک و دو و",
+      "dotted quarter",
+      "dotted rhythm",
+      "one and two and"
+    ],
+    "cause": {
+      "en": "Tapping the single eighth note on beat 2 instead of waiting for the 'and' after beat 2.",
+      "fa": "نت چنگِ بعد از سیاه نقطه‌دار رو سرِ ضرب ۲ می‌زنی، در حالی که باید روی «و» بعد از ضرب ۲ بیاد."
+    },
+    "fix": {
+      "en": "Count '1-and-2' while holding the dotted quarter, then tap right on 'and' before beat 3!",
+      "fa": "نت اول رو نگه دار و بشمر «یک-و-دو»، و درست روی «و» ضربه‌ی چنگ رو بزن!"
+    }
+  },
+  {
+    "id": "rhythm_syncopation_losing_pulse",
+    "courseId": "rhythm",
+    "lessonId": 9,
+    "keywords": [
+      "سنکوپ",
+      "ضد ضرب",
+      "بیرون افتادن از ریتم",
+      "syncopation",
+      "offbeat",
+      "losing the downbeat"
+    ],
+    "cause": {
+      "en": "Letting the accented offbeat pull your foot tap off the main beat.",
+      "fa": "وقتی روی ضدضرب تأکید می‌کنی، پات هم قاطی می‌کنه و ضرب اصلی از دستت درمی‌ره."
+    },
+    "fix": {
+      "en": "Keep the main beats (1, 2, 3, 4) softly in your feet while your hands enjoy popping the 'and' in between.",
+      "fa": "ضرب‌های اصلی (۱، ۲، ۳، ۴) رو آروم توی پات نگه دار تا دستت با خیال راحت روی «و»های وسط ضرب تاکید کنه."
+    }
+  },
+  {
+    "id": "rhythm_6_8_flat_six",
+    "courseId": "rhythm",
+    "lessonId": 10,
+    "keywords": [
+      "شش هشتم",
+      "میزان ۶/۸",
+      "ریتم ایرانی",
+      "six eight",
+      "6/8 meter",
+      "two groups of three"
+    ],
+    "cause": {
+      "en": "Counting 6/8 as six flat, mechanical clicks instead of two swinging waves of three.",
+      "fa": "میزان ۶/۸ رو مثل شیش تا ضرب خشک و جدا می‌شمری و حس موج‌دارش رو نمی‌گیری."
+    },
+    "fix": {
+      "en": "Feel two big swings per bar, each holding three quick pulses: ONE-two-three, FOUR-five-six.",
+      "fa": "هر میزان رو دو تا موجِ بزرگِ سه‌تایی حس کن: «یک-دو-سه، چهار-پنج-شش»."
+    }
+  },
+  {
+    "id": "rhythm_triplet_two_plus_one",
+    "courseId": "rhythm",
+    "lessonId": 11,
+    "keywords": [
+      "تریوله",
+      "سه بر دو",
+      "سه نت در یک ضرب",
+      "triplet",
+      "three notes in one beat",
+      "uneven triplet"
+    ],
+    "cause": {
+      "en": "Playing a triplet as two fast notes and one slow note instead of three equal thirds of a beat.",
+      "fa": "تریوله رو شبیه دو تا نت تند و یه نت کند می‌زنی، نه سه تا قسمتِ کاملاً مساوی."
+    },
+    "fix": {
+      "en": "Say a smooth 3-syllable word like 'pa-ri-sa' or 'tri-po-let' inside one single beat.",
+      "fa": "توی دلِ هر ضرب، یک کلمه‌ی سه‌بخشیِ روان مثل «پَ-ری-سا» یا «یک-دو-سه» رو کاملاً یکنواخت بگو."
+    }
+  },
+  {
+    "id": "rhythm_shirazi_rushed_gap",
+    "courseId": "rhythm",
+    "lessonId": 12,
+    "keywords": [
+      "ریتم شیرازی",
+      "شش و هشت ایرانی",
+      "دام تاک",
+      "shirazi rhythm",
+      "persian 6/8",
+      "dam tak"
+    ],
+    "cause": {
+      "en": "Rushing the longer first stroke in each 3-pulse wave of the Shirazi 6/8 groove.",
+      "fa": "ضربِ اولِ کشیده‌تر توی هر موجِ ریتم شیرازی رو زودتر از موقع تموم می‌کنی."
+    },
+    "fix": {
+      "en": "Give the first stroke full room to breathe (counts 1–2) before snapping the light stroke on count 3: DAA-am tak, DAA-am tak.",
+      "fa": "بذار ضرب اول دو شماره نفس بکشه (۱-۲) و بعد روی شماره‌ی ۳ ضربِ سبک رو بزن: «دااام-تک، دااام-تک»."
+    }
+  },
+  {
+    "id": "ear_high_low_volume_confusion",
+    "courseId": "ear",
+    "lessonId": 1,
+    "keywords": [
+      "زیر و بم",
+      "زیر یعنی بلند",
+      "تشخیص زیر و بم",
+      "high vs low",
+      "pitch vs volume",
+      "higher or lower"
+    ],
+    "cause": {
+      "en": "Confusing 'high pitch' with 'loud volume' when listening to two notes.",
+      "fa": "مفهوم «صدای زیر» رو با «صدای بلند و قوی» قاطی می‌کنی."
+    },
+    "fix": {
+      "en": "Think of a tiny bird chirp (high pitch, even when soft) vs distant thunder (low pitch)—hum both notes to feel your throat move up or down.",
+      "fa": "به صدای جیک‌جیک گنجشک (زیر و نازک) در برابر رعدوبرق (بم و کلفت) فکر کن و هر دو نت رو زمزمه کن تا بالا و پایین رفتن صدات رو حس کنی."
+    }
+  },
+  {
+    "id": "ear_same_different_fading_memory",
+    "courseId": "ear",
+    "lessonId": 2,
+    "keywords": [
+      "یکسان یا متفاوت",
+      "هم صدا",
+      "تشخیص دو نت یکسان",
+      "same or different",
+      "unison",
+      "matching pitch"
+    ],
+    "cause": {
+      "en": "Letting your attention drift after the first note so you forget its pitch by the time the second note plays.",
+      "fa": "بعد از شنیدن نت اول تمرکزت پرت می‌شه و تا نت دوم پخش بشه، صدای نت اول یادت می‌ره."
+    },
+    "fix": {
+      "en": "Hold the first note silently in your head like a laser beam—if the second note changes nothing at all, they are the same.",
+      "fa": "صدای نت اول رو مثل یه خط صاف توی ذهنت نگه دار؛ اگه نت دوم هیچ تکونی نخورد، یکسان هستن."
+    }
+  },
+  {
+    "id": "ear_step_skip_wide_neighbor",
+    "courseId": "ear",
+    "lessonId": 3,
+    "keywords": [
+      "پله یا پرش",
+      "همسایه یا پرش",
+      "فاصله کم و زیاد",
+      "step or skip",
+      "neighbor vs leap"
+    ],
+    "cause": {
+      "en": "Guessing 'skip' whenever a step moves brightly, without checking if another note could fit in between.",
+      "fa": "به محض اینکه صدا عوض می‌شه حدس می‌زنی پرشه، بدون اینکه ببینی وسطشون نتی جا می‌شه یا نه."
+    },
+    "fix": {
+      "en": "Try to sing a scale note in the middle between the two sounds—if there is no room for a middle note, it is a neighbor step.",
+      "fa": "امتحان کن ببین می‌تونی بین دو تا نت، یه نتِ وسطی بخونی؟ اگه هیچ جایی بینشون نیست، حرکت پله‌ای (همسایه) است."
+    }
+  },
+  {
+    "id": "ear_melody_direction_last_note_bias",
+    "courseId": "ear",
+    "lessonId": 4,
+    "keywords": [
+      "جهت ملودی",
+      "موجی",
+      "بالا یا پایین",
+      "melody direction",
+      "contour",
+      "up down wave"
+    ],
+    "cause": {
+      "en": "Listening only to the very last note instead of following the whole 4-note path from start to finish.",
+      "fa": "فقط به نتِ آخر گوش می‌دی و مسیر حرکتِ چهار تا نت رو از اول دنبال نمی‌کنی."
+    },
+    "fix": {
+      "en": "Draw the melody in the air with your finger as it plays so you can see whether your hand went straight up, straight down, or curved in a wave.",
+      "fa": "هم‌زمان با پخش صدا، با انگشتت توی هوا خطِ حرکت نت‌ها رو بکش تا ببینی دستت یکسره بالا رفت، پایین اومد یا موج ساخت."
+    }
+  },
+  {
+    "id": "ear_small_intervals_2nd_vs_3rd",
+    "courseId": "ear",
+    "lessonId": 5,
+    "keywords": [
+      "فاصله دوم و سوم",
+      "فاصله های کوچک",
+      "دوم یا سوم",
+      "2nd and 3rd",
+      "small intervals",
+      "second vs third"
+    ],
+    "cause": {
+      "en": "Having trouble telling a 2nd from a 3rd because both intervals are relatively close.",
+      "fa": "چون هر دو فاصله کوچیکن، فاصله‌ی دوم و سوم رو با هم اشتباه می‌گیری."
+    },
+    "fix": {
+      "en": "A 2nd sounds like walking to the very next stair (C–D); a 3rd sounds like a sweet doorbell chime or the start of Brahms' Lullaby (E–G).",
+      "fa": "فاصله‌ی دوم مثل رفتن روی پله‌ی بغل‌دستیه (دو–ر)؛ ولی فاصله‌ی سوم صدای زنگِ شیرین و باز داره، مثل شروع لالایی برامس."
+    }
+  },
+  {
+    "id": "ear_big_intervals_4th_5th_octave",
+    "courseId": "ear",
+    "lessonId": 6,
+    "keywords": [
+      "فاصله چهارم و پنجم",
+      "اکتاو",
+      "فاصله های بزرگ",
+      "4th 5th octave",
+      "big intervals",
+      "twinkle leap"
+    ],
+    "cause": {
+      "en": "Mixing up the 4th, 5th, and octave because all three sound like wide leaps.",
+      "fa": "چون هر سه پرش‌های بلندی هستن، چهارم و پنجم و اکتاو رو قاطی می‌کنی."
+    },
+    "fix": {
+      "en": "Use song anchors: the 5th is the 'Twinkle, Twinkle' leap (C–G), the 4th is a shorter fanfare call (C–F), and the octave blends like the exact same note higher up (C4–C5).",
+      "fa": "با نشونه گوش کن: پنجم همون پرشِ «ستاره‌ی کوچولو»ست (دو–سل)، چهارم کمی جمع‌تره (دو–فا)، و اکتاو انگار همون نت اوله که تو آینه‌ی زیرتر تکرار شده."
+    }
+  },
+  {
+    "id": "ear_major_minor_chord_rush",
+    "courseId": "ear",
+    "lessonId": 7,
+    "keywords": [
+      "آکورد ماژور و مینور",
+      "تشخیص آکورد با گوش",
+      "رنگ آکورد",
+      "major or minor chord",
+      "chord mood",
+      "triad ear training"
+    ],
+    "cause": {
+      "en": "Overthinking the individual notes instead of listening to the blended color of the whole chord.",
+      "fa": "به‌جای گوش دادن به حس و رنگِ کلی آکورد، سعی می‌کنی تک‌تک نت‌هاش رو جداگانه حساب کنی."
+    },
+    "fix": {
+      "en": "Close your eyes and feel the overall atmosphere: Major shines like bright morning sun, while Minor glows softly like evening candlelight.",
+      "fa": "چشمت رو ببند و به حال‌وهوای کلی صدا دقت کن: ماژور مثل آفتاب صبح روشنه و مینور مثل نور شمع، گرم و کمی غمگینه."
+    }
+  },
+  {
+    "id": "ear_echo_sing_starting_off_pitch",
+    "courseId": "ear",
+    "lessonId": 8,
+    "keywords": [
+      "تکرار با صدا",
+      "کوک خوندن",
+      "صداسازی",
+      "echo me",
+      "sing back",
+      "matching pitch with voice"
+    ],
+    "cause": {
+      "en": "Starting to sing immediately without first hearing the starting note (C4) clearly in your mind.",
+      "fa": "بدون اینکه اول صدای نت شروع (C4) رو توی ذهنت بسازی، یهویی شروع به خوندن می‌کنی."
+    },
+    "fix": {
+      "en": "Listen to the pattern, pause one second to hear the first note silently in your head, take a gentle breath, and then hum or sing.",
+      "fa": "اول گوش بده، یه ثانیه صبر کن و نت اول رو توی ذهنت بشنو، بعد با یه نفس راحت شروع به زمزمه کن."
+    }
+  },
+  {
+    "id": "ear_koron_sounds_unfamiliar",
+    "courseId": "ear",
+    "lessonId": 9,
+    "keywords": [
+      "شنیدن ربع پرده",
+      "کرن در برابر نیم پرده",
+      "تشخیص کرن",
+      "quarter tone ear",
+      "semitone vs koron",
+      "hearing koron"
+    ],
+    "cause": {
+      "en": "Expecting Western piano half steps and feeling surprised by the closer, sweeter placement of the koron.",
+      "fa": "گوشت به نیم‌پرده‌های پیانو عادت کرده و فاصله‌ی نزدیک‌ترِ کُرُن اولش برات تازگی داره."
+    },
+    "fix": {
+      "en": "Notice how the koron step sits gently halfway—it is narrower and more intimate than a standard semitone, giving Persian melodies their warm sigh.",
+      "fa": "دقت کن که پله‌ی کُرُن چقدر به نت بالایی نزدیک‌تر و صمیمی‌تره؛ همین فاصله‌ی ظریفه که به ملودی‌های ایرانی اون حس گرم و دلنشین رو می‌ده."
+    }
+  },
+  {
+    "id": "ear_review_switching_modes",
+    "courseId": "ear",
+    "lessonId": 10,
+    "keywords": [
+      "بازی مرور گوش",
+      "تمرین ترکیبی گوش",
+      "ear review game",
+      "mixed ear training"
+    ],
+    "cause": {
+      "en": "Using the same listening habit when switching from two-note intervals to three-note chords.",
+      "fa": "وقتی از تشخیص فاصله‌های دونتی می‌ری سراغ آکوردها، هنوز دنبال حرکتِ تکی می‌گردی."
+    },
+    "fix": {
+      "en": "Check the mode prompt before tapping Play: listen for movement and distance on two-note questions, and listen for overall mood on chords.",
+      "fa": "قبل از زدن پخش، به عنوان تمرین نگاه کن: توی سؤال‌های دونتی به «جهت و فاصله» گوش بده و توی آکوردها به «حس روشن یا گرم» کل صدا."
+    }
+  },
+  {
+    "id": "burgmuller_hand_coordination",
+    "courseId": "piano",
+    "lessonId": 37,
+    "keywords": [
+      "بورگمولر",
+      "صداقت",
+      "نت‌خوانی بورگمولر",
+      "هماهنگی دستها در نت",
+      "خط نت گم میشه",
+      "burgmuller",
+      "la candeur",
+      "score reading",
+      "hand coordination score",
+      "cursor too fast"
+    ],
+    "cause": {
+      "en": "Trying to read both staves at full speed before getting familiar with the right-hand melody shape.",
+      "fa": "تلاش برای خواندن هم‌زمان هر دو حامل با سرعت کامل، قبل از آشنا شدن با شکل ملودی دست راست."
+    },
+    "fix": {
+      "en": "Select 'Right only' and reduce the speed to 50% or 75% first, then use Loop on Bars 1–4 to master the phrase before playing both hands together.",
+      "fa": "ابتدا دست‌ها را روی «فقط دست راست» بگذار و سرعت را به ۵۰٪ یا ۷۵٪ کاهش بده؛ سپس با تکرار میزان‌های ۱ تا ۴ جمله را در ذهن جا بینداز و بعد هر دو دست را بشنو."
+    }
+  },
+  {
+    "id": "steady_beat_rushing_pausing",
+    "courseId": "piano",
+    "lessonId": 5,
+    "keywords": [
+      "ضرب ثابت",
+      "نبض موسیقی",
+      "تند و کند شدن",
+      "مکث بین نتها",
+      "steady beat",
+      "rushing",
+      "uneven beat"
+    ],
+    "cause": {
+      "en": "Speeding up on easy keys and pausing while searching for the next finger, which breaks the steady pulse.",
+      "fa": "روی نت‌های راحت تند می‌زنی و موقع فکر کردن به انگشت بعدی مکث می‌کنی، که باعث به‌هم خوردن نبض ثابت می‌شه."
+    },
+    "fix": {
+      "en": "Count '1, 2, 3, 4' out loud at a calm walking pace before playing, and match your slowest note so every beat stays even.",
+      "fa": "قبل از نواختن با سرعت قدم‌زدنِ آرام بلند بشمار «۱، ۲، ۳، ۴» و سرعت کل تمرین رو با کندترین بخش هماهنگ کن تا ضرب‌ها یکدست بمونن."
+    }
+  },
+  {
+    "id": "note_values_cutting_half_whole_short",
+    "courseId": "piano",
+    "lessonId": 6,
+    "keywords": [
+      "سیاه سفید گرد",
+      "کشش نتها",
+      "نت سفید",
+      "نت گرد",
+      "زود ول کردن کلید",
+      "quarter half whole",
+      "note durations",
+      "holding notes"
+    ],
+    "cause": {
+      "en": "Lifting your finger too early on half notes (2 beats) and whole notes (4 beats) instead of holding the key down through all counts.",
+      "fa": "روی نت سفید (۲ ضرب) و نت گرد (۴ ضرب) کلید رو زود رها می‌کنی و تا پایان شمارش پایین نگه نمی‌داری."
+    },
+    "fix": {
+      "en": "Keep your finger resting gently on the bottom of the key while counting '1-2' for a half note and '1-2-3-4' for a whole note.",
+      "fa": "انگشتت رو نرم تهِ کلید نگه دار و با صدای بلند برای نت سفید تا ۲ و برای نت گرد تا ۴ بشمار، بعد کلید رو رها کن."
+    }
+  },
+  {
+    "id": "treble_staff_landmarks_confusion",
+    "courseId": "piano",
+    "lessonId": 7,
+    "keywords": [
+      "حامل و کلید سل",
+      "خطوط حامل",
+      "کلید سل",
+      "دوی وسط روی حامل",
+      "سل خط دوم",
+      "treble clef",
+      "staff lines",
+      "middle c ledger line",
+      "g4 line 2"
+    ],
+    "cause": {
+      "en": "Trying to count every line from the bottom every time instead of using Middle C (C4) and Treble G (G4) as visual landmarks.",
+      "fa": "هر بار خط‌ها رو از پایین دونه به دونه می‌شمری به‌جای اینکه از دو نشونه‌ی اصلیِ «دوی وسط» (C4) و «سل خط دوم» (G4) استفاده کنی."
+    },
+    "fix": {
+      "en": "Anchor your eye on two landmarks: Middle C (C4) has its own little ledger line below the staff, and the curl of the Treble Clef wraps around Line 2 (G4).",
+      "fa": "چشمت رو به دو نشونه عادت بده: دوی وسط (C4) زیر حامل یک خطِ کوتاه مخصوص خودش داره، و پیچِ کلید سل دور خط دوم یعنی نت سل (G4) می‌چرخه."
+    }
+  },
+  {
+    "id": "ode_to_joy_first_piece_hesitation",
+    "courseId": "piano",
+    "lessonId": 8,
+    "keywords": [
+      "سرود شادی",
+      "اولین قطعه",
+      "بتهوون",
+      "شروع با انگشت ۳",
+      "ode to joy",
+      "first piece",
+      "starting finger 3"
+    ],
+    "cause": {
+      "en": "Starting on C4 out of habit instead of beginning Ode to Joy on E4 with finger 3.",
+      "fa": "از روی عادت، قطعه رو از نت دو (C4) شروع می‌کنی، در حالی که سرود شادی از نت می (E4) با انگشت ۳ شروع می‌شه."
+    },
+    "fix": {
+      "en": "Place all five right-hand fingers on C4–G4 first, check that finger 3 sits on E4, and sing the melody once before pressing the keys.",
+      "fa": "اول هر پنج انگشت دست راست رو روی دو تا سل (C4–G4) بذار، مطمئن شو انگشت ۳ روی می (E4) نشسته، و یک بار ملودی رو زمزمه کن بعد بزن."
+    }
+  },
+  {
+    "id": "left_hand_finger_numbering_mirror",
+    "courseId": "piano",
+    "lessonId": 9,
+    "keywords": [
+      "دست چپ",
+      "انگشت گذاری دست چپ",
+      "شست دست چپ",
+      "پوزیشن دست چپ",
+      "left hand",
+      "left hand fingers",
+      "c3 to g3"
+    ],
+    "cause": {
+      "en": "Expecting C3 to be played with the thumb (1) like the right hand, when the left hand is a mirror image (pinky 5 sits on C3, thumb 1 sits on G3).",
+      "fa": "انتظار داری مثل دست راست نت «دو» رو با شست (۱) بزنی، در حالی که دست چپ آینه‌ی دست راسته (انگشت ۵ روی C3 و شست ۱ روی G3 قرار می‌گیره)."
+    },
+    "fix": {
+      "en": "Remember: thumbs are always #1 on both hands! In the C3–G3 left-hand position, pinky (5) plays C3 and thumb (1) plays G3.",
+      "fa": "یادت باشه توی هر دو دست، شست همیشه شماره‌ی ۱ است! در پوزیشنِ C3 تا G3 دست چپ، انگشت کوچک (۵) روی دو (C3) و شست (۱) روی سل (G3) می‌شینه."
+    }
+  },
+  {
+    "id": "rests_measures_playing_through_silence",
+    "courseId": "piano",
+    "lessonId": 10,
+    "keywords": [
+      "سکوت و میزان",
+      "خط میزان",
+      "نگه داشتن نت در سکوت",
+      "رد کردن سکوت",
+      "rests and measures",
+      "bar line",
+      "holding through rest"
+    ],
+    "cause": {
+      "en": "Leaving your finger down during a rest so the previous note keeps ringing, or pausing at bar lines.",
+      "fa": "موقع رسیدن به علامت سکوت انگشتت رو از روی کلید بلند نمی‌کنی و صدای قبلی ادامه پیدا می‌کنه، یا سرِ خط میزان مکث می‌کنی."
+    },
+    "fix": {
+      "en": "Lift your hand gently off the key on the exact beat of the rest and whisper 'rest' while keeping the beat flowing smoothly across bar lines.",
+      "fa": "دقیقاً سرِ ضربِ سکوت، انگشتت رو نرم از روی کلید بلند کن و توی دلت بگو «سکوت»، و بدون مکث از خط میزان عبور کن."
+    }
+  },
+  {
+    "id": "two_hands_first_step_gap_between_hands",
+    "courseId": "piano",
+    "lessonId": 11,
+    "keywords": [
+      "دو دست قدم اول",
+      "جواب دادن دست چپ و راست",
+      "مکث بین دو دست",
+      "two hands first step",
+      "hand handoff",
+      "left then right"
+    ],
+    "cause": {
+      "en": "Waiting until the right hand finishes before moving the left hand onto the keyboard, creating a gap between the two hands.",
+      "fa": "صبر می‌کنی کار یه دست تموم بشه و تازه دست دیگه رو میاری روی کیبورد، که باعث افتادن فاصله بین نت‌ها می‌شه."
+    },
+    "fix": {
+      "en": "Have both hands resting in position before you start (left hand on C3–G3, right hand on C4–G4) so each hand can answer right on beat 1.",
+      "fa": "قبل از شروع، هر دو دست رو سر جاشون آماده بذار (دست چپ روی C3–G3 و دست راست روی C4–G4) تا هر دست بدون تأخیر سرِ ضرب وارد بشه."
+    }
+  },
+  {
+    "id": "au_clair_de_la_lune_repeated_notes",
+    "courseId": "piano",
+    "lessonId": 12,
+    "keywords": [
+      "قطعه دوم",
+      "در پرتو ماه",
+      "تکرار نت دو",
+      "au clair de la lune",
+      "second piece",
+      "repeated c4"
+    ],
+    "cause": {
+      "en": "Rushing the three repeated C4 quarter notes at the start of the melody or cutting the final 4-beat whole note short.",
+      "fa": "سه تا نت «دو» (C4) تکراریِ اول ملودی رو با عجله می‌زنی، یا نت گردِ آخر جمله رو کمتر از ۴ ضرب نگه می‌داری."
+    },
+    "fix": {
+      "en": "Let the key come fully up between the three calm C4 quarter notes, and count a full '1-2-3-4' on the long resting note at the end of each phrase.",
+      "fa": "بین سه نت «دو» اول اجازه بده کلید کامل بالا بیاد و با آرامش بزن، و روی نت کشیده‌ی آخرِ جمله حتماً تا ۴ کامل بشمار."
+    }
+  },
+  {
+    "id": "bored",
+    "keywords": [
+      "حوصلهم سر رفت",
+      "حوصله",
+      "پیشرفت نمیکنم",
+      "خسته شدم",
+      "سخته",
+      "ناامید",
+      "انگیزه",
+      "bored",
+      "stuck",
+      "no progress",
+      "unmotivated"
+    ],
+    "isDynamicProgress": true
+  }
+]
+

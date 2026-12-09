@@ -1,0 +1,124 @@
+{
+  "id": 9,
+  "review": "teacher",
+  "chapter": {
+    "en": "Chapter 2: Intervals, chords and Persian color",
+    "fa": "فصل ۲ «فاصله‌ها، آکوردها و رنگ ایرانی»"
+  },
+  "title": {
+    "en": "Hearing a quarter tone: semitone vs koron",
+    "fa": "شنیدنِ ربع‌پرده: نیم‌پرده در برابر کُرُن"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Understand the concept of the Persian koron (quarter-tone shade) and hear how it sits between a half step and a whole step.",
+    "fa": "با مفهومِ «کُرُن» آشنا می‌شی و با گوشت فرقِ نیم‌پرده، پرده و فاصله‌ی لطیفِ کُرُن رو می‌شنوی."
+  },
+  "see": {
+    "en": "On a standard piano, the smallest step between two adjacent keys is a Semitone (half step), and two semitones make a Whole step. Traditional Persian instruments (like Setar, Tar, Santur, and Kamancheh) and the human voice also use a delicate pitch in between, marked by the Koron symbol (Lowering a note by roughly a quarter tone). That creates a warm 'neutral step' (about ¾ of a whole step) that gives Persian melodies their expressive sigh!",
+    "fa": "روی پیانوی معمولی، کوچک‌ترین فاصله بین دو کلیدِ بغل‌دستی «نیم‌پرده» است و دو تا نیم‌پرده یک «پرده» می‌سازن. اما سازهای ایرانی (مثل سه‌تار، تار، سنتور و کمانچه) و آواز ایرانی، درجه‌ای ظریف در میانه‌ی راه هم دارن که با علامت «کُرُن» نشون داده می‌شه و نت رو حدودِ ربع‌پرده بم‌تر می‌کنه. این فاصله‌ی لطیف (بین نیم‌پرده و پرده) همون رازِ حسِ صمیمی و دلنشینِ موسیقی ایرانیه!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Tap 'Play sound' to hear two notes played with a warm plucked string tone.",
+      "Listen closely to the distance: is it a tight Semitone (half step) or the sweeter, slightly wider Persian Koron step?",
+      "Complete the 10 listening rounds and reach >= 70% to pass."
+    ],
+    "fa": [
+      "روی «پخش صدا» بزن تا دو نت رو بشنوی.",
+      "با دقت به اندازهٔ پله گوش بده: آیا نیم‌پردهٔ معمولیه یا پله‌ی لطیف و ایرانیِ «کُرُن»؟",
+      "۱۰ مرحله‌ی شنیداری رو کامل کن و حداقل ۷۰٪ امتیاز بگیر."
+    ]
+  },
+  "practice": {
+    "type": "ear-choice",
+    "mode": "semitone-koron",
+    "rounds": 10
+  },
+  "selfCheck": {
+    "en": [
+      "Could I hear the unique warmth of the koron step compared to the sharper Western semitone?",
+      "Do I understand why a standard acoustic piano cannot play a koron without special tuning?"
+    ],
+    "fa": [
+      "حسِ گرم و متمایزِ فاصله‌ی کُرُن در مقایسه با نیم‌پرده‌ی معمولی رو شنیدم؟",
+      "متوجه شدم چرا پیانوی استاندارد بدون تغییرِ کوک نمی‌تونه صدای کُرُن رو دربیاره؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "What does the Persian 'koron' sign do to a musical note?",
+        "fa": "علامت «کُرُن» در موسیقی ایرانی چه تغییری روی نت ایجاد می‌کنه؟"
+      },
+      "options": {
+        "en": [
+          "It lowers the pitch by roughly a quarter tone (less than a flat ♭, sitting between two adjacent piano keys)",
+          "It lowers the pitch by two full octaves",
+          "It makes the note last 4 beats"
+        ],
+        "fa": [
+          "صدای نت رو حدودِ یک ربع‌پرده بم‌تر می‌کنه (کمتر از بمل، یعنی صدایی بین دو کلیدِ همسایه روی پیانو)",
+          "نت رو دو اکتاو بم‌تر می‌کنه",
+          "کشش نت رو ۴ ضرب می‌کنه"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! While a flat (♭) lowers a note by a half step, a koron lowers it by roughly half of that—a quarter tone.",
+        "fa": "کاملاً درسته! بمل نت رو نیم‌پرده پایین میاره، اما کُرُن حدودِ ربع‌پرده بم‌ترش می‌کنه."
+      },
+      "feedbackWrong": {
+        "en": "Koron is a microtonal pitch inflection that lowers a note by roughly a quarter tone.",
+        "fa": "کُرُن نت رو حدودِ ربع‌پرده (نصفِ نیم‌پرده) بم‌تر می‌کنه."
+      }
+    },
+    {
+      "question": {
+        "en": "Where does a koron pitch sit in relation to the keys of a standard piano?",
+        "fa": "صدای یک نتِ کُرُن نسبت به کلیدهای پیانوی استاندارد کجا قرار می‌گیره؟"
+      },
+      "options": {
+        "en": [
+          "In the 'crack' between a white key and its adjacent black key",
+          "Only on the highest C8 key",
+          "On the sustain pedal"
+        ],
+        "fa": [
+          "در فاصله‌ی میانیِ بین یک کلید سفید و کلید سیاهِ همسایه‌اش",
+          "فقط روی آخرین کلیدِ پیانو",
+          "روی پدالِ پیانو"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! Because piano keys are fixed in half steps, the quarter-tone koron lives right between two adjacent keys.",
+        "fa": "آفرین! چون کلیدهای پیانو نیم‌پرده‌ای کوک شدن، صدای کُرُن دقیقاً بین دو کلیدِ مجاور قرار می‌گیره."
+      },
+      "feedbackWrong": {
+        "en": "A quarter tone sits halfway between two adjacent semitone keys on the piano.",
+        "fa": "ربع‌پرده درست وسطِ فاصله‌ی دو کلیدِ همسایه روی پیانوست."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Wonderful ear! You explored the concept and sound of the Persian koron alongside standard semitones.",
+    "fa": "آفرین! با مفهوم و صدای لطیفِ «کُرُن» در کنار نیم‌پرده‌ی استاندارد آشنا شدی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: our final Ear Review Game mixing all modes from the entire course in 10 randomized rounds!",
+    "fa": "درس فردا: بازیِ پایانیِ مرورِ تربیت گوش با ترکیبِ تمام تمرین‌های این دوره در ۱۰ مرحله‌ی تصادفی!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

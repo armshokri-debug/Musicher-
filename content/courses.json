@@ -1,0 +1,182 @@
+[
+  {
+    "id": "piano",
+    "order": 1,
+    "group": "instruments",
+    "visible": true,
+    "icon": "piano",
+    "status": "ready",
+    "review": "self",
+    "lessonCount": 37,
+    "lessonsDir": "content/lessons",
+    "coverImage": "assets/course-piano.jpeg",
+    "title": {
+      "en": "Piano & Keyboard",
+      "fa": "پیانو و کیبورد"
+    },
+    "subtitle": {
+      "en": "10 chapters · 37 lessons",
+      "fa": "۱۰ فصل · ۳۷ درس"
+    }
+  },
+  {
+    "id": "rhythm",
+    "order": 2,
+    "group": "skills",
+    "visible": true,
+    "icon": "drum",
+    "status": "ready",
+    "review": "self",
+    "lessonCount": 12,
+    "lessonsDir": "content/courses/rhythm",
+    "coverImage": "assets/course-rhythm.jpeg",
+    "title": {
+      "en": "Rhythm & Meter",
+      "fa": "ریتم و وزن"
+    },
+    "subtitle": {
+      "en": "3 chapters · 12 lessons",
+      "fa": "۳ فصل · ۱۲ درس"
+    }
+  },
+  {
+    "id": "ear",
+    "order": 3,
+    "group": "skills",
+    "visible": true,
+    "icon": "ear",
+    "status": "ready",
+    "review": "self",
+    "lessonCount": 10,
+    "lessonsDir": "content/courses/ear",
+    "coverImage": "assets/course-ear.jpeg",
+    "title": {
+      "en": "Ear Training & Sight-Reading",
+      "fa": "تربیت گوش و نت‌خوانی"
+    },
+    "subtitle": {
+      "en": "2 chapters · 10 lessons",
+      "fa": "۲ فصل · ۱۰ درس"
+    }
+  },
+  {
+    "id": "voice",
+    "order": 4,
+    "group": "instruments",
+    "visible": false,
+    "icon": "voice",
+    "status": "coming-soon",
+    "review": "self",
+    "lessonCount": 0,
+    "lessonsDir": "content/courses/voice",
+    "coverImage": "assets/course-voice.jpeg",
+    "title": {
+      "en": "Voice & Singing",
+      "fa": "آواز و صداسازی"
+    },
+    "subtitle": {
+      "en": "Breathing, safe warmups, matching pitch, solfege & folk songs",
+      "fa": "تنفس، گرم کردن امن صدا، کوک خواندن، سلفژ و قطعات آوازی"
+    }
+  },
+  {
+    "id": "guitar",
+    "order": 5,
+    "group": "instruments",
+    "visible": false,
+    "icon": "guitar",
+    "status": "coming-soon",
+    "review": "self",
+    "lessonCount": 0,
+    "lessonsDir": "content/courses/guitar",
+    "coverImage": "assets/course-guitar.jpeg",
+    "title": {
+      "en": "Guitar",
+      "fa": "گیتار"
+    },
+    "subtitle": {
+      "en": "Open strings, first-position notes, Em/Am/C/G/D chords & strumming",
+      "fa": "سیم‌های دست‌باز، نت‌های پوزیسیون اول، آکوردهای پایه و ریتم‌نوازی"
+    }
+  },
+  {
+    "id": "setar",
+    "order": 6,
+    "group": "instruments",
+    "visible": false,
+    "icon": "setar",
+    "status": "coming-soon",
+    "review": "teacher",
+    "lessonCount": 0,
+    "lessonsDir": "content/courses/setar",
+    "coverImage": "assets/course-setar.jpeg",
+    "title": {
+      "en": "Setar",
+      "fa": "سه‌تار"
+    },
+    "subtitle": {
+      "en": "Posture, mezrab stroke, dastan frets, Dorab & Shur/Dashti",
+      "fa": "نشستن، مضراب راست و چپ، دستان‌ها، دوراب و درآمد شور و دشتی"
+    }
+  },
+  {
+    "id": "tar",
+    "order": 7,
+    "group": "instruments",
+    "visible": false,
+    "icon": "tar",
+    "status": "coming-soon",
+    "review": "teacher",
+    "lessonCount": 0,
+    "lessonsDir": "content/courses/tar",
+    "coverImage": "assets/course-tar.jpeg",
+    "title": {
+      "en": "Tar",
+      "fa": "تار"
+    },
+    "subtitle": {
+      "en": "Double resonance bowl, brass mezrab, dastans, Dorab & Chaharmezrab",
+      "fa": "کاسه و نقاره، مضراب برنجی، دستان‌بندی، دوراب و چهارمضراب ساده"
+    }
+  },
+  {
+    "id": "violin",
+    "order": 8,
+    "group": "instruments",
+    "visible": false,
+    "icon": "violin",
+    "status": "coming-soon",
+    "review": "teacher",
+    "lessonCount": 0,
+    "lessonsDir": "content/courses/violin",
+    "coverImage": "assets/course-violin.jpeg",
+    "title": {
+      "en": "Violin",
+      "fa": "ویولن"
+    },
+    "subtitle": {
+      "en": "Bow hold, open G-D-A-E strings, first-position fingers & melodies",
+      "fa": "گرفتن آرشه، سیم‌های دست‌باز، انگشت‌گذاری پوزیسیون اول و ملودی‌ها"
+    }
+  },
+  {
+    "id": "santur",
+    "order": 9,
+    "group": "instruments",
+    "visible": false,
+    "icon": "santur",
+    "status": "coming-soon",
+    "review": "teacher",
+    "lessonCount": 0,
+    "lessonsDir": "content/courses/santur",
+    "coverImage": "assets/course-santur.jpeg",
+    "title": {
+      "en": "Santur",
+      "fa": "سنتور"
+    },
+    "subtitle": {
+      "en": "Kharak bridges, holding mezrabs, Rast/Chap, Riz & folk melodies",
+      "fa": "خرک‌ها و سیم‌های زرد و سفید، مضراب‌گیری، راست و چپ، ریز و قطعات"
+    }
+  }
+]

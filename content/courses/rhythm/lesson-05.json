@@ -1,0 +1,124 @@
+{
+  "id": 5,
+  "chapter": {
+    "en": "Chapter 2: Inside the beat",
+    "fa": "فصل ۲ «درونِ ضرب»"
+  },
+  "title": {
+    "en": "Eighth notes: two equal halves",
+    "fa": "نت‌های چنگ: دو نیمه‌ی مساوی"
+  },
+  "minutes": 6,
+  "goal": {
+    "en": "Subdivide one beat into two equal eighth notes (♪ = ½ beat) by counting '1-and 2-and'.",
+    "fa": "هر ضرب رو با شمردنِ «یک-و دو-و» به دو نتِ چنگِ کاملاً مساوی (♪ = نیم ضرب) تقسیم می‌کنی."
+  },
+  "see": {
+    "en": "When we split one quarter-note beat into two equal halves, we get two eighth notes (♪, 0.5b each). Count them out loud as '1-and, 2, 3-and, 4': the number lands right on the metronome click, and the word 'and' lands halfway between two clicks!",
+    "fa": "وقتی یک ضربِ سیاه رو به دو قسمتِ کاملاً مساوی نصف کنیم، دو تا «نت چنگ» (♪، هر کدوم نیم ضرب) ساخته می‌شه. با صدای بلند بشمر: «یک-و، دو، سه-و، چهار»؛ خودِ عددها دقیقاً روی کلیکِ مترونوم می‌افتن و کلمه‌ی «و» درست وسطِ فاصله‌ی دو تا کلیک میاد!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Play the demo and hear how the two eighth notes ('0.5 0.5') fit evenly inside beat 1 and beat 3.",
+      "Speak '1-and, 2, 3-and, 4' with the count-in so the 'and' feels relaxed and even.",
+      "Tap the pattern cleanly: two eighths, one quarter, two eighths, one quarter."
+    ],
+    "fa": [
+      "نمونه رو پخش کن و گوش بده چطور دو تا چنگ (نیم‌ضربی) نرم و مساوی توی ضرب ۱ و ضرب ۳ جا می‌گیرن.",
+      "همراه با شمارشِ اول بگو «یک-و، دو، سه-و، چهار» تا جایِ «و» دقیق دستت بیاد.",
+      "الگو رو تمیز بزن: دو تا چنگ، یک سیاه، دو تا چنگ، یک سیاه."
+    ]
+  },
+  "practice": {
+    "type": "rhythm-tap",
+    "tempo": 68,
+    "meter": "4/4",
+    "pattern": "0.5 0.5 1 0.5 0.5 1"
+  },
+  "selfCheck": {
+    "en": [
+      "Did the second eighth note land smoothly halfway between clicks instead of rushing?",
+      "Did my quarter notes on beats 2 and 4 land squarely on the click?"
+    ],
+    "fa": [
+      "نت چنگِ دوم بدون عجله دقیقاً وسطِ دو تا کلیک افتاد؟",
+      "نت‌های سیاه روی ضرب ۲ و ۴ دقیقاً سرِ کلیکِ مترونوم نشستن؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "How many eighth notes (♪) equal one quarter note (♩)?",
+        "fa": "چند تا نت چنگ (♪) برابر با یک نت سیاه (♩) می‌شه؟"
+      },
+      "options": {
+        "en": [
+          "2 equal eighth notes (½ beat + ½ beat = 1 beat)",
+          "4 eighth notes",
+          "3 eighth notes"
+        ],
+        "fa": [
+          "۲ نت چنگِ مساوی (نیم ضرب + نیم ضرب = ۱ ضرب)",
+          "۴ نت چنگ",
+          "۳ نت چنگ"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! Two eighth notes divide one quarter-note beat into two equal halves.",
+        "fa": "درسته! دو تا نت چنگ، یک ضربِ سیاه رو به دو نیمه‌ی مساوی تقسیم می‌کنن."
+      },
+      "feedbackWrong": {
+        "en": "Each eighth note lasts half a beat (½), so 2 eighth notes equal 1 quarter-note beat.",
+        "fa": "هر نت چنگ نیم ضربه، پس ۲ تا نت چنگ با هم ۱ ضربِ سیاه می‌شن."
+      }
+    },
+    {
+      "question": {
+        "en": "When counting '1-and 2-and' with a metronome clicking quarter-note beats, where does 'and' happen?",
+        "fa": "وقتی همراه با کلیکِ مترونوم می‌شمری «یک-و دو-و»، کلمه‌ی «و» کجا قرار می‌گیره؟"
+      },
+      "options": {
+        "en": [
+          "Exactly halfway between two metronome clicks",
+          "At the exact same time as the click",
+          "Only during rests"
+        ],
+        "fa": [
+          "دقیقاً وسطِ فاصله‌ی بین دو کلیکِ مترونوم",
+          "هم‌زمان با خودِ کلیک",
+          "فقط موقع سکوت‌ها"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! The numbers land on the clicks and the 'ands' split the space halfway in between.",
+        "fa": "آفرین! عددها روی کلیک می‌افتن و «و» دقیقاً نیمه‌ی راهِ بین دو کلیک رو نشون می‌ده."
+      },
+      "feedbackWrong": {
+        "en": "'And' marks the second half of the beat, right in the middle between two clicks.",
+        "fa": "کلمه‌ی «و» نیمه‌ی دومِ ضربه و درست وسطِ دو تا کلیک قرار می‌گیره."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Great subdivision! You split the beat into even eighth notes and kept your main beats anchored to the click.",
+    "fa": "عالی بود! ضرب رو به دو نیمه‌ی مساوی (چنگ) تقسیم کردی و سرِ ضرب‌ها رو هم دقیق نگه داشتی."
+  },
+  "tomorrow": {
+    "en": "Next lesson: we compare measures and meters—how 2/4, 3/4, and 4/4 group beats differently.",
+    "fa": "درس فردا: کسرهای میزان ۲/۴، ۳/۴ و ۴/۴ رو با هم مقایسه می‌کنیم و حسِ والس رو می‌زنیم."
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}

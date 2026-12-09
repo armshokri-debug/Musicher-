@@ -1,0 +1,131 @@
+{
+  "id": 10,
+  "chapter": {
+    "en": "Chapter 2: Intervals, chords and Persian color",
+    "fa": "فصل ۲ «فاصله‌ها، آکوردها و رنگ ایرانی»"
+  },
+  "title": {
+    "en": "Ear review game: all skills combined",
+    "fa": "بازی مرور گوش: ترکیبِ همه‌ی مهارت‌ها"
+  },
+  "minutes": 7,
+  "goal": {
+    "en": "Complete a 10-round randomized ear challenge mixing Higher/Lower, Same/Different, Step/Skip, Small Intervals, Big Intervals, and Major/Minor chords.",
+    "fa": "یک چالشِ ۱۰ مرحله‌ایِ تصادفی از ترکیبِ زیر و بمی، یکسانی، پله و پرش، فاصله‌های کوچک و بزرگ، و آکوردهای ماژور و مینور رو با موفقیت می‌گذرونی."
+  },
+  "see": {
+    "en": "Welcome to the finale of Ear Training & Sight-Reading! In this 10-round review game, every round switches dynamically between the six core listening skills you learned: Higher vs Lower, Same vs Different, Step vs Skip, Small Intervals (2nd/3rd), Big Intervals (4th/5th/Octave), and Major vs Minor Chords. Glance at the question prompt each round before tapping Play!",
+    "fa": "به ایستگاه پایانیِ دوره‌ی «تربیت گوش» خوش اومدی! توی این بازیِ ۱۰ مرحله‌ای، هر مرحله به‌طور تصادفی یکی از ۶ مهارتِ اصلی این دوره رو ازت می‌پرسه: زیرتر یا بم‌تر، یکسان یا متفاوت، پله یا پرش، فاصله‌های کوچک (دوم/سوم)، فاصله‌های بزرگ (چهارم/پنجم/اکتاو) و آکورد ماژور یا مینور. در هر مرحله اول صورتِ سؤال رو بخون و بعد روی پخش صدا بزن!"
+  },
+  "imageUrl": "",
+  "audioUrl": "",
+  "steps": {
+    "en": [
+      "Read the prompt at the top of each round so your ear knows whether it is listening for direction, interval size, or chord mood.",
+      "Tap 'Play sound' (and 'Play again' whenever you want to compare the notes).",
+      "Score at least 7 out of 10 (70%) across the 10 random rounds to complete the course!"
+    ],
+    "fa": [
+      "اولِ هر مرحله به صورتِ سؤال نگاه کن تا بدونی قراره به جهت، اندازهٔ فاصله یا رنگِ آکورد گوش بدی.",
+      "روی «پخش صدا» بزن (و هر وقت خواستی با «پخش دوباره» نت‌ها رو دوباره مقایسه کن).",
+      "توی این ۱۰ مرحله‌ی تصادفی حداقل ۷ امتیاز از ۱۰ (۷۰٪) بگیر تا دوره کامل بشه!"
+    ]
+  },
+  "practice": {
+    "type": "ear-choice",
+    "mode": "review-all",
+    "subModes": [
+      "higher-lower",
+      "same-different",
+      "step-skip",
+      "small-intervals",
+      "big-intervals",
+      "major-minor"
+    ],
+    "rounds": 10
+  },
+  "selfCheck": {
+    "en": [
+      "Did I check the question prompt on each round before choosing my answer?",
+      "Did I score at least 70% (7/10) across the mixed review game?"
+    ],
+    "fa": [
+      "توی هر مرحله قبل از انتخاب گزینه به نوع سؤال توجه کردم؟",
+      "در پایانِ بازیِ ترکیبی حداقل ۷۰٪ (۷ از ۱۰) امتیاز گرفتم؟"
+    ]
+  },
+  "quiz": [
+    {
+      "question": {
+        "en": "When switching from a two-note interval question to a Major/Minor chord question, how should your listening focus shift?",
+        "fa": "وقتی از سؤالِ فاصله‌ی دو نت می‌ری سراغ سؤالِ آکورد ماژور و مینور، تمرکزِ گوشت باید چطور عوض بشه؟"
+      },
+      "options": {
+        "en": [
+          "On two notes, listen for pitch direction and distance; on a chord, listen for the middle note and overall bright vs warm color",
+          "Only listen to how loud the notes are",
+          "Count how many bars are in the song"
+        ],
+        "fa": [
+          "توی دو نت به جهت و فاصله‌ی بینشون دقت کنی، و توی آکورد به نتِ وسط و رنگِ روشن یا گرمِ کل صدا گوش بدی",
+          "فقط به بلندی صدا فکر کنی",
+          "تعداد میزان‌ها رو بشمری"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Correct! Knowing what feature to listen for makes every ear challenge clear and approachable.",
+        "fa": "کاملاً درسته! وقتی بدونی در هر سؤال دنبال چه نشونه‌ای بگردی، تشخیص صدا خیلی راحت می‌شه."
+      },
+      "feedbackWrong": {
+        "en": "Intervals measure distance between two pitches, while chords blend three pitches into a Major or Minor mood.",
+        "fa": "در فاصله‌ها دوری و نزدیکیِ دو نت مهمه و در آکوردها رنگ و حسِ کلیِ سه نت."
+      }
+    },
+    {
+      "question": {
+        "en": "Which three wide intervals are grouped together in our Big Intervals training?",
+        "fa": "کدوم سه فاصله در بخش «فاصله‌های بزرگ» کنار هم قرار دارن؟"
+      },
+      "options": {
+        "en": [
+          "4th, 5th, and Octave",
+          "Unison and 2nd",
+          "Quarter rest and half rest"
+        ],
+        "fa": [
+          "فاصله‌ی چهارم، پنجم و اکتاو",
+          "هم‌صدا و فاصله‌ی دوم",
+          "سکوت سیاه و سکوت سفید"
+        ]
+      },
+      "correctIndex": 0,
+      "feedbackRight": {
+        "en": "Spot on! You have completed all 10 lessons of Ear Training & Sight-Reading!",
+        "fa": "آفرین! تمام ۱۰ درسِ دوره‌ی «تربیت گوش و نت‌خوانی» رو با موفقیت به پایان رسوندی!"
+      },
+      "feedbackWrong": {
+        "en": "The three big leaps are the 4th, the 5th, and the Octave.",
+        "fa": "سه پرشِ بزرگ شامل فاصله‌ی چهارم، پنجم و اکتاو هستن."
+      }
+    }
+  ],
+  "summary": {
+    "en": "Congratulations! You finished all 10 lessons of Ear Training & Sight-Reading and tested your ear across every core skill.",
+    "fa": "تبریک! هر ۱۰ درسِ دوره‌ی «تربیت گوش و نت‌خوانی» رو تموم کردی و گوشت رو در تمام مهارت‌های پایه محک زدی."
+  },
+  "tomorrow": {
+    "en": "Keep sharpening your ear anytime in Library → Practice tools → Ear game, or bring your trained ear back to the Piano course!",
+    "fa": "هر وقت خواستی از بخش «کتابخانه ← ابزارهای تمرین ← بازی تربیت گوش» تمرین رو ادامه بده یا با گوشِ آماده‌ات به دوره‌ی پیانو برگرد!"
+  },
+  "source": {
+    "creator": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    },
+    "license": {
+      "en": "Original MUSICHER content",
+      "fa": "محتوای اختصاصی MUSICHER"
+    }
+  }
+}
