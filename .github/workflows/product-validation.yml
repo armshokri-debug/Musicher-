@@ -29,5 +29,12 @@ jobs:
         run: npm run build
       - name: Verify packaged curriculum and locale data
         run: node --test tests/dist.test.mjs
+      - name: Real browser acceptance at GitHub Pages subpath
+        run: |
+          export MUSICHER_CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -x "$MUSICHER_CHROME"
+          node tests/browser.mjs
+      - name: Audit production dependency advisories
+        run: npm audit --omit=dev --audit-level=high
       - name: Verify tracked source unchanged
         run: git diff --exit-code

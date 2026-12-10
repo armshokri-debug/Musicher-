@@ -4735,6 +4735,8 @@
       }
 
       function readProgress(key, fallback, validate) {
+        const snapshot = progressSnapshots.get(key);
+        if (snapshot?.error && Object.hasOwn(snapshot, "pending")) return cloneProgress(snapshot.pending);
         let raw;
         try {
           raw = window.localStorage.getItem(key);
@@ -4757,23 +4759,21 @@
 
       function writeProgress(key, value) {
         const previous = progressSnapshots.get(key);
-        if (!previous || previous.error) {
-          progressIssue(key, "unavailable");
+        const fail = (reason) => {
+          progressIssue(key, reason);
+          progressSnapshots.get(key).pending = cloneProgress(value);
           return false;
-        }
+        };
+        if (!previous || previous.error) return fail("unavailable");
         try {
-          // Optimistic stale-tab detection, not an atomic cross-tab transaction.
-          if (window.localStorage.getItem(key) !== previous.raw) {
-            progressIssue(key, "changed");
-            return false;
-          }
+          // Detect a changed record before writing; localStorage is not a cross-tab CAS.
+          if (window.localStorage.getItem(key) !== previous.raw) return fail("changed");
           const raw = JSON.stringify(value);
           window.localStorage.setItem(key, raw);
           progressSnapshots.set(key, { raw, error: null });
           return true;
         } catch (err) {
-          progressIssue(key, "unavailable");
-          return false;
+          return fail("unavailable");
         }
       }
 
@@ -4785,11 +4785,21 @@
         return !Object.hasOwn(record, key) || progressRecord(record[key]);
       }
 
+      function validProgressDate(value) {
+        if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const date = new Date(value + "T00:00:00.000Z");
+        return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+      }
+
       function validCourseProgress(record) {
         return progressRecord(record) &&
           optionalArray(record, "completedLessons") && optionalArray(record, "activeDaysHistory") &&
+          (!record.completedLessons || record.completedLessons.every((id) =>
+            (typeof id === "number" || typeof id === "string" && /^\d+$/.test(id)) &&
+            Number.isSafeInteger(Number(id)) && Number(id) > 0)) &&
+          (!record.activeDaysHistory || record.activeDaysHistory.every(validProgressDate)) &&
           ["lastCompletedDate", "freeDayUsedWeekKey"].every((key) =>
-            !Object.hasOwn(record, key) || record[key] === null || typeof record[key] === "string");
+            !Object.hasOwn(record, key) || record[key] === null || record[key] === "" || validProgressDate(record[key]));
       }
 
       function validMainProgress(record) {
@@ -4824,20 +4834,30 @@
         if (![...progressSnapshots.values()].some((entry) => entry.error)) return "";
         const fa = state.lang === "fa";
         return '<div role="alert" class="m-card" style="margin:8px auto;max-width:800px;padding:12px;">' +
-          escapeHtml(fa ? "ذخیرهٔ مطمئن پیشرفت ممکن نیست. دادهٔ قبلی بازنویسی نمی‌شود. پیش از بستن برنامه، نسخهٔ پشتیبان را دریافت و صفحه را بازخوانی کن." :
-            "Progress cannot be safely saved. Existing data will not be overwritten. Download a local backup and reload before continuing.") +
+          escapeHtml(fa ? "پیشرفت جدید ممکن است فقط در حافظهٔ این صفحه باشد. دادهٔ قبلی خودکار بازنویسی نمی‌شود. پیش از بستن یا بازخوانی، فایل پشتیبان خصوصی را دریافت کن." :
+            "New progress may exist only in this page. Saved data will not be automatically overwritten. Download a private backup before closing or reloading.") +
           '<button type="button" class="btn-pill btn-surface" style="margin:8px;" data-action="export-local-progress">' +
           escapeHtml(fa ? "دریافت نسخهٔ پشتیبان محلی" : "Download local backup") + '</button></div>';
       }
 
+      function createLocalProgressBackup() {
+        syncActiveCourseFromTopLevel();
+        const stored = {};
+        const pending = {};
+        const readFailures = [];
+        for (const key of [STORAGE_KEY, HABIT_STORAGE_KEY, SCORE_PROGRESS_STORAGE_KEY]) {
+          try { stored[key] = window.localStorage.getItem(key); }
+          catch (err) { readFailures.push(key); }
+          const snapshot = progressSnapshots.get(key);
+          if (snapshot && Object.hasOwn(snapshot, "pending")) pending[key] = cloneProgress(snapshot.pending);
+        }
+        return { schemaVersion: 2, createdAt: new Date().toISOString(), stored, pending, readFailures,
+          unsavedMainState: cloneProgress(state) };
+      }
+
       function exportLocalProgress() {
         try {
-          const stored = {};
-          for (const key of [STORAGE_KEY, HABIT_STORAGE_KEY, SCORE_PROGRESS_STORAGE_KEY]) {
-            try { stored[key] = window.localStorage.getItem(key); }
-            catch (err) { stored[key] = null; }
-          }
-          const data = { schemaVersion: 1, stored, unsavedMainState: state };
+          const data = createLocalProgressBackup();
           const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
           const anchor = document.createElement("a");
           anchor.href = url;
@@ -4967,32 +4987,36 @@
         return getLocalDateKey(sat);
       }
 
+      // Reserve at most one calendar date per Saturday-based week. Repeated
+      // evaluation of the same missed date must not consume another free day.
+      function allowStreakGrace(missedDayKey) {
+        const week = getWeekKey(missedDayKey);
+        const h = loadHabitState();
+        const reserved = h.freeDaysUsed[week];
+        if (reserved && reserved !== missedDayKey) return false;
+        if (!reserved && state.freeDayUsedWeekKey === week) return false;
+        if (!reserved) {
+          h.freeDaysUsed[week] = missedDayKey;
+          saveHabitState(h);
+        }
+        state.freeDayUsedWeekKey = week;
+        return true;
+      }
+
       function evaluateStreakOnLoad() {
         syncHabitFromMainState();
         if (!state.lastCompletedDate) return;
         const today = getLocalDateKey();
         const gap = diffDays(state.lastCompletedDate, today);
-
         if (gap <= 1) return;
         if (gap === 2) {
-          const missedDateObj = parseDateKey(today);
-          missedDateObj.setDate(missedDateObj.getDate() - 1);
-          const missedDayKey = getLocalDateKey(missedDateObj);
-          const missedWeekKey = getWeekKey(missedDayKey);
-          if (state.freeDayUsedWeekKey !== missedWeekKey) {
-            state.freeDayUsedWeekKey = missedWeekKey;
-            const h = loadHabitState();
-            h.freeDaysUsed[missedWeekKey] = missedDayKey;
-            saveHabitState(h);
-            saveState();
-          } else {
-            state.streakCount = 0;
-            saveState();
-          }
-        } else if (gap > 2) {
+          const missedDate = parseDateKey(today);
+          missedDate.setDate(missedDate.getDate() - 1);
+          if (!allowStreakGrace(getLocalDateKey(missedDate))) state.streakCount = 0;
+        } else {
           state.streakCount = 0;
-          saveState();
         }
+        saveState();
       }
 
       function recordLessonCompletion(lessonId) {
@@ -5018,13 +5042,8 @@
             const missedDateObj = parseDateKey(today);
             missedDateObj.setDate(missedDateObj.getDate() - 1);
             const missedDayKey = getLocalDateKey(missedDateObj);
-            const missedWeekKey = getWeekKey(missedDayKey);
-            if (state.freeDayUsedWeekKey !== missedWeekKey) {
-              state.freeDayUsedWeekKey = missedWeekKey;
+            if (allowStreakGrace(missedDayKey)) {
               state.streakCount = (state.streakCount || 0) + 1;
-              const h = loadHabitState();
-              h.freeDaysUsed[missedWeekKey] = missedDayKey;
-              saveHabitState(h);
             } else {
               state.streakCount = 1;
             }
@@ -13603,6 +13622,10 @@
                   <button type="button" class="btn-pill btn-surface btn-block" data-action="open-modal" data-modal="about">
                     ${escapeHtml(t("profile.aboutBtn"))}
                   </button>
+                  <button type="button" class="btn-pill btn-surface btn-block" data-action="export-local-progress">
+                    ${escapeHtml(state.lang === "fa" ? "دریافت فایل پشتیبان پیشرفت" : "Download progress backup")}
+                  </button>
+                  <p style="font-size:0.78rem;color:var(--muted);">${escapeHtml(state.lang === "fa" ? "فایل خصوصی است و ممکن است نام و ایمیل داشته باشد؛ آن را عمومی نکن. بازیابی خودکار هنوز پشتیبانی نمی‌شود." : "Keep this private file secure; it may contain your name and email. Automatic restore is not yet supported.")}</p>
                   <button type="button" class="btn-pill btn-outline btn-block" style="color:var(--primary);border-color:var(--primary);" data-action="open-modal" data-modal="reset">
                     ${escapeHtml(t("profile.resetBtn"))}
                   </button>

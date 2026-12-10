@@ -98,3 +98,30 @@ test('actual inline application script parses',()=>{
   const script=html.split('<script>')[1].split('</script>')[0];
   new vm.Script(script);
 });
+
+test('unsaved habit and score changes survive repeated reads without replacing corrupt records',()=>{
+  const h=harness({musicher_habit:'broken',musicher_score_progress:'[]'});
+  h.run('loadHabitState();loadScoreProgressMap()');
+  h.run('saveHabitState({practiceDays:["2026-12-10"]});saveScoreProgressMap({"37":{stepsDone:[1]}})');
+  assert.equal(h.run('loadHabitState().practiceDays[0]'),'2026-12-10');
+  assert.equal(h.run('loadScoreProgressMap()["37"].stepsDone[0]'),1);
+  assert.equal(h.data.get('musicher_habit'),'broken');
+  assert.equal(h.data.get('musicher_score_progress'),'[]');
+});
+test('invalid calendar dates and malformed lesson IDs cannot silently overwrite stored progress',()=>{
+  for(const value of [{lastCompletedDate:'2026-02-30'},{activeDaysHistory:['invalid']},{completedLessons:[{}]}]){
+    const raw=JSON.stringify(value),h=harness({[key]:raw});
+    h.run('loadState()');
+    assert.equal(h.run('saveState()'),false);
+    assert.equal(h.data.get(key),raw);
+  }
+});
+test('failed habit writes preserve the latest in-memory candidate even after quota recovers',()=>{
+  const h=harness();
+  h.run('loadHabitState()');h.fill();
+  assert.equal(h.run('saveHabitState({practiceDays:["2026-12-10"]})'),false);
+  assert.equal(h.run('loadHabitState().practiceDays.length'),1);
+  assert.equal(h.run('saveHabitState({practiceDays:["2026-12-10","2026-12-11"]})'),false);
+  assert.equal(h.run('loadHabitState().practiceDays.length'),2);
+  assert.equal(h.data.has('musicher_habit'),false);
+});
