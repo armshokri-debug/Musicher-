@@ -4722,29 +4722,132 @@
       /* ==========================================================================
          STORAGE, DIGITS & THEME (Always Light on First Visit)
          ========================================================================== */
-      function loadState() {
+      /* MUSICHER_PROGRESS_GUARD_START */
+      // JSON-only, product-owned storage guard. Retain original keys and format.
+      const progressSnapshots = new Map();
+      const progressRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+      const cloneProgress = (v) => JSON.parse(JSON.stringify(v));
+
+      function progressIssue(key, reason) {
+        const entry = progressSnapshots.get(key) || { raw: null };
+        if (!entry.error) entry.error = reason;
+        progressSnapshots.set(key, entry);
+      }
+
+      function readProgress(key, fallback, validate) {
+        let raw;
         try {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            state = { ...DEFAULT_STATE, ...parsed };
-            if (!state.userChoseTheme) {
-              state.theme = "light";
-            }
-          }
+          raw = window.localStorage.getItem(key);
         } catch (err) {
-          // Fallback to default light state
+          progressIssue(key, "unavailable");
+          return cloneProgress(fallback);
         }
+        try {
+          const value = raw === null ? cloneProgress(fallback) : JSON.parse(raw);
+          if (!validate(value)) throw new Error("Invalid progress");
+          const previous = progressSnapshots.get(key);
+          if (!previous?.error) progressSnapshots.set(key, { raw, error: null });
+          return value;
+        } catch (err) {
+          // Never turn unreadable saved data into an automatic blank write.
+          progressIssue(key, "corrupt");
+          return cloneProgress(fallback);
+        }
+      }
+
+      function writeProgress(key, value) {
+        const previous = progressSnapshots.get(key);
+        if (!previous || previous.error) {
+          progressIssue(key, "unavailable");
+          return false;
+        }
+        try {
+          // Optimistic stale-tab detection, not an atomic cross-tab transaction.
+          if (window.localStorage.getItem(key) !== previous.raw) {
+            progressIssue(key, "changed");
+            return false;
+          }
+          const raw = JSON.stringify(value);
+          window.localStorage.setItem(key, raw);
+          progressSnapshots.set(key, { raw, error: null });
+          return true;
+        } catch (err) {
+          progressIssue(key, "unavailable");
+          return false;
+        }
+      }
+
+      function optionalArray(record, key) {
+        return !Object.hasOwn(record, key) || Array.isArray(record[key]);
+      }
+
+      function optionalRecord(record, key) {
+        return !Object.hasOwn(record, key) || progressRecord(record[key]);
+      }
+
+      function validCourseProgress(record) {
+        return progressRecord(record) &&
+          optionalArray(record, "completedLessons") && optionalArray(record, "activeDaysHistory") &&
+          ["lastCompletedDate", "freeDayUsedWeekKey"].every((key) =>
+            !Object.hasOwn(record, key) || record[key] === null || typeof record[key] === "string");
+      }
+
+      function validMainProgress(record) {
+        if (!validCourseProgress(record)) return false;
+        if (!["motivations", "teacherNotifyInstruments", "advisorHistory"].every((key) => optionalArray(record, key))) return false;
+        if (!["courseProgress", "rhythmTempoByLesson", "rhythmBestByLesson"].every((key) => optionalRecord(record, key))) return false;
+        if (Object.hasOwn(record, "lang") && !["fa", "en"].includes(record.lang)) return false;
+        if (Object.hasOwn(record, "activeCourseId") && !COURSES.some((course) => course.id === record.activeCourseId)) return false;
+        return !record.courseProgress || Object.values(record.courseProgress).every(validCourseProgress);
+      }
+
+      function validHabitProgress(record) {
+        return progressRecord(record) && optionalArray(record, "practiceDays") &&
+          ["freeDaysUsed", "minutesByDay", "reviews"].every((key) => optionalRecord(record, key));
+      }
+
+      function loadState() {
+        const parsed = readProgress(STORAGE_KEY, {}, validMainProgress);
+        state = { ...cloneProgress(DEFAULT_STATE), ...parsed };
+        if (!state.userChoseTheme) state.theme = "light";
         ensureCourseProgressMap();
         syncTopLevelFromActiveCourse();
       }
 
       function saveState() {
+        syncActiveCourseFromTopLevel();
+        return writeProgress(STORAGE_KEY, state);
+      }
+      /* MUSICHER_PROGRESS_GUARD_END */
+
+      function progressWarningHtml() {
+        if (![...progressSnapshots.values()].some((entry) => entry.error)) return "";
+        const fa = state.lang === "fa";
+        return '<div role="alert" class="m-card" style="margin:8px auto;max-width:800px;padding:12px;">' +
+          escapeHtml(fa ? "ذخیرهٔ مطمئن پیشرفت ممکن نیست. دادهٔ قبلی بازنویسی نمی‌شود. پیش از بستن برنامه، نسخهٔ پشتیبان را دریافت و صفحه را بازخوانی کن." :
+            "Progress cannot be safely saved. Existing data will not be overwritten. Download a local backup and reload before continuing.") +
+          '<button type="button" class="btn-pill btn-surface" style="margin:8px;" data-action="export-local-progress">' +
+          escapeHtml(fa ? "دریافت نسخهٔ پشتیبان محلی" : "Download local backup") + '</button></div>';
+      }
+
+      function exportLocalProgress() {
         try {
-          syncActiveCourseFromTopLevel();
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          const stored = {};
+          for (const key of [STORAGE_KEY, HABIT_STORAGE_KEY, SCORE_PROGRESS_STORAGE_KEY]) {
+            try { stored[key] = window.localStorage.getItem(key); }
+            catch (err) { stored[key] = null; }
+          }
+          const data = { schemaVersion: 1, stored, unsavedMainState: state };
+          const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+          const anchor = document.createElement("a");
+          anchor.href = url;
+          anchor.download = "musicher-private-progress-backup.json";
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
         } catch (err) {
-          // Ignore storage error
+          showToast(state.lang === "fa" ? "دریافت نسخهٔ پشتیبان موفق نبود." : "Could not download backup.");
         }
       }
 
@@ -4947,31 +5050,18 @@
       const SPACED_INTERVALS_DAYS = [2, 4, 7, 14];
 
       function loadHabitState() {
-        try {
-          const raw = localStorage.getItem(HABIT_STORAGE_KEY);
-          const parsed = raw ? JSON.parse(raw) : null;
-          return {
-            practiceDays: Array.isArray(parsed?.practiceDays) ? parsed.practiceDays : [],
-            freeDaysUsed: parsed?.freeDaysUsed && typeof parsed.freeDaysUsed === "object" ? parsed.freeDaysUsed : {},
-            minutesByDay: parsed?.minutesByDay && typeof parsed.minutesByDay === "object" ? parsed.minutesByDay : {},
-            reviews: parsed?.reviews && typeof parsed.reviews === "object" ? parsed.reviews : {},
-            dismissedSummaryWeek: String(parsed?.dismissedSummaryWeek || "")
-          };
-        } catch (e) {
-          return {
-            practiceDays: [],
-            freeDaysUsed: {},
-            minutesByDay: {},
-            reviews: {},
-            dismissedSummaryWeek: ""
-          };
-        }
+        const parsed = readProgress(HABIT_STORAGE_KEY, {}, validHabitProgress);
+        return {
+          practiceDays: parsed.practiceDays || [],
+          freeDaysUsed: parsed.freeDaysUsed || {},
+          minutesByDay: parsed.minutesByDay || {},
+          reviews: parsed.reviews || {},
+          dismissedSummaryWeek: String(parsed.dismissedSummaryWeek || "")
+        };
       }
 
       function saveHabitState(h) {
-        try {
-          localStorage.setItem(HABIT_STORAGE_KEY, JSON.stringify(h));
-        } catch (e) {}
+        return writeProgress(HABIT_STORAGE_KEY, h);
       }
 
       function syncHabitFromMainState() {
@@ -6593,7 +6683,6 @@
       function markLessonPracticeCompleted(lesson) {
         if (!lesson) return;
         const key = getPracticeLessonKey(lesson);
-        ui.pianoPractice.completedByLesson[lesson.id] = true;
         ui.pianoPractice.completedByLesson[key] = true;
         ui.selfCheckState[0] = true;
         ui.selfCheckState[1] = true;
@@ -6602,10 +6691,7 @@
       function isLessonPracticeCompleted(lesson) {
         if (!lesson) return false;
         const key = getPracticeLessonKey(lesson);
-        return Boolean(
-          ui.pianoPractice.completedByLesson[key] ||
-          ((state.activeCourseId || "piano") === "piano" && ui.pianoPractice.completedByLesson[lesson.id])
-        );
+        return Boolean(ui.pianoPractice.completedByLesson[key]);
       }
 
       function getPracticeType(practice) {
@@ -10088,20 +10174,12 @@
       const SCORE_PROGRESS_STORAGE_KEY = "musicher_score_progress";
 
       function loadScoreProgressMap() {
-        try {
-          const raw = localStorage.getItem(SCORE_PROGRESS_STORAGE_KEY);
-          if (!raw) return {};
-          const parsed = JSON.parse(raw);
-          return parsed && typeof parsed === "object" ? parsed : {};
-        } catch (e) {
-          return {};
-        }
+        return readProgress(SCORE_PROGRESS_STORAGE_KEY, {}, (map) =>
+          progressRecord(map) && Object.values(map).every(progressRecord));
       }
 
       function saveScoreProgressMap(map) {
-        try {
-          localStorage.setItem(SCORE_PROGRESS_STORAGE_KEY, JSON.stringify(map || {}));
-        } catch (e) {}
+        return writeProgress(SCORE_PROGRESS_STORAGE_KEY, map || {});
       }
 
       function getLessonScoreProgress(lessonId) {
@@ -13650,7 +13728,7 @@
           ? `<div class="toast-banner" role="status">${escapeHtml(ui.toastMessage)}</div>`
           : "";
 
-        root.innerHTML = screenHtml + renderModal() + toastHtml;
+        root.innerHTML = progressWarningHtml() + screenHtml + renderModal() + toastHtml;
         requestAnimationFrame(() => centerTargetKeyInScroll(false));
         requestAnimationFrame(() => maybeMountScorePlayer());
       }
@@ -14504,27 +14582,32 @@
             render();
             break;
 
+          case "export-local-progress":
+            exportLocalProgress();
+            break;
+
           case "confirm-reset": {
             stopPianoWatchDemo();
             stopMultiPracticeTimers();
             const keepLang = state.lang;
             try {
-              window.localStorage.removeItem(STORAGE_KEY);
-              const keysToRemove = [];
-              for (let i = 0; i < window.localStorage.length; i++) {
-                const k = window.localStorage.key(i);
-                if (k && k.toLowerCase().includes("musicher")) {
-                  keysToRemove.push(k);
-                }
+              // Explicitly confirmed reset of known Musicher keys only.
+              for (const key of [STORAGE_KEY, HABIT_STORAGE_KEY, SCORE_PROGRESS_STORAGE_KEY,
+                "musicher_instrument", "musicher_synth_patch", "musicher_synth_preset"]) {
+                window.localStorage.removeItem(key);
               }
-              for (const k of keysToRemove) {
-                window.localStorage.removeItem(k);
+              progressSnapshots.clear();
+              for (const key of [STORAGE_KEY, HABIT_STORAGE_KEY, SCORE_PROGRESS_STORAGE_KEY]) {
+                progressSnapshots.set(key, { raw: null, error: null });
               }
             } catch (err) {
-              // Ignore storage error
+              progressIssue(STORAGE_KEY, "unavailable");
+              ui.modal = null;
+              render();
+              break;
             }
             state = {
-              ...DEFAULT_STATE,
+              ...cloneProgress(DEFAULT_STATE),
               lang: keepLang,
               activeCourseId: "piano",
               courseProgress: {},
