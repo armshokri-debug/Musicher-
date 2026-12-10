@@ -48,7 +48,7 @@ try{
     });
   }
   async function evaluate(expression){
-    const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+    const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});
     if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);
     return result.result.value;
   }
@@ -81,6 +81,21 @@ try{
   await evaluate('recordLessonCompletion(2)');
   assert.equal(await evaluate('state.streakCount'),6);
   console.log('PASS: free-day reservation is idempotent and completion retains streak');
+  // Real Web Audio nodes in Chrome, no hardware-latency claim.
+  await evaluate('setActiveCourse("rhythm");ui.screen="lesson";ui.activeLessonId=1;ui.multiPractice.lessonKey=null;render();unlockPianoAudio()');
+  await until(()=>evaluate('getOrCreatePianoAudioCtx()?.state==="running"'),'audio context');
+  await evaluate('startRhythmDemo()');
+  await until(()=>evaluate('percussionVoices.size>0'),'scheduled rhythm audio');
+  await evaluate('stopMultiPracticeTimers()');
+  assert.equal(await evaluate('percussionVoices.size===0&&ui.multiPractice.rhythmSchedulerTimer===null&&!ui.multiPractice.playingDemo'),true);
+  assert.equal(await evaluate('(()=>{const ctx=getOrCreatePianoAudioCtx();playMetronomeClickSound(true,ctx.currentTime-1);return percussionVoices.size})()'),0);
+  await evaluate('(()=>{const lesson=getActivePracticeContextLesson();const mp=ui.multiPractice;mp.rhythmResults=parseRhythmPattern(lesson.practice.pattern).events.map(e=>({grade:e.kind==="rest"?"rest-ok":"perfect",errorMs:0}));finalizeRhythmExercise(lesson)})()');
+  assert.equal(await evaluate('state.rhythmBestByLesson["rhythm-1"]'),100);
+  await evaluate('setActiveCourse("piano");ui.screen="home";render()');
+  await send('Page.reload');
+  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&COURSE_LESSONS.ear.length===10'),'score reload');
+  assert.equal(await evaluate('state.rhythmBestByLesson["rhythm-1"]'),100);
+  console.log('PASS: real audio context, rhythm cancellation, stale sound rejection and persisted rhythm best score');
   await evaluate('ui.screen="profile";render();');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=export-local-progress]"))'),true);
   const backup=await evaluate('createLocalProgressBackup()');

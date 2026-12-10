@@ -25,6 +25,8 @@ jobs:
         run: node --test tests/curriculum.test.mjs
       - name: Verify progress integrity and course isolation
         run: node --test tests/progress.test.mjs
+      - name: Verify rhythm timing and audio lifecycle
+        run: node --test tests/rhythm.test.mjs
       - name: Build application
         run: npm run build
       - name: Verify packaged curriculum and locale data
