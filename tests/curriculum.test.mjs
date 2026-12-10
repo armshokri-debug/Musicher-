@@ -65,3 +65,6 @@ test('both locales include the primary navigation and lesson sections',()=>{
     for(const key of ['nav','home','path','lesson','practice','library','profile'])assert.ok(locale[key],lang+' '+key);
   }
 });
+
+// Ear training pitch regression uses the existing curriculum CI gate.
+import './ear.test.mjs';
