@@ -62,6 +62,8 @@ try{
   await evaluate('state.onboardingComplete=true;ui.screen="home";saveState();render();');
   await evaluate('recordLessonCompletion(1);render();');
   assert.equal(await evaluate('state.completedLessons.includes(1)'),true);
+  await evaluate('document.querySelector("[data-action=nav-tab][data-tab=path]").click()');
+  assert.equal(await evaluate('ui.screen'),'path');
   await evaluate('document.querySelector("[data-action=select-course][data-course-id=rhythm]").click()');
   assert.equal(await evaluate('state.activeCourseId'),'rhythm');
   assert.equal(await evaluate('state.completedLessons.includes(1)'),false);
