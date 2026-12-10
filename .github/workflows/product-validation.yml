@@ -1,0 +1,31 @@
+name: Musicher product validation
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install existing dependency lock
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify dependency manifests unchanged
+        run: git diff --exit-code -- package.json package-lock.json bun.lock
+      - name: Check TypeScript
+        run: npm run lint
+      - name: Validate bilingual curriculum
+        run: node --test tests/curriculum.test.mjs
+      - name: Build application
+        run: npm run build
+      - name: Verify packaged curriculum and locale data
+        run: node --test tests/dist.test.mjs
+      - name: Verify tracked source unchanged
+        run: git diff --exit-code
