@@ -3952,6 +3952,9 @@
           // ear-choice
           earRoundIdx: 0,
           earChallenges: [],
+          earPlayback: null,
+          earReady: false,
+          earAudioError: false,
           earSelected: null,
           earAnswered: false,
           earIsRight: false,
@@ -4225,6 +4228,9 @@
             earTitle: "Ear Training",
             earRound: "Round {current} of {total}",
             earPlayBtn: "Play sound",
+            earListenFirst: "Listen to the full sound before answering.",
+            earListening: "Listening…",
+            earAudioRetry: "Sound could not finish. Play again.",
             earReplayBtn: "Play again",
             earNextRoundBtn: "Next round →",
             earScoreSummary: "Score: {score} / {total} ({pct}%)",
@@ -4499,6 +4505,9 @@
             earTitle: "تربیت گوش",
             earRound: "مرحله‌ی {current} از {total}",
             earPlayBtn: "پخش صدا",
+            earListenFirst: "پیش از پاسخ، صدا را کامل گوش کن.",
+            earListening: "در حال پخش…",
+            earAudioRetry: "پخش صدا کامل نشد. دوباره تلاش کن.",
             earReplayBtn: "پخش دوباره",
             earNextRoundBtn: "مرحله‌ی بعد ←",
             earScoreSummary: "امتیاز: {score} از {total} ({pct}٪)",
@@ -4710,7 +4719,10 @@
         if (!isCourseVisible(targetMeta) && visibleList.length > 0) {
           targetId = visibleList[0].id;
         }
-        if (state.activeCourseId !== targetId) stopPianoWatchDemo();
+        if (state.activeCourseId !== targetId) {
+          stopPianoWatchDemo();
+          cancelEarPlayback();
+        }
         syncActiveCourseFromTopLevel();
         state.activeCourseId = targetId;
         state.instrument = targetId;
@@ -6505,6 +6517,13 @@
         oscs.forEach((o) => o.start(when));
         let released = false;
         return {
+          // Ear challenges may schedule a whole phrase ahead. Cancel those
+          // voices without changing ordinary keyboard or score release logic.
+          cancel() {
+            released = true;
+            try { relGain.disconnect(); } catch (e) {}
+            oscs.forEach(o => { try { o.stop(ctx.currentTime); } catch (e) {} });
+          },
           release(t) {
             if (released) return;
             released = true;
@@ -6592,6 +6611,7 @@
       }
 
       function stopMultiPracticeTimers() {
+        cancelEarPlayback();
         cancelPercussionVoices();
         const mp = ui.multiPractice;
         if (mp.timers && mp.timers.length > 0) {
@@ -7588,6 +7608,8 @@
           mp.rhythmPassed = false;
           mp.earRoundIdx = 0;
           mp.earChallenges = buildEarChallenges(lesson.practice, lesson);
+          mp.earReady = false;
+          mp.earAudioError = false;
           mp.earSelected = null;
           mp.earAnswered = false;
           mp.earIsRight = false;
@@ -8414,35 +8436,90 @@
         return list;
       }
 
+      function cancelEarPlayback() {
+        const mp = ui.multiPractice;
+        const run = mp.earPlayback;
+        mp.earPlayback = null;
+        mp.earReady = false;
+        if (!run) return;
+        clearTimeout(run.timer);
+        if (run.listener) run.ctx.removeEventListener("statechange", run.listener);
+        run.voices.forEach(voice => voice.cancel());
+      }
+
       function playCurrentEarChallenge(lesson) {
-        if (!lesson || !lesson.practice) return;
+        if (!lesson?.practice || getPracticeType(lesson.practice) !== "ear-choice") return;
         syncMultiPracticeState(lesson);
         stopMultiPracticeTimers();
         const mp = ui.multiPractice;
         const ch = mp.earChallenges[mp.earRoundIdx];
-        if (!ch) return;
-
-        if (ch.chord) {
-          ch.chord.forEach((n, idx) => {
-            const t1 = setTimeout(() => playPianoNoteSound(n, 0.9), idx * 240);
-            mp.timers.push(t1);
-          });
-          const tAll = setTimeout(() => {
-            ch.chord.forEach((n) => playPianoNoteSound(n, 1.35));
-          }, ch.chord.length * 240 + 260);
-          mp.timers.push(tAll);
-        } else if (Array.isArray(ch.notes)) {
-          ch.notes.forEach((n, idx) => {
-            const t1 = setTimeout(() => {
-              if (/k/i.test(n)) {
-                playStringInstrumentSound("setar", noteToFreq(n), 0.95);
-              } else {
-                playPianoNoteSound(n, 0.85);
-              }
-            }, idx * 520);
-            mp.timers.push(t1);
-          });
+        if (!ch || mp.earDone) return;
+        mp.earAudioError = false;
+        const ctx = getOrCreatePianoAudioCtx();
+        if (!ctx || ctx.state === "closed") {
+          mp.earAudioError = true;
+          refreshLessonPianoMount(false);
+          return;
         }
+        const run = {ctx, key:mp.lessonKey, round:mp.earRoundIdx, challenge:ch,
+          voices:[], timer:null, listener:null};
+        mp.earPlayback = run;
+        const current = () => mp.earPlayback === run && mp.lessonKey === run.key &&
+          mp.earRoundIdx === run.round && mp.earChallenges[run.round] === ch &&
+          !document.hidden && getPracticeLessonKey(getActivePracticeContextLesson()) === run.key;
+        const fail = () => {
+          if (mp.earPlayback !== run) return;
+          cancelEarPlayback();
+          mp.earAudioError = true;
+          refreshLessonPianoMount(false);
+        };
+        const begin = () => {
+          if (!current()) { if (mp.earPlayback === run) cancelEarPlayback(); return; }
+          if (ctx.state !== "running") { fail(); return; }
+          try {
+            const base = ctx.currentTime + 0.04;
+            const inst = currentInstrument;
+            let endAt = base;
+            const note = (n, offset, duration) => {
+              // A single timbre per question, including koron pitches.
+              const voice = createInstrumentVoice(ctx, inst, getNoteFrequency(n), base + offset);
+              run.voices.push(voice);
+              voice.release(base + offset + duration);
+              endAt = Math.max(endAt, base + offset + duration);
+            };
+            if (Array.isArray(ch.chord) && ch.chord.length) {
+              ch.chord.forEach((n,i) => note(n,i*0.24,0.9));
+              ch.chord.forEach(n => note(n,ch.chord.length*0.24+0.26,1.35));
+            } else if (Array.isArray(ch.notes) && ch.notes.length) {
+              ch.notes.forEach((n,i) => note(n,i*0.52,0.85));
+            } else { fail(); return; }
+            // The longest existing instrument release tail is 1.33 s.
+            // AudioContext time (not elapsed wall time) must reach the end.
+            const finishAt = endAt + 1.34;
+            run.listener = () => { if (ctx.state !== "running") fail(); };
+            ctx.addEventListener("statechange", run.listener);
+            const check = () => {
+              if (!current()) { if (mp.earPlayback === run) cancelEarPlayback(); return; }
+              if (ctx.state !== "running") { fail(); return; }
+              if (ctx.currentTime < finishAt) {
+                run.timer = setTimeout(check, 50);
+                return;
+              }
+              ctx.removeEventListener("statechange", run.listener);
+              mp.earPlayback = null;
+              mp.earReady = true;
+              refreshLessonPianoMount(false);
+            };
+            run.timer = setTimeout(check, 50);
+          } catch (error) { fail(); }
+        };
+        refreshLessonPianoMount(false);
+        // Resume from the trusted click, not inside a delayed note callback.
+        // Cancellation invalidates the token even if resume resolves later.
+        try {
+          if (ctx.state === "running") begin();
+          else Promise.resolve(ctx.resume()).then(begin, fail);
+        } catch (error) { fail(); }
       }
 
       function renderEarChoicePracticeCard(lesson) {
@@ -8531,9 +8608,9 @@
                     : ""
                 }
               </div>
-              <button type="button" class="btn-pill btn-secondary" style="min-height:38px;padding:6px 16px;font-size:0.86rem;" data-action="mp-ear-play">
+              <button type="button" class="btn-pill btn-secondary" style="min-height:38px;padding:6px 16px;font-size:0.86rem;" data-action="mp-ear-play" ${mp.earDone ? "disabled" : ""}>
                 <span>🔊</span>
-                <span>${escapeHtml(mp.earAnswered ? t("practice.earReplayBtn") : t("practice.earPlayBtn"))}</span>
+                <span>${escapeHtml(mp.earAnswered || mp.earReady || mp.earPlayback ? t("practice.earReplayBtn") : t("practice.earPlayBtn"))}</span>
               </button>
             </div>
 
@@ -8542,6 +8619,8 @@
                 ${escapeHtml(t(promptKeyMap[mode] || "practice.earPromptHigherLower"))}
               </p>
 
+              ${!mp.earAnswered && !mp.earDone && !mp.earReady
+                ? `<p role="status" style="font-size:0.82rem;">${escapeHtml(t(mp.earAudioError ? "practice.earAudioRetry" : mp.earPlayback ? "practice.earListening" : "practice.earListenFirst"))}</p>` : ""}
               <div class="ear-options-grid">
                 ${opts
                   .map((o) => {
@@ -8557,7 +8636,7 @@
                         : ""
                       : "";
                     return `
-                      <button type="button" class="ear-opt-btn ${cls}" data-action="mp-ear-answer" data-choice="${o.id}" ${mp.earAnswered || mp.earDone ? "disabled" : ""}>
+                      <button type="button" class="ear-opt-btn ${cls}" data-action="mp-ear-answer" data-choice="${o.id}" ${!mp.earReady || mp.earAnswered || mp.earDone ? "disabled" : ""}>
                         <span>${escapeHtml(o.label)}</span>
                         <span>${mp.earAnswered && isSel ? (mp.earIsRight ? "✓" : "✗") : isCorrectOpt ? "✓" : "○"}</span>
                       </button>
@@ -14197,7 +14276,7 @@
             syncMultiPracticeState(lesson);
             const choice = btn.getAttribute("data-choice");
             const mp = ui.multiPractice;
-            if (mp.earAnswered || mp.earDone) break;
+            if (!mp.earReady || mp.earPlayback || mp.earAnswered || mp.earDone) break;
             const curChallenge = mp.earChallenges[mp.earRoundIdx];
             if (!curChallenge) break;
             mp.earSelected = choice;
@@ -14223,6 +14302,8 @@
             const lesson = getActivePracticeContextLesson();
             if (!lesson) break;
             const mp = ui.multiPractice;
+            if (!mp.earAnswered || mp.earDone) break;
+            cancelEarPlayback();
             if (mp.earRoundIdx + 1 < mp.earChallenges.length) {
               mp.earRoundIdx += 1;
               mp.earSelected = null;
@@ -15181,7 +15262,7 @@
         if (!document.hidden) return;
         const mp = ui.multiPractice;
         const isRhythmDemo = mp.playingDemo && getPracticeType(getActivePracticeContextLesson()?.practice) === "rhythm-tap";
-        if (ui.metronomeRunning || isRhythmDemo || mp.rhythmPhase === "countin" || mp.rhythmPhase === "active") {
+        if (mp.earPlayback || ui.metronomeRunning || isRhythmDemo || mp.rhythmPhase === "countin" || mp.rhythmPhase === "active") {
           stopMultiPracticeTimers();
           render();
         }

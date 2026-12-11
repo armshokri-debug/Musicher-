@@ -96,6 +96,38 @@ try{
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&COURSE_LESSONS.ear.length===10'),'score reload');
   assert.equal(await evaluate('state.rhythmBestByLesson["rhythm-1"]'),100);
   console.log('PASS: real audio context, rhythm cancellation, stale sound rejection and persisted rhythm best score');
+  // Actual ear practice UI and Web Audio clock, not mocked scoring.
+  await evaluate('setActiveCourse("ear");ui.screen="lesson";ui.activeLessonId=1;ui.lessonStepIndex=0;ui.multiPractice.lessonKey=null;render()');
+  const allLocked='[...document.querySelectorAll("[data-action=mp-ear-answer]")].every(b=>b.disabled)&&document.querySelectorAll("[data-action=mp-ear-answer]").length>0';
+  const clickAnswer='document.querySelector("[data-action=mp-ear-answer][data-choice="+ui.multiPractice.earChallenges[ui.multiPractice.earRoundIdx].answer+"]").click()';
+  assert.equal(await evaluate(allLocked),true);
+  // Dispatch a synthetic event even on a disabled button: handler must also refuse.
+  await evaluate('document.querySelector("[data-action=mp-ear-answer]").dispatchEvent(new MouseEvent("click",{bubbles:true}))');
+  assert.equal(await evaluate('ui.multiPractice.earScore===0&&!ui.multiPractice.earAnswered'),true);
+  await evaluate('document.querySelector("[data-action=mp-ear-play]").click()');
+  assert.equal(await evaluate(allLocked),true);
+  await until(()=>evaluate('Boolean(ui.multiPractice.earPlayback?.voices.length)'),"ear voices scheduled");
+  // Cancel midway; stale timers must not unlock the question.
+  await evaluate('stopMultiPracticeTimers();refreshLessonPianoMount(false)');
+  await delay(3000);
+  assert.equal(await evaluate(allLocked),true);
+  assert.equal(await evaluate('!ui.multiPractice.earReady&&!ui.multiPractice.earPlayback'),true);
+  await evaluate('document.querySelector("[data-action=mp-ear-play]").click()');
+  await until(()=>evaluate('ui.multiPractice.earReady&&!ui.multiPractice.earPlayback'),"complete ear audio");
+  assert.equal(await evaluate(allLocked),false);
+  await evaluate(clickAnswer);
+  assert.equal(await evaluate('ui.multiPractice.earAnswered&&ui.multiPractice.earScore===1'),true);
+  await evaluate('document.querySelector("[data-action=mp-ear-next]").click()');
+  assert.equal(await evaluate('ui.multiPractice.earRoundIdx===1&&!ui.multiPractice.earReady'),true);
+  assert.equal(await evaluate(allLocked),true);
+  await evaluate('stopMultiPracticeTimers();ui.activeLessonId=9;ui.multiPractice.lessonKey=null;render()');
+  assert.equal(await evaluate(allLocked),true);
+  await evaluate('document.querySelector("[data-action=mp-ear-play]").click()');
+  await until(()=>evaluate('ui.multiPractice.earReady'),"quarter-tone round completes");
+  await evaluate(clickAnswer);
+  assert.equal(await evaluate('ui.multiPractice.earScore===1'),true);
+  await evaluate('stopMultiPracticeTimers();setActiveCourse("piano");ui.screen="home";render()');
+  console.log('PASS: ear answers locked until audio-clock completion, canceled rounds stay locked, next round reset and koron playback');
   await evaluate('ui.screen="profile";render();');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=export-local-progress]"))'),true);
   const backup=await evaluate('createLocalProgressBackup()');

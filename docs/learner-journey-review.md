@@ -11,3 +11,7 @@ Source: product draft PR #1, `e4a31c3e3c7712a8aed00af3736e7cd3085e869f`, verifie
 | Progress/export | Existing browser acceptance | Preserve existing keys, format, guards and export. No infrastructure change. |
 
 Acceptance for the present fix: every generated step is 1–2 semitones and skip is 3–7, ascending and descending, within MIDI 48–72; deterministic boundary grid covers 2,000 challenges. All original CI gates retained. No new dependencies, new modules, design changes or deployment. Remaining learner journey and teacher review require actual device and user evidence.
+
+## Ear listening integrity follow-up
+
+Baseline `84b1c3f` passed full product CI (48893435646). This change requires the current question's scheduled Web Audio phrase and release to finish on a running audio clock before choices unlock. Answer and next handlers enforce the same state; canceled, hidden, switched or failed playback cannot authorize a new answer. The existing voice engine is reused with an explicit cancellation hook; ordinary timed/held playback is unchanged. All notes in a question use the selected instrument, eliminating the separate setar timbre cue for koron. Added real Chromium acceptance to the existing browser suite. Hearing by a human, output device latency, Safari and pedagogy are not established by this test. No new dependencies, data format changes, lesson changes or SFP module transfer.
