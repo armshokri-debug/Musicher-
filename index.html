@@ -8257,10 +8257,15 @@
 
         if (mode === "step-skip") {
           const ans = forcedAnswer || (Math.random() < 0.5 ? "step" : "skip");
-          const startMidi = randMidi(50, 67);
           const delta = ans === "step" ? (Math.random() < 0.5 ? 1 : 2) : 3 + Math.floor(Math.random() * 5);
           const dir = Math.random() < 0.65 ? 1 : -1;
-          const endMidi = Math.max(48, Math.min(72, startMidi + dir * delta));
+          // Choose a starting pitch that can accommodate the requested interval.
+          // Clamping the ending pitch changes the interval and can falsify the answer.
+          const startMidi = randMidi(
+            Math.max(50, 48 - dir * delta),
+            Math.min(67, 72 - dir * delta)
+          );
+          const endMidi = startMidi + dir * delta;
           const n1 = midiToCanonicalNoteName(startMidi);
           const n2 = midiToCanonicalNoteName(endMidi);
           return { subMode: mode, notes: [n1, n2], answer: ans, sig: `${mode}:${n1}-${n2}` };
