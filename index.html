@@ -6375,7 +6375,8 @@
         try {
           const ctx = getOrCreatePianoAudioCtx();
           if (!ctx) return;
-          if (ctx.state === "suspended") {
+          // iOS Safari reports "interrupted" (not "suspended") after the page is backgrounded.
+          if (ctx.state === "suspended" || ctx.state === "interrupted") {
             ctx.resume();
           }
           const buffer = ctx.createBuffer(1, 1, 22050);
