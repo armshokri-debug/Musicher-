@@ -9790,6 +9790,9 @@
         sp.isPaused = false;
         sp.countInPhase = false;
         sp.countInBeat = 0;
+        sp.waitingForScore = false;
+        const countInBannerEl = document.getElementById("score-countin-banner");
+        if (countInBannerEl) countInBannerEl.remove();
 
         if (releaseOsmd && sp.osmdInstance) {
           try {
@@ -9920,6 +9923,50 @@
       }
 
       /* === MUSICHER: score-wait-mode === */
+      // Wait-mode state from real score availability. While the score is still
+      // loading, an empty step list is "waiting for score", never a finished
+      // exercise; a load error is a visible failure, not a completion.
+      function scoreWaitState({ waitMode, waitSteps, osmdReady, loadError }) {
+        if (!waitMode) {
+          return { active: false, waitDone: false, waitingForScore: false };
+        }
+        if (loadError != null) {
+          return { active: true, waitDone: false, waitingForScore: false };
+        }
+        if (osmdReady !== true) {
+          return { active: true, waitDone: false, waitingForScore: true };
+        }
+        return {
+          active: true,
+          waitDone: (Array.isArray(waitSteps) ? waitSteps : []).length === 0,
+          waitingForScore: false
+        };
+      }
+
+      function applyScoreWaitState() {
+        const sp = ui.scorePlayer;
+        const state = scoreWaitState({
+          waitMode: sp.waitMode,
+          waitSteps: sp.waitSteps,
+          osmdReady: sp.osmdReady,
+          loadError: sp.loadError
+        });
+        sp.waitDone = state.waitDone;
+        sp.waitingForScore = state.waitingForScore;
+      }
+
+      function ensureScoreCountInBanner() {
+        let banner = document.getElementById("score-countin-banner");
+        if (banner) return banner;
+        const host = document.querySelector("#score-lesson-mount .score-controls-group");
+        if (!host) return null;
+        banner = document.createElement("span");
+        banner.id = "score-countin-banner";
+        banner.className = "score-countin-banner";
+        host.appendChild(banner);
+        return banner;
+      }
+
       function buildScoreWaitSteps() {
         const sp = ui.scorePlayer;
         if (!Array.isArray(sp.notes) || sp.notes.length === 0) {
@@ -10174,7 +10221,7 @@
           sp.waitWrongCount = 0;
           sp.waitLoopPassCount = 0;
           sp.waitHint = "";
-          sp.waitDone = sp.waitSteps.length === 0;
+          applyScoreWaitState();
           playScoreWaitStepAccompaniment(0);
           syncScoreWaitCursorAndPiano(false);
         } else {
@@ -10717,10 +10764,10 @@
           // 1. Count-in phase
           if (sp.countInPhase) {
             const countInElapsed = now - sp.countInStartTime;
-            const currentCountBeat = Math.floor(countInElapsed / beatSec) + 1;
+            const currentCountBeat = Math.max(1, Math.floor(countInElapsed / beatSec) + 1);
             if (currentCountBeat !== sp.countInBeat && currentCountBeat <= sp.countInTotal) {
               sp.countInBeat = currentCountBeat;
-              const countInBanner = document.getElementById("score-countin-banner");
+              const countInBanner = ensureScoreCountInBanner();
               if (countInBanner) {
                 countInBanner.textContent = `⏳ ${t("practice.scoreCountInStatus", { beat: sp.countInBeat, total: sp.countInTotal })}`;
               }
@@ -10856,7 +10903,9 @@
               sp.playbackStartAudioTime = exactLoopEndTime;
               sp.playheadStartBeat = loopStartBeat;
               sp.currentBeat = loopStartBeat;
-              sp.nextNoteIdx = sp.notes.findIndex((n) => n.startBeat >= loopStartBeat - 0.05);
+              // The loop restarts exactly at its first beat; a note just before the
+              // loop start belongs to the previous pass and must not sound again.
+              sp.nextNoteIdx = sp.notes.findIndex((n) => n.startBeat >= loopStartBeat);
               if (sp.nextNoteIdx === -1) sp.nextNoteIdx = 0;
               sp.nextClickBeat = Math.ceil(loopStartBeat);
               advanceScoreCursorToBeat(loopStartBeat);
@@ -10899,9 +10948,12 @@
         // Start / Resume
         const currentBpm = Math.max(20, Math.min(200, Number(sp.bpm) || 80));
         const beatSec = 60 / currentBpm;
+        // A resume continues where playback paused; it must not replay a full
+        // count-in, and it must not re-schedule the note already sounding.
+        const resumingFromPause = sp.isPaused && sp.currentBeat > 0;
 
         let startBeat = 0;
-        if (sp.isPaused && sp.currentBeat > 0) {
+        if (resumingFromPause) {
           startBeat = sp.currentBeat;
         } else if (sp.loopEnabled) {
           startBeat = sp.measureStartBeats[sp.loopStartBar] || 0;
@@ -10916,19 +10968,23 @@
         }
         sp.playheadStartBeat = startBeat;
         sp.currentBeat = startBeat;
-        sp.nextNoteIdx = sp.notes.findIndex((n) => n.startBeat >= startBeat - 0.05);
+        sp.nextNoteIdx = sp.notes.findIndex((n) => n.startBeat >= startBeat);
         if (sp.nextNoteIdx === -1) sp.nextNoteIdx = 0;
         sp.nextClickBeat = Math.ceil(startBeat);
 
         advanceScoreCursorToBeat(startBeat);
 
-        if (sp.countInEnabled && !sp.isPaused) {
+        if (sp.countInEnabled && !resumingFromPause) {
           sp.countInPhase = true;
           sp.countInStartTime = ctx.currentTime + 0.05;
           sp.countInTotal = 4;
           sp.countInBeat = 1;
 
-          // Schedule 4 count-in clicks
+          // Show the countdown immediately, then schedule 4 count-in clicks.
+          const countInBanner = ensureScoreCountInBanner();
+          if (countInBanner) {
+            countInBanner.textContent = `⏳ ${t("practice.scoreCountInStatus", { beat: 1, total: sp.countInTotal })}`;
+          }
           for (let b = 0; b < sp.countInTotal; b++) {
             playMetronomeClickSound(b === 0, sp.countInStartTime + (b * beatSec));
           }
@@ -11293,7 +11349,7 @@
             buildScoreWaitSteps();
             // Entering wait mode while the score was still loading must not
             // leave the exercise permanently marked as done.
-            sp.waitDone = sp.waitSteps.length === 0;
+            applyScoreWaitState();
             syncScoreWaitCursorAndPiano(false);
           }
           updateScoreControlsDOM();
