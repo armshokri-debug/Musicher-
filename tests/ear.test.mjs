@@ -46,3 +46,17 @@ test('ear lesson 3 and mixed review: step/skip labels match actual pitches at ev
   }
   assert.equal(count,2000);
 });
+
+test('the ear tool "step-leap" mode generates real step/skip challenges, not a silent fallback',()=>{
+  draws=[0.1,0.2,0.3,0.4,0.5,0.6];cursor=0;
+  const list=vm.runInContext('buildEarChallenges({type:"ear-choice",mode:"step-leap"},null)',context);
+  assert.equal(list.length,10);
+  for(const q of list){
+    assert.ok(q.answer==='step'||q.answer==='skip',JSON.stringify(q));
+    assert.equal(q.subMode,'step-skip',JSON.stringify(q));
+    const [first,second]=q.notes.map(midi);
+    const distance=Math.abs(second-first);
+    assert.ok(q.answer==='step'?distance===1||distance===2:distance>=3&&distance<=7,
+      JSON.stringify({answer:q.answer,notes:q.notes,distance}));
+  }
+});

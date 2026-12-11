@@ -8374,7 +8374,11 @@
 
       function buildEarChallenges(practice, lesson = null) {
         const rounds = 10;
-        const mode = (practice && practice.mode) || "higher-lower";
+        const rawMode = (practice && practice.mode) || "higher-lower";
+        // The ear tool button is labelled "step-leap"; the generator implements
+        // it as "step-skip". Without this mapping the tool silently plays a
+        // different (higher/lower) exercise than its label and options claim.
+        const mode = rawMode === "step-leap" ? "step-skip" : rawMode;
         const isEarLesson10 =
           (state.activeCourseId === "ear" && lesson && Number(lesson.id) === 10) ||
           (Array.isArray(practice?.subModes) && practice.subModes.length > 0);
@@ -11287,6 +11291,9 @@
           // Update UI frame
           if (sp.waitMode) {
             buildScoreWaitSteps();
+            // Entering wait mode while the score was still loading must not
+            // leave the exercise permanently marked as done.
+            sp.waitDone = sp.waitSteps.length === 0;
             syncScoreWaitCursorAndPiano(false);
           }
           updateScoreControlsDOM();
@@ -15262,10 +15269,24 @@
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) return;
         const mp = ui.multiPractice;
+        const sp = ui.scorePlayer;
         const isRhythmDemo = mp.playingDemo && getPracticeType(getActivePracticeContextLesson()?.practice) === "rhythm-tap";
-        if (mp.earPlayback || ui.metronomeRunning || isRhythmDemo || mp.rhythmPhase === "countin" || mp.rhythmPhase === "active") {
-          stopMultiPracticeTimers();
-          render();
+        if (
+          mp.earPlayback || ui.metronomeRunning || isRhythmDemo ||
+          mp.rhythmPhase === "countin" || mp.rhythmPhase === "active" ||
+          sp.isPlaying || sp.isPaused || ui.pianoPractice.watchPlaying
+        ) {
+          // Same hidden-page policy as rhythm/ear: a hidden page must not keep
+          // scheduling audio. stopPianoWatchDemo also clears the multiPractice
+          // timers and the score scheduler.
+          stopPianoWatchDemo();
+          // A mid-piece score position stays resumable, like an ordinary pause.
+          if (sp.currentBeat > 0.05) sp.isPaused = true;
+          if (getPracticeType(getActivePracticeContextLesson()?.practice) === "score") {
+            updateScoreControlsDOM();
+          } else {
+            render();
+          }
         }
       });
 
