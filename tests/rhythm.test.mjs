@@ -62,3 +62,34 @@ test('all existing rhythm curriculum patterns have positive finite durations',()
     assert.ok(run('parseRhythmPattern('+pattern+').totalBeats>0'));
   }
 });
+
+test('presentation timestamp is used once, without adding reported latency',()=>{
+  const x=run(`(()=>{const ctx={state:"running",currentTime:10.15,baseLatency:0.05,outputLatency:0.1,getOutputTimestamp:()=>({contextTime:10,performanceTime:1000})};const c=createRhythmClock(ctx,1000);return JSON.stringify({mode:c.mode,time:readRhythmClock(c,ctx,1000)})})()`);
+  assert.deepEqual(JSON.parse(x),{mode:'timestamp',time:10});
+});
+test('reported fallback compensates render and output delay, missing output stays uncorrected',()=>{
+  const x=JSON.parse(run(`(()=>{const ctx={state:"running",currentTime:10.15,baseLatency:0.05,outputLatency:0.1};const c=createRhythmClock(ctx,1000);const time=readRhythmClock(c,ctx,1000,970);return JSON.stringify({mode:c.mode,time,partial:rhythmReportedDelay({outputLatency:0.1}),none:rhythmReportedDelay({baseLatency:0.05})})})()`));
+  assert.equal(x.mode,'reported');assert.ok(Math.abs(x.time-9.97)<1e-8);
+  assert.deepEqual(x.partial,{mode:'output-only',delay:0.1});assert.deepEqual(x.none,{mode:'uncompensated',delay:0});
+});
+test('injected 150 ms latency and dispatch delay do not turn an accurate tap into a late grade',()=>{
+  const x=JSON.parse(run(`(()=>{const ctx={state:"running",currentTime:11.18,baseLatency:0.05,outputLatency:0.1};const c=createRhythmClock(ctx,1000);const time=readRhythmClock(c,ctx,1000,970);return JSON.stringify({grade:evaluateRhythmTap(parseRhythmPattern("1 1 1").events,[],time-10,1),deadline:rhythmDeadline(time)})})()`));
+  assert.deepEqual(x.grade,{index:1,errorMs:0,grade:'perfect'});
+  assert.ok(Math.abs(x.deadline-10.9)<1e-8);
+});
+test('timing discontinuity, route change, stale timestamp and late delivery fail closed',()=>{
+  for(const changed of ['ctx.state="interrupted"','ctx.outputLatency=0.25','ctx.currentTime=20','ctx.currentTime=10.05;now=900','event=850']){
+    assert.equal(run(`(()=>{const ctx={state:"running",currentTime:10,baseLatency:0.02,outputLatency:0.08};const c=createRhythmClock(ctx,1000);let now=1000,event=1000;${changed};return readRhythmClock(c,ctx,now,event)})()`),null,changed);
+  }
+  assert.equal(run(`(()=>{const ctx={state:"running",currentTime:10.1,getOutputTimestamp:()=>({contextTime:10,performanceTime:1000})};const c=createRhythmClock(ctx,1000);ctx.currentTime=10.7;return readRhythmClock(c,ctx,1600)})()`),null);
+});
+test('calibration ignores warmup and duplicates, rejects inconsistent samples and filters outlier',()=>{
+  const x=JSON.parse(run(`(()=>{const samples={};const start=1;rhythmCalibrationTap(samples,start,1);for(let i=4;i<12;i++)rhythmCalibrationTap(samples,start,start+i*RHYTHM_CAL_STEP+(i===11?0.31:0.08));rhythmCalibrationTap(samples,start,start+4*RHYTHM_CAL_STEP+0.12);return JSON.stringify({n:Object.keys(samples).length,result:summarizeRhythmCalibration(samples),bad:summarizeRhythmCalibration({4:-180,5:180,6:-160,7:160,8:-140,9:140,10:-120,11:120}),few:summarizeRhythmCalibration({4:10})})})()`));
+  assert.equal(x.n,8);assert.deepEqual(x.result,{residualMs:80,spreadMs:0,samples:7});assert.equal(x.bad,null);assert.equal(x.few,null);
+});
+test('personal alignment is a separate signed residual, applied to the same expiry clock',()=>{
+  for(const offset of [80,-80]){
+    const x=JSON.parse(run(`(()=>{const ctx={state:"running",currentTime:11.1+${offset}/1000,outputLatency:0.1};const c=createRhythmClock(ctx,1000);c.residualMs=${offset};const time=readRhythmClock(c,ctx,1000);return JSON.stringify({tap:evaluateRhythmTap(parseRhythmPattern("1 1 1").events,[],time-10,1),deadline:rhythmDeadline(time)})})()`));
+    assert.deepEqual(x.tap,{index:1,errorMs:0,grade:'perfect'});assert.ok(Math.abs(x.deadline-10.9)<1e-8);
+  }
+});

@@ -26,16 +26,14 @@
     "benefit3Desc": "Instant troubleshooting for common posture, hand, and note-finding questions.",
     "startBtn": "Get started",
     "exploreLink": "Explore curriculum",
-    "signInLink": "I have an account; Sign in"
+    "signInLink": "Local profile"
   },
   "signin": {
-    "title": "Sign In",
-    "welcomeBack": "Welcome back!",
-    "subtitle": "Enter your email and password, or continue as a guest for now.",
-    "emailLabel": "Email",
-    "passwordLabel": "Password",
-    "submitBtn": "Sign in & continue",
-    "guestBtn": "Continue as guest for now"
+    "title": "Local profile",
+    "welcomeBack": "Local profile",
+    "subtitle": "Your name is optional. Progress stays in this browser; there is no online account or sync.",
+    "submitBtn": "Save name and continue",
+    "guestBtn": "Continue without a name"
   },
   "onboarding": {
     "back": "Back",
@@ -135,7 +133,15 @@
     "weeklySummaryDismiss": "Got it",
     "askAdvisorSub": "Hand fatigue, finding notes, or finger numbers",
     "askAdvisorAction": "Chat →",
-    "weekDays": ["S", "S", "M", "T", "W", "T", "F"]
+    "weekDays": [
+      "S",
+      "S",
+      "M",
+      "T",
+      "W",
+      "T",
+      "F"
+    ]
   },
   "path": {
     "title": "My Learning Journey",
@@ -182,8 +188,8 @@
     "skipSuccessTitle": "Well done! You know this lesson",
     "skipSuccessSub": "Lesson {id} is marked complete and the next lesson is now unlocked.",
     "skipSuccessBtn": "Back to Path",
-    "l1SignupTitle": "Save your progress",
-    "l1SignupSub": "You finished Lesson 1! Add your name and email to keep your profile complete.",
+    "l1SignupTitle": "Local profile",
+    "l1SignupSub": "You finished Lesson 1! Your name is optional; progress is saved in this browser without an account.",
     "l1NameLabel": "Your name",
     "l1NamePlaceholder": "e.g. Sara",
     "l1EmailLabel": "Email",
@@ -281,9 +287,9 @@
   "profile": {
     "title": "Profile & Settings",
     "guestUser": "Guest Learner",
-    "guestSub": "Guest (saved in this browser)",
-    "createAccountBtn": "Create account",
-    "editAccountBtn": "Edit profile",
+    "guestSub": "Saved in this browser · no online account",
+    "createAccountBtn": "Create local profile",
+    "editAccountBtn": "Edit local profile",
     "myChoicesTitle": "My Choices",
     "instLabel": "Instrument",
     "accessLabel": "Instrument access",
@@ -308,8 +314,24 @@
   },
   "diagrams": {
     "rightHand": "Right hand",
-    "latinNotes": ["C", "D", "E", "F", "G", "A", "B"],
-    "persianNotes": ["دو", "ر", "می", "فا", "سل", "لا", "سی"],
+    "latinNotes": [
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "A",
+      "B"
+    ],
+    "persianNotes": [
+      "دو",
+      "ر",
+      "می",
+      "فا",
+      "سل",
+      "لا",
+      "سی"
+    ],
     "findCAria": "Piano keyboard diagram showing 14 white keys with C keys highlighted in saffron to the left of each group of two black keys",
     "noteNamesAria": "Piano keyboard diagram showing repeating note names C D E F G A B across 14 white keys",
     "fingerNumbersAria": "Right hand finger numbers 1 to 5 aligned over white keys C D E F G",
@@ -558,4 +580,3 @@
     "scoreTestAdvice1": "Good start! Try Step 4 (Together slow) with 'Wait for me' on, then test again."
   }
 }
-

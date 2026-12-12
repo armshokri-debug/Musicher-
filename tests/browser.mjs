@@ -58,6 +58,13 @@ try{
   assert.equal(await evaluate('document.documentElement.dir'),'rtl');
   await evaluate('document.querySelector("[data-action=toggle-lang]").click()');
   assert.equal(await evaluate('document.documentElement.dir'),'ltr');
+  // A local profile must not imply authentication or ask for credentials.
+  assert.equal(await evaluate('document.querySelector("[data-action=go-signin]").textContent.trim()'),'Local profile');
+  await evaluate('document.querySelector("[data-action=go-signin]").click()');
+  assert.equal(await evaluate('ui.screen==="signin"&&Boolean(document.querySelector("#local-profile-name"))&&!document.querySelector("#signin-form input[type=password],#signin-form input[type=email]")'),true);
+  assert.equal(await evaluate('document.querySelector(".serif-heading").textContent.trim()'),'Local profile');
+  await evaluate('state.userEmail="legacy@example.invalid";document.querySelector("#local-profile-name").value="Synthetic learner";document.querySelector("#signin-form").requestSubmit()');
+  assert.equal(await evaluate('state.userName==="Synthetic learner"&&state.userEmail==="legacy@example.invalid"'),true);
   // Synthetic local-only learner. Exercise the actual save/load and course UI.
   await evaluate('state.onboardingComplete=true;ui.screen="home";saveState();render();');
   await evaluate('recordLessonCompletion(1);render();');
@@ -81,9 +88,54 @@ try{
   await evaluate('recordLessonCompletion(2)');
   assert.equal(await evaluate('state.streakCount'),6);
   console.log('PASS: free-day reservation is idempotent and completion retains streak');
+  // Actual adaptive review navigation: exposure must not count as retrieval.
+  await evaluate(`(()=>{const h=loadHabitState();h.reviews["piano:1"]={lastReviewed:"2026-01-01",intervalIdx:0};saveHabitState(h);ui.screen="home";render()})()`);
+  assert.equal(await evaluate('Array.from(document.querySelectorAll("[data-action=open-review-lesson]")).some(b=>b.dataset.lessonId==="1")'),true);
+  const reviewBefore=await evaluate('JSON.stringify(loadHabitState().reviews["piano:1"])');
+  await evaluate('Array.from(document.querySelectorAll("[data-action=open-review-lesson]")).find(b=>b.dataset.lessonId==="1").click()');
+  assert.equal(await evaluate('ui.screen==="review"&&Boolean(document.querySelector("[data-action=answer-adaptive-review]"))'),true);
+  assert.equal(await evaluate('JSON.stringify(loadHabitState().reviews["piano:1"])'),reviewBefore);
+  await evaluate('document.querySelector("[data-action=close-adaptive-review]").click()');
+  assert.equal(await evaluate('JSON.stringify(loadHabitState().reviews["piano:1"])'),reviewBefore);
+  await evaluate('Array.from(document.querySelectorAll("[data-action=open-review-lesson]")).find(b=>b.dataset.lessonId==="1").click()');
+  await evaluate('Array.from(document.querySelectorAll("[data-action=answer-adaptive-review]")).find(b=>Number(b.dataset.option)===(currentAdaptiveReviewQuestion().question.correctIndex+1)%currentAdaptiveReviewQuestion().question.options.en.length).click()');
+  assert.equal(await evaluate('ui.reviewSession.answered&&ui.reviewSession.correct===false&&ui.reviewSession.saved===true&&ui.reviewSession.interval===1'),true);
+  const afterReview=await evaluate('JSON.stringify(loadHabitState().reviews["piano:1"])');
+  await evaluate('answerAdaptiveReview(currentAdaptiveReviewQuestion().question.correctIndex)');
+  assert.equal(await evaluate('JSON.stringify(loadHabitState().reviews["piano:1"])'),afterReview);
+  await evaluate('document.querySelector("[data-action=close-adaptive-review]").click()');
+  console.log('PASS: review opening/abandonment does not write; first answer determines next interval');
   // Real Web Audio nodes in Chrome, no hardware-latency claim.
   await evaluate('setActiveCourse("rhythm");ui.screen="lesson";ui.activeLessonId=1;ui.multiPractice.lessonKey=null;render();unlockPianoAudio()');
   await until(()=>evaluate('getOrCreatePianoAudioCtx()?.state==="running"'),'audio context');
+  // Real context + rendered calibration controls; synthetic timing samples are
+  // not evidence of physical device latency or a learner's actual accuracy.
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=mp-rhythm-calibrate]"))'),true);
+  await evaluate('document.querySelector("[data-action=mp-rhythm-calibrate]").click()');
+  await until(()=>evaluate('Boolean(ui.multiPractice.rhythmCalibrationRun)'),"calibration started");
+  assert.equal(await evaluate('percussionVoices.size>0&&ui.multiPractice.rhythmManualAlignment===null'),true);
+  await evaluate('document.querySelector("[data-action=mp-rhythm-calibration-cancel]").click()');
+  assert.equal(await evaluate('ui.multiPractice.rhythmCalibrationRun===null&&percussionVoices.size===0'),true);
+  await evaluate('document.querySelector("[data-action=mp-rhythm-start]").click()');
+  await until(()=>evaluate('Boolean(ui.multiPractice.rhythmClock)&&ui.multiPractice.rhythmPhase==="countin"'),"assessment presentation clock");
+  assert.equal(await evaluate('["timestamp","reported","output-only","uncompensated"].includes(ui.multiPractice.rhythmClock.mode)'),true);
+  await evaluate('Object.defineProperty(document,"hidden",{configurable:true,get:()=>true});document.dispatchEvent(new Event("visibilitychange"))');
+  assert.equal(await evaluate('ui.multiPractice.rhythmPhase==="idle"&&ui.multiPractice.rhythmClock===null&&ui.multiPractice.rhythmSchedulerTimer===null'),true);
+  await evaluate('Object.defineProperty(document,"hidden",{configurable:true,get:()=>false});document.dispatchEvent(new Event("visibilitychange"))');
+  console.log('PASS: actual rhythm calibration start/cancel and presentation clock interruption');
+  // Complete calibration with deterministic synthetic samples in a real
+  // running context, then verify explicit opt-in and local persistence.
+  await evaluate('document.querySelector("[data-action=mp-rhythm-calibrate]").click()');
+  await until(()=>evaluate('Boolean(ui.multiPractice.rhythmCalibrationRun)'),"second calibration");
+  await evaluate('(()=>{const run=ui.multiPractice.rhythmCalibrationRun;for(let i=RHYTHM_CAL_WARMUP;i<RHYTHM_CAL_CLICKS;i++)rhythmCalibrationTap(run.samples,run.start,run.start+i*RHYTHM_CAL_STEP+0.075);run.input="keyboard"})()');
+  await until(()=>evaluate('Boolean(ui.multiPractice.rhythmAlignmentCandidate)'),"completed calibration",18000);
+  assert.equal(await evaluate('state.rhythmCalibration.residualMs===75&&state.rhythmCalibration.samples===8&&ui.multiPractice.rhythmManualAlignment===null'),true);
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem(STORAGE_KEY)).rhythmCalibration.residualMs'),75);
+  await evaluate('document.querySelector("[data-action=mp-rhythm-alignment]").click()');
+  assert.equal(await evaluate('ui.multiPractice.rhythmManualAlignment.residualMs'),75);
+  await evaluate('invalidateRhythmTiming()');
+  assert.equal(await evaluate('ui.multiPractice.rhythmManualAlignment===null&&ui.multiPractice.rhythmAlignmentCandidate===null'),true);
+  console.log('PASS: completed calibration with synthetic samples, explicit opt-in, persisted summary and invalidation');
   await evaluate('startRhythmDemo()');
   await until(()=>evaluate('percussionVoices.size>0'),'scheduled rhythm audio');
   await evaluate('stopMultiPracticeTimers()');
@@ -95,7 +147,8 @@ try{
   await send('Page.reload');
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&COURSE_LESSONS.ear.length===10'),'score reload');
   assert.equal(await evaluate('state.rhythmBestByLesson["rhythm-1"]'),100);
-  console.log('PASS: real audio context, rhythm cancellation, stale sound rejection and persisted rhythm best score');
+  assert.equal(await evaluate('state.rhythmCalibration.residualMs===75&&ui.multiPractice.rhythmManualAlignment===null'),true);
+  console.log('PASS: real audio context, rhythm cancellation, stale sound rejection and persisted rhythm best score and alignment summary');
   // Actual ear practice UI and Web Audio clock, not mocked scoring.
   await evaluate('setActiveCourse("ear");ui.screen="lesson";ui.activeLessonId=1;ui.lessonStepIndex=0;ui.multiPractice.lessonKey=null;render()');
   const allLocked='[...document.querySelectorAll("[data-action=mp-ear-answer]")].every(b=>b.disabled)&&document.querySelectorAll("[data-action=mp-ear-answer]").length>0';
@@ -128,6 +181,13 @@ try{
   assert.equal(await evaluate('ui.multiPractice.earScore===1'),true);
   await evaluate('stopMultiPracticeTimers();setActiveCourse("piano");ui.screen="home";render()');
   console.log('PASS: ear answers locked until audio-clock completion, canceled rounds stay locked, next round reset and koron playback');
+  // Test suggestion UI from synthetic completed-assessment evidence (not a learner outcome).
+  await evaluate('(()=>{setActiveCourse("ear");ui.screen="lesson";ui.activeLessonId=1;recordLearningAssessment(getCourseLessons("ear")[0],"ear-choice",40);setActiveCourse("piano");ui.screen="home";render()})()');
+  assert.equal(await evaluate('Array.from(document.querySelectorAll("[data-action=open-adaptive-practice]")).some(b=>b.dataset.courseId==="ear"&&b.dataset.lessonId==="1")'),true);
+  await evaluate('document.querySelector("[data-action=open-adaptive-practice]").click()');
+  assert.equal(await evaluate('state.activeCourseId==="ear"&&ui.activeLessonId===1&&ui.screen==="lesson"'),true);
+  await evaluate('setActiveCourse("piano");ui.screen="home";render()');
+  console.log('PASS: evidence-based cross-course practice suggestion opens exact lesson');
   // Hidden page must stop score playback (same policy as rhythm/ear) and stay resumable.
   await evaluate('setActiveCourse("piano");ui.screen="lesson";ui.activeLessonId=37;ui.lessonStepIndex=0;ui.scorePlayer.lessonKey=null;render()');
   await until(()=>evaluate('ui.scorePlayer.osmdReady'),'score mounted');
@@ -150,6 +210,17 @@ try{
   const backup=await evaluate('createLocalProgressBackup()');
   assert.equal(backup.schemaVersion,2);
   assert.ok(JSON.parse(backup.stored.musicher_app_state_v3).courseProgress.piano.completedLessons.includes(2));
+  // Real browser import preview and explicit confirmation, including a reload.
+  await evaluate('document.querySelector("[data-action=open-progress-restore]").click()');
+  await evaluate(`(()=>{const b=createLocalProgressBackup();const m=JSON.parse(b.stored[STORAGE_KEY]);m.userName="Restored learner";b.stored[STORAGE_KEY]=JSON.stringify(m);const input=document.querySelector("#restore-progress-file");const dt=new DataTransfer();dt.items.add(new File([JSON.stringify(b)],"backup.json",{type:"application/json"}));input.files=dt.files;input.dispatchEvent(new Event("change",{bubbles:true}))})()`);
+  await until(()=>evaluate('restoreFileText!==null'),"backup file loaded");
+  await evaluate('document.querySelector("[data-action=preview-progress-restore][data-choice=stored]").click()');
+  assert.equal(await evaluate('Boolean(restorePreview)&&JSON.parse(localStorage.getItem(STORAGE_KEY)).userName!=="Restored learner"'),true);
+  await evaluate('document.querySelector("[data-action=confirm-progress-restore]").click()');
+  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&state.userName==="Restored learner"'),"restored browser reload");
+  assert.equal(await evaluate('localStorage.getItem(RESTORE_JOURNAL_KEY)===null'),true);
+  await evaluate('ui.screen="profile";render()');
+  console.log('PASS: local backup file preview, explicit restore and reload');
   // Simulate another tab having changed the key after this tab loaded.
   await evaluate('localStorage.setItem(STORAGE_KEY,JSON.stringify({...state,userName:"newer"}));state.userName="stale";saveState();render()');
   assert.equal(await evaluate('JSON.parse(localStorage.getItem(STORAGE_KEY)).userName'),'newer');
