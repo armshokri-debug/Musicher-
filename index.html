@@ -12051,12 +12051,8 @@
 
                 <form id="signin-form" style="display:flex;flex-direction:column;gap:14px;">
                   <div>
-                    <label style="display:block;font-size:0.85rem;font-weight:700;margin-bottom:6px;">${escapeHtml(t("signin.emailLabel"))}</label>
-                    <input type="email" name="email" class="m-input" placeholder="name@example.com" value="${escapeHtml(state.userEmail)}" />
-                  </div>
-                  <div>
-                    <label style="display:block;font-size:0.85rem;font-weight:700;margin-bottom:6px;">${escapeHtml(t("signin.passwordLabel"))}</label>
-                    <input type="password" name="password" class="m-input" placeholder="••••••••" />
+                    <label for="local-profile-name" style="display:block;font-size:0.85rem;font-weight:700;margin-bottom:6px;">${escapeHtml(t("lesson.l1NameLabel"))}</label>
+                    <input type="text" id="local-profile-name" name="userName" class="m-input" placeholder="${escapeHtml(t("lesson.l1NamePlaceholder"))}" value="${escapeHtml(state.userName)}" />
                   </div>
                   <button type="submit" class="btn-pill btn-primary btn-block" style="margin-top:6px;">
                     ${escapeHtml(t("signin.submitBtn"))}
@@ -13112,7 +13108,6 @@
                             <p style="font-size:0.84rem;color:rgba(251,247,240,0.85);margin-bottom:12px;">${escapeHtml(t("lesson.l1SignupSub"))}</p>
                             <div style="display:flex;flex-direction:column;gap:10px;">
                               <input type="text" id="l1-name-input" class="m-input" placeholder="${escapeHtml(t("lesson.l1NamePlaceholder"))}" value="${escapeHtml(state.userName)}" />
-                              <input type="email" id="l1-email-input" class="m-input" placeholder="name@example.com" value="${escapeHtml(state.userEmail)}" />
                             </div>
                           </div>
                         </details>`
@@ -13769,7 +13764,7 @@
          ========================================================================== */
       function renderProfileScreen() {
         const displayName = state.userName ? state.userName : t("profile.guestUser");
-        const displaySub = state.userEmail ? state.userEmail : t("profile.guestSub");
+        const displaySub = t("profile.guestSub");
         const activeCourse = getCourseMeta(state.activeCourseId);
 
         return `
@@ -13910,10 +13905,7 @@
                     <label style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:4px;">${escapeHtml(t("lesson.l1NameLabel"))}</label>
                     <input type="text" name="userName" class="m-input" value="${escapeHtml(state.userName)}" placeholder="${escapeHtml(t("lesson.l1NamePlaceholder"))}" />
                   </div>
-                  <div>
-                    <label style="display:block;font-size:0.84rem;font-weight:700;margin-bottom:4px;">${escapeHtml(t("lesson.l1EmailLabel"))}</label>
-                    <input type="email" name="userEmail" class="m-input" value="${escapeHtml(state.userEmail)}" placeholder="name@example.com" />
-                  </div>
+                  <p style="font-size:0.84rem;color:var(--muted);">${escapeHtml(t("signin.subtitle"))}</p>
                   <div style="display:flex;gap:8px;margin-top:6px;">
                     <button type="button" class="btn-pill btn-surface" style="flex:1;" data-action="close-modal">${escapeHtml(t("profile.cancelBtn"))}</button>
                     <button type="submit" class="btn-pill btn-primary" style="flex:1;">${escapeHtml(t("lesson.l1SaveBtn"))}</button>
@@ -14721,13 +14713,9 @@
             stopMultiPracticeTimers();
             const lid = Number(btn.getAttribute("data-lesson-id"));
             const nameInp = document.getElementById("l1-name-input");
-            const emailInp = document.getElementById("l1-name-input") ? document.getElementById("l1-email-input") : null;
             if (nameInp && nameInp.value.trim()) {
               state.userName = nameInp.value.trim();
               state.isGuest = false;
-            }
-            if (emailInp && emailInp.value.trim()) {
-              state.userEmail = emailInp.value.trim();
             }
             recordLessonCompletion(lid);
             ui.screen = "home";
@@ -14741,13 +14729,9 @@
             stopMultiPracticeTimers();
             const lid = Number(btn.getAttribute("data-lesson-id"));
             const nameInp = document.getElementById("l1-name-input");
-            const emailInp = document.getElementById("l1-email-input");
             if (nameInp && nameInp.value.trim()) {
               state.userName = nameInp.value.trim();
               state.isGuest = false;
-            }
-            if (emailInp && emailInp.value.trim()) {
-              state.userEmail = emailInp.value.trim();
             }
             recordLessonCompletion(lid);
             ui.screen = "path";
@@ -15258,9 +15242,8 @@
         if (e.target.id === "signin-form") {
           e.preventDefault();
           const fd = new FormData(e.target);
-          const email = String(fd.get("email") || "").trim();
-          if (email) state.userEmail = email;
-          state.isGuest = true;
+          state.userName = String(fd.get("userName") || "").trim();
+          state.isGuest = !state.userName;
           saveState();
           ui.screen = state.onboardingComplete ? "home" : "onboarding";
           render();
@@ -15277,8 +15260,8 @@
           e.preventDefault();
           const fd = new FormData(e.target);
           state.userName = String(fd.get("userName") || "").trim();
-          state.userEmail = String(fd.get("userEmail") || "").trim();
-          state.isGuest = !state.userName && !state.userEmail;
+          // Preserve legacy email data without requesting new contact details.
+          state.isGuest = !state.userName;
           saveState();
           ui.modal = null;
           showToast(t("profile.savedToast"));

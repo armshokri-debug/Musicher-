@@ -58,6 +58,13 @@ try{
   assert.equal(await evaluate('document.documentElement.dir'),'rtl');
   await evaluate('document.querySelector("[data-action=toggle-lang]").click()');
   assert.equal(await evaluate('document.documentElement.dir'),'ltr');
+  // A local profile must not imply authentication or ask for credentials.
+  assert.equal(await evaluate('document.querySelector("[data-action=go-signin]").textContent.trim()'),'Local profile');
+  await evaluate('document.querySelector("[data-action=go-signin]").click()');
+  assert.equal(await evaluate('ui.screen==="signin"&&Boolean(document.querySelector("#local-profile-name"))&&!document.querySelector("#signin-form input[type=password],#signin-form input[type=email]")'),true);
+  assert.equal(await evaluate('document.querySelector(".serif-heading").textContent.trim()'),'Local profile');
+  await evaluate('state.userEmail="legacy@example.invalid";document.querySelector("#local-profile-name").value="Synthetic learner";document.querySelector("#signin-form").requestSubmit()');
+  assert.equal(await evaluate('state.userName==="Synthetic learner"&&state.userEmail==="legacy@example.invalid"'),true);
   // Synthetic local-only learner. Exercise the actual save/load and course UI.
   await evaluate('state.onboardingComplete=true;ui.screen="home";saveState();render();');
   await evaluate('recordLessonCompletion(1);render();');
