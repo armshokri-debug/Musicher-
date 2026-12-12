@@ -38,7 +38,7 @@ test('score-owned pitched voices are tracked and cancel through the existing voi
   h.run('cancelScorePianoVoices()');
   assert.equal(voice.canceled,1);
   assert.equal(h.run('scorePianoVoiceCount()'),0);
-  assert.deepEqual(h.calls,[['cancel',10]]);
+  assert.deepEqual(h.calls,[['unlock'],['cancel',10]]);
 });
 
 test('past-due score notes are clamped and expired registry entries are pruned',()=>{
