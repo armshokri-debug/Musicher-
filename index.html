@@ -5289,7 +5289,6 @@
 
       /* === MUSICHER: habit-engine === */
       const HABIT_STORAGE_KEY = "musicher_habit";
-      const SPACED_INTERVALS_DAYS = [2, 4, 7, 14];
 
       function loadHabitState() {
         const parsed = readProgress(HABIT_STORAGE_KEY, {}, validHabitProgress);
@@ -5308,6 +5307,7 @@
       }
 
       /* MUSICHER_ADAPTIVE_REVIEW_START */
+      const SPACED_INTERVALS_DAYS = [2, 4, 7, 14];
       // Versioned evidence inside the existing per-course review map; no
       // second scheduler, storage key, service or inferred mastery.
       function adaptiveDayNumber(day) {
@@ -5316,7 +5316,7 @@
       function adaptiveReviewInterval(record) {
         if (record?.reviewVersion === 1 && record.lastOutcome === "retry") return 1;
         const index = Number.isInteger(record?.intervalIdx) ? Math.max(0, Math.min(3, record.intervalIdx)) : 0;
-        return [2, 4, 7, 14][index];
+        return SPACED_INTERVALS_DAYS[index];
       }
       function adaptiveReviewDue(record, today) {
         const now = adaptiveDayNumber(today);
@@ -5498,7 +5498,7 @@
           <p>${escapeHtml(lField(lesson.title))}</p>
           <p style="font-size:0.88rem;color:var(--muted);">${escapeHtml(tr("پاسخ اول، زمان مرور بعدی را تعیین می‌کند؛ این آزمون به معنی تسلط کامل نیست.","Your first answer determines the next review. This is not a mastery test."))}</p>
           <h2 class="serif-heading" style="margin:16px 0;">${escapeHtml(lField(question.question))}</h2>
-          <div style="display:flex;flex-direction:column;gap:8px;">${lField(question.options).map((opt,index)=>`<button type="button" class="m-card choice-card" data-action="answer-adaptive-review" data-option="${index}" ${session.answered?"disabled":""}>${escapeHtml(opt)}${session.answered && index===session.option ? " · ✓" : ""}</button>`).join("")}</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">${lField(question.options).map((opt,index)=>`<button type="button" class="m-card choice-card" data-action="answer-adaptive-review" data-option="${index}" ${session.answered?"disabled":""}>${escapeHtml(opt)}${session.answered && index===session.option ? (session.correct ? " · ✓" : " · ✗") : ""}</button>`).join("")}</div>
           ${session.answered ? `<div role="status" style="margin:14px 0;"><strong>${escapeHtml(session.correct ? t("lesson.quizRightTitle") : t("lesson.quizWrongTitle"))}</strong><p>${escapeHtml(lField(session.correct ? question.feedbackRight : question.feedbackWrong))}</p><p>${escapeHtml(session.saved ? tr("مرور بعدی پس از ","Next review in ") + toLocaleDigits(session.interval) + tr(" روز"," days") : tr("ذخیره قطعی نشد؛ قبل از خروج پشتیبان بگیر.","Save not confirmed; download a backup before leaving."))}</p></div>
           <button type="button" class="btn-pill btn-primary btn-block" data-action="close-adaptive-review">${escapeHtml(tr("بازگشت به برنامه","Return to plan"))}</button>` : ""}
           </div></div></main></div>`;

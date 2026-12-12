@@ -90,15 +90,15 @@ try{
   console.log('PASS: free-day reservation is idempotent and completion retains streak');
   // Actual adaptive review navigation: exposure must not count as retrieval.
   await evaluate(`(()=>{const h=loadHabitState();h.reviews["piano:1"]={lastReviewed:"2026-01-01",intervalIdx:0};saveHabitState(h);ui.screen="home";render()})()`);
-  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=open-review-lesson][data-lesson-id=1]"))'),true);
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=open-review-lesson][data-lesson-id=\"1\"]"))'),true);
   const reviewBefore=await evaluate('JSON.stringify(loadHabitState().reviews["piano:1"])');
-  await evaluate('document.querySelector("[data-action=open-review-lesson][data-lesson-id=1]").click()');
+  await evaluate('document.querySelector("[data-action=open-review-lesson][data-lesson-id=\"1\"]").click()');
   assert.equal(await evaluate('ui.screen==="review"&&Boolean(document.querySelector("[data-action=answer-adaptive-review]"))'),true);
   assert.equal(await evaluate('JSON.stringify(loadHabitState().reviews["piano:1"])'),reviewBefore);
   await evaluate('document.querySelector("[data-action=close-adaptive-review]").click()');
   assert.equal(await evaluate('JSON.stringify(loadHabitState().reviews["piano:1"])'),reviewBefore);
-  await evaluate('document.querySelector("[data-action=open-review-lesson][data-lesson-id=1]").click()');
-  await evaluate('document.querySelector("[data-action=answer-adaptive-review][data-option="+((currentAdaptiveReviewQuestion().question.correctIndex+1)%currentAdaptiveReviewQuestion().question.options.en.length)+"]").click()');
+  await evaluate('document.querySelector("[data-action=open-review-lesson][data-lesson-id=\"1\"]").click()');
+  await evaluate('Array.from(document.querySelectorAll("[data-action=answer-adaptive-review]")).find(b=>Number(b.dataset.option)===(currentAdaptiveReviewQuestion().question.correctIndex+1)%currentAdaptiveReviewQuestion().question.options.en.length).click()');
   assert.equal(await evaluate('ui.reviewSession.answered&&ui.reviewSession.correct===false&&ui.reviewSession.saved===true&&ui.reviewSession.interval===1'),true);
   const afterReview=await evaluate('JSON.stringify(loadHabitState().reviews["piano:1"])');
   await evaluate('answerAdaptiveReview(currentAdaptiveReviewQuestion().question.correctIndex)');
@@ -183,7 +183,7 @@ try{
   console.log('PASS: ear answers locked until audio-clock completion, canceled rounds stay locked, next round reset and koron playback');
   // Test suggestion UI from synthetic completed-assessment evidence (not a learner outcome).
   await evaluate('(()=>{setActiveCourse("ear");ui.screen="lesson";ui.activeLessonId=1;recordLearningAssessment(getCourseLessons("ear")[0],"ear-choice",40);setActiveCourse("piano");ui.screen="home";render()})()');
-  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=open-adaptive-practice][data-course-id=ear][data-lesson-id=1]"))'),true);
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=open-adaptive-practice][data-course-id=ear][data-lesson-id=\"1\"]"))'),true);
   await evaluate('document.querySelector("[data-action=open-adaptive-practice]").click()');
   assert.equal(await evaluate('state.activeCourseId==="ear"&&ui.activeLessonId===1&&ui.screen==="lesson"'),true);
   await evaluate('setActiveCourse("piano");ui.screen="home";render()');
