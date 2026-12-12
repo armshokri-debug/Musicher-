@@ -3952,6 +3952,9 @@
           // ear-choice
           earRoundIdx: 0,
           earChallenges: [],
+          earPlayback: null,
+          earReady: false,
+          earAudioError: false,
           earSelected: null,
           earAnswered: false,
           earIsRight: false,
@@ -4225,6 +4228,9 @@
             earTitle: "Ear Training",
             earRound: "Round {current} of {total}",
             earPlayBtn: "Play sound",
+            earListenFirst: "Listen to the full sound before answering.",
+            earListening: "Listening…",
+            earAudioRetry: "Sound could not finish. Play again.",
             earReplayBtn: "Play again",
             earNextRoundBtn: "Next round →",
             earScoreSummary: "Score: {score} / {total} ({pct}%)",
@@ -4499,6 +4505,9 @@
             earTitle: "تربیت گوش",
             earRound: "مرحله‌ی {current} از {total}",
             earPlayBtn: "پخش صدا",
+            earListenFirst: "پیش از پاسخ، صدا را کامل گوش کن.",
+            earListening: "در حال پخش…",
+            earAudioRetry: "پخش صدا کامل نشد. دوباره تلاش کن.",
             earReplayBtn: "پخش دوباره",
             earNextRoundBtn: "مرحله‌ی بعد ←",
             earScoreSummary: "امتیاز: {score} از {total} ({pct}٪)",
@@ -4710,6 +4719,10 @@
         if (!isCourseVisible(targetMeta) && visibleList.length > 0) {
           targetId = visibleList[0].id;
         }
+        if (state.activeCourseId !== targetId) {
+          stopPianoWatchDemo();
+          cancelEarPlayback();
+        }
         syncActiveCourseFromTopLevel();
         state.activeCourseId = targetId;
         state.instrument = targetId;
@@ -4722,29 +4735,152 @@
       /* ==========================================================================
          STORAGE, DIGITS & THEME (Always Light on First Visit)
          ========================================================================== */
-      function loadState() {
+      /* MUSICHER_PROGRESS_GUARD_START */
+      // JSON-only, product-owned storage guard. Retain original keys and format.
+      const progressSnapshots = new Map();
+      const progressRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+      const cloneProgress = (v) => JSON.parse(JSON.stringify(v));
+
+      function progressIssue(key, reason) {
+        const entry = progressSnapshots.get(key) || { raw: null };
+        if (!entry.error) entry.error = reason;
+        progressSnapshots.set(key, entry);
+      }
+
+      function readProgress(key, fallback, validate) {
+        const snapshot = progressSnapshots.get(key);
+        if (snapshot?.error && Object.hasOwn(snapshot, "pending")) return cloneProgress(snapshot.pending);
+        let raw;
         try {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            state = { ...DEFAULT_STATE, ...parsed };
-            if (!state.userChoseTheme) {
-              state.theme = "light";
-            }
-          }
+          raw = window.localStorage.getItem(key);
         } catch (err) {
-          // Fallback to default light state
+          progressIssue(key, "unavailable");
+          return cloneProgress(fallback);
         }
+        try {
+          const value = raw === null ? cloneProgress(fallback) : JSON.parse(raw);
+          if (!validate(value)) throw new Error("Invalid progress");
+          const previous = progressSnapshots.get(key);
+          if (!previous?.error) progressSnapshots.set(key, { raw, error: null });
+          return value;
+        } catch (err) {
+          // Never turn unreadable saved data into an automatic blank write.
+          progressIssue(key, "corrupt");
+          return cloneProgress(fallback);
+        }
+      }
+
+      function writeProgress(key, value) {
+        const previous = progressSnapshots.get(key);
+        const fail = (reason) => {
+          progressIssue(key, reason);
+          progressSnapshots.get(key).pending = cloneProgress(value);
+          return false;
+        };
+        if (!previous || previous.error) return fail("unavailable");
+        try {
+          // Detect a changed record before writing; localStorage is not a cross-tab CAS.
+          if (window.localStorage.getItem(key) !== previous.raw) return fail("changed");
+          const raw = JSON.stringify(value);
+          window.localStorage.setItem(key, raw);
+          progressSnapshots.set(key, { raw, error: null });
+          return true;
+        } catch (err) {
+          return fail("unavailable");
+        }
+      }
+
+      function optionalArray(record, key) {
+        return !Object.hasOwn(record, key) || Array.isArray(record[key]);
+      }
+
+      function optionalRecord(record, key) {
+        return !Object.hasOwn(record, key) || progressRecord(record[key]);
+      }
+
+      function validProgressDate(value) {
+        if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const date = new Date(value + "T00:00:00.000Z");
+        return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+      }
+
+      function validCourseProgress(record) {
+        return progressRecord(record) &&
+          optionalArray(record, "completedLessons") && optionalArray(record, "activeDaysHistory") &&
+          (!record.completedLessons || record.completedLessons.every((id) =>
+            (typeof id === "number" || typeof id === "string" && /^\d+$/.test(id)) &&
+            Number.isSafeInteger(Number(id)) && Number(id) > 0)) &&
+          (!record.activeDaysHistory || record.activeDaysHistory.every(validProgressDate)) &&
+          ["lastCompletedDate", "freeDayUsedWeekKey"].every((key) =>
+            !Object.hasOwn(record, key) || record[key] === null || record[key] === "" || validProgressDate(record[key]));
+      }
+
+      function validMainProgress(record) {
+        if (!validCourseProgress(record)) return false;
+        if (!["motivations", "teacherNotifyInstruments", "advisorHistory"].every((key) => optionalArray(record, key))) return false;
+        if (!["courseProgress", "rhythmTempoByLesson", "rhythmBestByLesson"].every((key) => optionalRecord(record, key))) return false;
+        if (Object.hasOwn(record, "lang") && !["fa", "en"].includes(record.lang)) return false;
+        if (Object.hasOwn(record, "activeCourseId") && !COURSES.some((course) => course.id === record.activeCourseId)) return false;
+        return !record.courseProgress || Object.values(record.courseProgress).every(validCourseProgress);
+      }
+
+      function validHabitProgress(record) {
+        return progressRecord(record) && optionalArray(record, "practiceDays") &&
+          ["freeDaysUsed", "minutesByDay", "reviews"].every((key) => optionalRecord(record, key));
+      }
+
+      function loadState() {
+        const parsed = readProgress(STORAGE_KEY, {}, validMainProgress);
+        state = { ...cloneProgress(DEFAULT_STATE), ...parsed };
+        if (!state.userChoseTheme) state.theme = "light";
         ensureCourseProgressMap();
         syncTopLevelFromActiveCourse();
       }
 
       function saveState() {
+        syncActiveCourseFromTopLevel();
+        return writeProgress(STORAGE_KEY, state);
+      }
+      /* MUSICHER_PROGRESS_GUARD_END */
+
+      function progressWarningHtml() {
+        if (![...progressSnapshots.values()].some((entry) => entry.error)) return "";
+        const fa = state.lang === "fa";
+        return '<div role="alert" class="m-card" style="margin:8px auto;max-width:800px;padding:12px;">' +
+          escapeHtml(fa ? "پیشرفت جدید ممکن است فقط در حافظهٔ این صفحه باشد. دادهٔ قبلی خودکار بازنویسی نمی‌شود. پیش از بستن یا بازخوانی، فایل پشتیبان خصوصی را دریافت کن." :
+            "New progress may exist only in this page. Saved data will not be automatically overwritten. Download a private backup before closing or reloading.") +
+          '<button type="button" class="btn-pill btn-surface" style="margin:8px;" data-action="export-local-progress">' +
+          escapeHtml(fa ? "دریافت نسخهٔ پشتیبان محلی" : "Download local backup") + '</button></div>';
+      }
+
+      function createLocalProgressBackup() {
+        syncActiveCourseFromTopLevel();
+        const stored = {};
+        const pending = {};
+        const readFailures = [];
+        for (const key of [STORAGE_KEY, HABIT_STORAGE_KEY, SCORE_PROGRESS_STORAGE_KEY]) {
+          try { stored[key] = window.localStorage.getItem(key); }
+          catch (err) { readFailures.push(key); }
+          const snapshot = progressSnapshots.get(key);
+          if (snapshot && Object.hasOwn(snapshot, "pending")) pending[key] = cloneProgress(snapshot.pending);
+        }
+        return { schemaVersion: 2, createdAt: new Date().toISOString(), stored, pending, readFailures,
+          unsavedMainState: cloneProgress(state) };
+      }
+
+      function exportLocalProgress() {
         try {
-          syncActiveCourseFromTopLevel();
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          const data = createLocalProgressBackup();
+          const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+          const anchor = document.createElement("a");
+          anchor.href = url;
+          anchor.download = "musicher-private-progress-backup.json";
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
         } catch (err) {
-          // Ignore storage error
+          showToast(state.lang === "fa" ? "دریافت نسخهٔ پشتیبان موفق نبود." : "Could not download backup.");
         }
       }
 
@@ -4864,32 +5000,36 @@
         return getLocalDateKey(sat);
       }
 
+      // Reserve at most one calendar date per Saturday-based week. Repeated
+      // evaluation of the same missed date must not consume another free day.
+      function allowStreakGrace(missedDayKey) {
+        const week = getWeekKey(missedDayKey);
+        const h = loadHabitState();
+        const reserved = h.freeDaysUsed[week];
+        if (reserved && reserved !== missedDayKey) return false;
+        if (!reserved && state.freeDayUsedWeekKey === week) return false;
+        if (!reserved) {
+          h.freeDaysUsed[week] = missedDayKey;
+          saveHabitState(h);
+        }
+        state.freeDayUsedWeekKey = week;
+        return true;
+      }
+
       function evaluateStreakOnLoad() {
         syncHabitFromMainState();
         if (!state.lastCompletedDate) return;
         const today = getLocalDateKey();
         const gap = diffDays(state.lastCompletedDate, today);
-
         if (gap <= 1) return;
         if (gap === 2) {
-          const missedDateObj = parseDateKey(today);
-          missedDateObj.setDate(missedDateObj.getDate() - 1);
-          const missedDayKey = getLocalDateKey(missedDateObj);
-          const missedWeekKey = getWeekKey(missedDayKey);
-          if (state.freeDayUsedWeekKey !== missedWeekKey) {
-            state.freeDayUsedWeekKey = missedWeekKey;
-            const h = loadHabitState();
-            h.freeDaysUsed[missedWeekKey] = missedDayKey;
-            saveHabitState(h);
-            saveState();
-          } else {
-            state.streakCount = 0;
-            saveState();
-          }
-        } else if (gap > 2) {
+          const missedDate = parseDateKey(today);
+          missedDate.setDate(missedDate.getDate() - 1);
+          if (!allowStreakGrace(getLocalDateKey(missedDate))) state.streakCount = 0;
+        } else {
           state.streakCount = 0;
-          saveState();
         }
+        saveState();
       }
 
       function recordLessonCompletion(lessonId) {
@@ -4915,13 +5055,8 @@
             const missedDateObj = parseDateKey(today);
             missedDateObj.setDate(missedDateObj.getDate() - 1);
             const missedDayKey = getLocalDateKey(missedDateObj);
-            const missedWeekKey = getWeekKey(missedDayKey);
-            if (state.freeDayUsedWeekKey !== missedWeekKey) {
-              state.freeDayUsedWeekKey = missedWeekKey;
+            if (allowStreakGrace(missedDayKey)) {
               state.streakCount = (state.streakCount || 0) + 1;
-              const h = loadHabitState();
-              h.freeDaysUsed[missedWeekKey] = missedDayKey;
-              saveHabitState(h);
             } else {
               state.streakCount = 1;
             }
@@ -4947,31 +5082,18 @@
       const SPACED_INTERVALS_DAYS = [2, 4, 7, 14];
 
       function loadHabitState() {
-        try {
-          const raw = localStorage.getItem(HABIT_STORAGE_KEY);
-          const parsed = raw ? JSON.parse(raw) : null;
-          return {
-            practiceDays: Array.isArray(parsed?.practiceDays) ? parsed.practiceDays : [],
-            freeDaysUsed: parsed?.freeDaysUsed && typeof parsed.freeDaysUsed === "object" ? parsed.freeDaysUsed : {},
-            minutesByDay: parsed?.minutesByDay && typeof parsed.minutesByDay === "object" ? parsed.minutesByDay : {},
-            reviews: parsed?.reviews && typeof parsed.reviews === "object" ? parsed.reviews : {},
-            dismissedSummaryWeek: String(parsed?.dismissedSummaryWeek || "")
-          };
-        } catch (e) {
-          return {
-            practiceDays: [],
-            freeDaysUsed: {},
-            minutesByDay: {},
-            reviews: {},
-            dismissedSummaryWeek: ""
-          };
-        }
+        const parsed = readProgress(HABIT_STORAGE_KEY, {}, validHabitProgress);
+        return {
+          practiceDays: parsed.practiceDays || [],
+          freeDaysUsed: parsed.freeDaysUsed || {},
+          minutesByDay: parsed.minutesByDay || {},
+          reviews: parsed.reviews || {},
+          dismissedSummaryWeek: String(parsed.dismissedSummaryWeek || "")
+        };
       }
 
       function saveHabitState(h) {
-        try {
-          localStorage.setItem(HABIT_STORAGE_KEY, JSON.stringify(h));
-        } catch (e) {}
+        return writeProgress(HABIT_STORAGE_KEY, h);
       }
 
       function syncHabitFromMainState() {
@@ -6253,7 +6375,8 @@
         try {
           const ctx = getOrCreatePianoAudioCtx();
           if (!ctx) return;
-          if (ctx.state === "suspended") {
+          // iOS Safari reports "interrupted" (not "suspended") after the page is backgrounded.
+          if (ctx.state === "suspended" || ctx.state === "interrupted") {
             ctx.resume();
           }
           const buffer = ctx.createBuffer(1, 1, 22050);
@@ -6395,6 +6518,13 @@
         oscs.forEach((o) => o.start(when));
         let released = false;
         return {
+          // Ear challenges may schedule a whole phrase ahead. Cancel those
+          // voices without changing ordinary keyboard or score release logic.
+          cancel() {
+            released = true;
+            try { relGain.disconnect(); } catch (e) {}
+            oscs.forEach(o => { try { o.stop(ctx.currentTime); } catch (e) {} });
+          },
           release(t) {
             if (released) return;
             released = true;
@@ -6424,6 +6554,47 @@
           // Ignore synthesis error
         }
       }
+
+      /* MUSICHER_SCORE_VOICE_LIFECYCLE_START */
+      // Only the score look-ahead scheduler owns these voices. Live keyboard,
+      // lessons, demos, ear training and wait-mode accompaniment keep their
+      // existing lifetimes and are never canceled by this registry.
+      const scorePianoVoices = new Set();
+      function pruneScorePianoVoices(now) {
+        for (const entry of scorePianoVoices) {
+          if (entry.endTime <= now) scorePianoVoices.delete(entry);
+        }
+      }
+      function cancelScorePianoVoices() {
+        for (const entry of scorePianoVoices) {
+          try { entry.voice.cancel(); } catch (e) {}
+        }
+        scorePianoVoices.clear();
+      }
+      function scorePianoVoiceCount() {
+        return scorePianoVoices.size;
+      }
+      function playScorePianoNoteSound(noteName, durationSec = 1.35, whenTime = null, volumeScale = 1) {
+        try {
+          unlockPianoAudio();
+          const ctx = getOrCreatePianoAudioCtx();
+          if (!ctx) return null;
+          const startTime = typeof whenTime === "number" ? Math.max(ctx.currentTime, whenTime) : ctx.currentTime;
+          const duration = Math.max(0.05, durationSec);
+          pruneScorePianoVoices(ctx.currentTime);
+          const voice = createInstrumentVoice(ctx, currentInstrument, getNoteFrequency(noteName), startTime, volumeScale);
+          scorePianoVoices.add({ voice, endTime: startTime + duration + 1.5 });
+          voice.release(startTime + duration);
+          return voice;
+        } catch (err) {
+          return null;
+        }
+      }
+      function scoreNoteIndexAtOrAfter(notes, beat) {
+        const index = notes.findIndex((note) => note.startBeat >= beat);
+        return index === -1 ? 0 : index;
+      }
+      /* MUSICHER_SCORE_VOICE_LIFECYCLE_END */
 
       // Held note (live keyboard): keeps sounding until the key is released.
       const heldPianoVoices = new Map();
@@ -6482,6 +6653,8 @@
       }
 
       function stopMultiPracticeTimers() {
+        cancelEarPlayback();
+        cancelPercussionVoices();
         const mp = ui.multiPractice;
         if (mp.timers && mp.timers.length > 0) {
           for (const tmr of mp.timers) clearTimeout(tmr);
@@ -6593,7 +6766,6 @@
       function markLessonPracticeCompleted(lesson) {
         if (!lesson) return;
         const key = getPracticeLessonKey(lesson);
-        ui.pianoPractice.completedByLesson[lesson.id] = true;
         ui.pianoPractice.completedByLesson[key] = true;
         ui.selfCheckState[0] = true;
         ui.selfCheckState[1] = true;
@@ -6602,10 +6774,7 @@
       function isLessonPracticeCompleted(lesson) {
         if (!lesson) return false;
         const key = getPracticeLessonKey(lesson);
-        return Boolean(
-          ui.pianoPractice.completedByLesson[key] ||
-          ((state.activeCourseId || "piano") === "piano" && ui.pianoPractice.completedByLesson[lesson.id])
-        );
+        return Boolean(ui.pianoPractice.completedByLesson[key]);
       }
 
       function getPracticeType(practice) {
@@ -7181,12 +7350,52 @@
         return 440 * Math.pow(2, (midi - 69) / 12);
       }
 
+      /* MUSICHER_PERCUSSION_LIFECYCLE_START */
+      const percussionVoices = new Set();
+      const MAX_PERCUSSION_LATENESS = 0.04;
+      function livePercussionTime(now, when) {
+        if (when === null) return now;
+        if (!Number.isFinite(when) || when < now - MAX_PERCUSSION_LATENESS) return null;
+        return Math.max(now, when);
+      }
+      function nextLiveClickIndex(start, interval, next, now) {
+        return Math.max(next, Math.ceil((now - MAX_PERCUSSION_LATENESS - start) / interval), 0);
+      }
+      function trackPercussionVoice(ctx, osc, gain, start) {
+        const voice = { ctx, osc, gain, start };
+        percussionVoices.add(voice);
+        osc.onended = () => {
+          percussionVoices.delete(voice);
+          try { osc.disconnect(); gain.disconnect(); } catch (err) {}
+        };
+      }
+      function cancelPercussionVoices() {
+        for (const { ctx, osc, gain, start } of percussionVoices) {
+          const now = ctx.currentTime;
+          try {
+            if (start <= now && typeof gain.gain.cancelAndHoldAtTime === "function") {
+              gain.gain.cancelAndHoldAtTime(now);
+              gain.gain.linearRampToValueAtTime(0, now + 0.005);
+              osc.stop(now + 0.006);
+            } else {
+              gain.disconnect();
+              osc.stop(now);
+            }
+          } catch (err) {
+            try { gain.disconnect(); } catch (ignored) {}
+          }
+        }
+        percussionVoices.clear();
+      }
+      /* MUSICHER_PERCUSSION_LIFECYCLE_END */
+
       function playMetronomeClickSound(isAccent = false, whenTime = null) {
         try {
           unlockPianoAudio();
           const ctx = getOrCreatePianoAudioCtx();
           if (!ctx) return;
-          const now = typeof whenTime === "number" ? Math.max(ctx.currentTime, whenTime) : ctx.currentTime;
+          const now = livePercussionTime(ctx.currentTime, whenTime);
+          if (now === null) return;
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = "triangle";
@@ -7197,6 +7406,7 @@
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
           osc.connect(gain);
           gain.connect(ctx.destination);
+          trackPercussionVoice(ctx, osc, gain, now);
           osc.start(now);
           osc.stop(now + 0.06);
         } catch (err) {}
@@ -7207,7 +7417,8 @@
           unlockPianoAudio();
           const ctx = getOrCreatePianoAudioCtx();
           if (!ctx) return;
-          const now = typeof whenTime === "number" ? Math.max(ctx.currentTime, whenTime) : ctx.currentTime;
+          const now = livePercussionTime(ctx.currentTime, whenTime);
+          if (now === null) return;
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = "sine";
@@ -7218,6 +7429,7 @@
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
           osc.connect(gain);
           gain.connect(ctx.destination);
+          trackPercussionVoice(ctx, osc, gain, now);
           osc.start(now);
           osc.stop(now + 0.19);
 
@@ -7230,6 +7442,7 @@
           snapGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
           snapOsc.connect(snapGain);
           snapGain.connect(ctx.destination);
+          trackPercussionVoice(ctx, snapOsc, snapGain, now);
           snapOsc.start(now);
           snapOsc.stop(now + 0.045);
         } catch (err) {}
@@ -7437,6 +7650,8 @@
           mp.rhythmPassed = false;
           mp.earRoundIdx = 0;
           mp.earChallenges = buildEarChallenges(lesson.practice, lesson);
+          mp.earReady = false;
+          mp.earAudioError = false;
           mp.earSelected = null;
           mp.earAnswered = false;
           mp.earIsRight = false;
@@ -7536,6 +7751,41 @@
         return String(beats);
       }
 
+      /* MUSICHER_RHYTHM_EVALUATION_START */
+      const RHYTHM_MAX_TAP_ERROR_MS = 200;
+      function evaluateRhythmTap(events, results, elapsedSec, beatSec) {
+        if (!Number.isFinite(elapsedSec) || !Number.isFinite(beatSec) || beatSec <= 0) return null;
+        let nearest = null;
+        let distance = Infinity;
+        let rest = -1;
+        // Resolved notes still participate in matching; duplicate taps cannot steal future notes.
+        for (let i = 0; i < events.length; i++) {
+          const ev = events[i];
+          const onset = ev.startBeat * beatSec;
+          if (ev.kind === "rest") {
+            if (elapsedSec >= onset && elapsedSec < (ev.startBeat + ev.beats) * beatSec) rest = i;
+          } else if (ev.kind === "note") {
+            const error = elapsedSec - onset;
+            if (Math.abs(error) < distance) {
+              distance = Math.abs(error);
+              nearest = { index: i, errorMs: Math.round(error * 1000) };
+            }
+          }
+        }
+        if (rest !== -1 && (!nearest || Math.abs(nearest.errorMs) > 120)) {
+          return results[rest] ? null : { index: rest, grade: "rest-mistake", errorMs: 0 };
+        }
+        if (!nearest || Math.abs(nearest.errorMs) > RHYTHM_MAX_TAP_ERROR_MS || results[nearest.index]) return null;
+        const errorMs = nearest.errorMs;
+        const abs = Math.abs(errorMs);
+        return { index: nearest.index, errorMs, grade: abs <= 60 ? "perfect" : abs <= 120 ? "good" : errorMs < 0 ? "early" : "late" };
+      }
+      function updateRhythmCursor(mp) {
+        const unresolved = mp.rhythmResults.findIndex((result) => !result);
+        mp.rhythmStepIdx = unresolved < 0 ? mp.rhythmResults.length : unresolved;
+      }
+      /* MUSICHER_RHYTHM_EVALUATION_END */
+
       function finalizeRhythmExercise(lesson) {
         const mp = ui.multiPractice;
         if (mp.rhythmSchedulerTimer) {
@@ -7567,16 +7817,17 @@
           }
         }
 
-        const pct = totalMeasurable > 0 ? Math.round((goodOrPerfect / totalMeasurable) * 100) : 100;
+        const pct = totalMeasurable > 0 ? Math.round((goodOrPerfect / totalMeasurable) * 100) : 0;
         mp.rhythmAccuracyPct = pct;
         mp.rhythmPassed = pct >= 80;
         mp.rhythmDone = true;
         mp.rhythmPhase = "done";
 
         const key = getPracticeLessonKey(lesson);
-        const prevBest = Number(mp.rhythmBestByLesson[key]) || 0;
-        if (pct > prevBest) {
-          mp.rhythmBestByLesson[key] = pct;
+        const prevBest = Number(state.rhythmBestByLesson[key]);
+        if (!Number.isFinite(prevBest) || pct > prevBest) {
+          state.rhythmBestByLesson[key] = pct;
+          saveState();
         }
 
         if (mp.rhythmPassed) {
@@ -7618,7 +7869,7 @@
         const exerciseStartTime = startAudioTime + countInClicks * clickIntervalSec;
         mp.rhythmExerciseStartTime = exerciseStartTime;
 
-        const totalExerciseClicks = Math.ceil(parsed.totalBeats / meterCfg.clickStepBeats) + 1;
+        const totalExerciseClicks = Math.ceil(parsed.totalBeats / meterCfg.clickStepBeats);
         const totalClicks = countInClicks + totalExerciseClicks;
         let nextClickIdx = 0;
         let lastUiCountInBeat = 1;
@@ -7632,9 +7883,17 @@
           if ((ui.screen !== "lesson" && ui.screen !== "library") || mp.rhythmDone) {
             clearInterval(mp.rhythmSchedulerTimer);
             mp.rhythmSchedulerTimer = null;
+            cancelPercussionVoices();
             return;
           }
           const now = ctx.currentTime;
+          if (nextClickIdx < totalClicks && startAudioTime + nextClickIdx * clickIntervalSec < now - 0.2) {
+            stopMultiPracticeTimers();
+            mp.rhythmFeedback = state.lang === "fa" ? "زمان‌بندی صوت قطع شد؛ تمرین را دوباره شروع کن." : "Audio timing was interrupted; restart the exercise.";
+            mp.rhythmFeedbackType = "bad";
+            refreshLessonPianoMount(false);
+            return;
+          }
 
           while (nextClickIdx < totalClicks) {
             const clickTime = startAudioTime + nextClickIdx * clickIntervalSec;
@@ -7675,20 +7934,19 @@
               const evEndSec = exerciseStartTime + (ev.startBeat + ev.beats) * beatSec;
 
               if (ev.kind === "note") {
-                if (i === 0 && now < exerciseStartTime + 0.2) continue;
-                if (now > evStartSec + 0.2) {
+                if (now > evStartSec + RHYTHM_MAX_TAP_ERROR_MS / 1000) {
                   mp.rhythmResults[i] = { grade: "missed", errorMs: null };
                   mp.rhythmFeedback = t("practice.rhythmMissed");
                   mp.rhythmFeedbackType = "bad";
-                  if (mp.rhythmStepIdx <= i) mp.rhythmStepIdx = i + 1;
+                  updateRhythmCursor(mp);
                   needsUiRefresh = true;
                 }
               } else if (ev.kind === "rest") {
-                if (now >= evEndSec - 0.02) {
+                if (now >= evEndSec) {
                   mp.rhythmResults[i] = { grade: "rest-ok", errorMs: 0 };
                   mp.rhythmFeedback = t("practice.rhythmRestHold");
                   mp.rhythmFeedbackType = "good";
-                  if (mp.rhythmStepIdx <= i) mp.rhythmStepIdx = i + 1;
+                  updateRhythmCursor(mp);
                   needsUiRefresh = true;
                 }
               }
@@ -7696,7 +7954,7 @@
 
             const exerciseEndSec = exerciseStartTime + parsed.totalBeats * beatSec;
             const allResolved = parsed.events.every((_, idx) => Boolean(mp.rhythmResults[idx]));
-            if (allResolved || now > exerciseEndSec + 0.22) {
+            if ((allResolved && now >= exerciseEndSec) || now > exerciseEndSec + 0.22) {
               finalizeRhythmExercise(lesson);
               return;
             }
@@ -7738,72 +7996,23 @@
         const beatSec = mp.rhythmBeatSec || 60 / getEffectiveRhythmBpm(lesson);
         const exStart = mp.rhythmExerciseStartTime;
 
-        for (let i = 0; i < events.length; i++) {
-          const ev = events[i];
-          if (ev.kind !== "rest" || mp.rhythmResults[i]) continue;
-          const restStart = exStart + ev.startBeat * beatSec;
-          const restEnd = exStart + (ev.startBeat + ev.beats) * beatSec;
-          if (tapTime >= restStart - 0.05 && tapTime < restEnd - 0.05) {
-            mp.rhythmResults[i] = { grade: "rest-mistake", errorMs: 0 };
-            mp.rhythmFeedback = t("practice.rhythmRestMistake");
-            mp.rhythmFeedbackType = "bad";
-            if (mp.rhythmStepIdx <= i) mp.rhythmStepIdx = i + 1;
-            refreshLessonPianoMount(false);
-            return;
-          }
-        }
-
-        let targetIdx = -1;
-        let bestAbsDiff = Infinity;
-        for (let i = 0; i < events.length; i++) {
-          const ev = events[i];
-          if (ev.kind !== "note" || mp.rhythmResults[i]) continue;
-          const expectedSec = exStart + ev.startBeat * beatSec;
-          const absDiff = Math.abs(tapTime - expectedSec);
-          if (absDiff < bestAbsDiff) {
-            bestAbsDiff = absDiff;
-            targetIdx = i;
-          }
-        }
-
-        if (targetIdx === -1) return;
-
-        const targetEv = events[targetIdx];
-        const expectedSec = exStart + targetEv.startBeat * beatSec;
-        const errorMs = Math.round((tapTime - expectedSec) * 1000);
-        const absErrorMs = Math.abs(errorMs);
-
-        let grade = "perfect";
-        if (absErrorMs <= 60) {
-          grade = "perfect";
-          mp.rhythmFeedback = `${t("practice.rhythmPerfect")} (${errorMs >= 0 ? "+" : ""}${errorMs} ms)`;
-          mp.rhythmFeedbackType = "good";
-        } else if (absErrorMs <= 120) {
-          grade = "good";
-          mp.rhythmFeedback = `${t("practice.rhythmGood")} (${errorMs >= 0 ? "+" : ""}${errorMs} ms)`;
-          mp.rhythmFeedbackType = "good";
-        } else if (errorMs < 0) {
-          grade = "early";
-          mp.rhythmFeedback = t("practice.rhythmEarlyMs", { ms: absErrorMs });
+        const result = evaluateRhythmTap(events, mp.rhythmResults, tapTime - exStart, beatSec);
+        if (!result) return;
+        const { index, grade, errorMs } = result;
+        if (grade === "rest-mistake") {
+          mp.rhythmFeedback = t("practice.rhythmRestMistake");
           mp.rhythmFeedbackType = "bad";
+        } else if (grade === "perfect" || grade === "good") {
+          mp.rhythmFeedback = `${t(grade === "perfect" ? "practice.rhythmPerfect" : "practice.rhythmGood")} (${errorMs >= 0 ? "+" : ""}${errorMs} ms)`;
+          mp.rhythmFeedbackType = "good";
         } else {
-          grade = "late";
-          mp.rhythmFeedback = t("practice.rhythmLateMs", { ms: absErrorMs });
+          mp.rhythmFeedback = t(grade === "early" ? "practice.rhythmEarlyMs" : "practice.rhythmLateMs", { ms: Math.abs(errorMs) });
           mp.rhythmFeedbackType = "bad";
         }
-
-        mp.rhythmResults[targetIdx] = { grade, errorMs };
+        mp.rhythmResults[index] = { grade, errorMs };
         mp.rhythmLastTapTime = Date.now();
-        if (mp.rhythmStepIdx <= targetIdx) {
-          mp.rhythmStepIdx = targetIdx + 1;
-        }
-
-        const allDone = events.every((_, idx) => Boolean(mp.rhythmResults[idx]));
-        if (allDone) {
-          finalizeRhythmExercise(lesson);
-        } else {
-          refreshLessonPianoMount(false);
-        }
+        updateRhythmCursor(mp);
+        refreshLessonPianoMount(false);
       }
 
       function startRhythmDemo() {
@@ -7896,7 +8105,7 @@
         const parsed = parseRhythmPattern(practice.pattern);
         const isCompleted = isLessonPracticeCompleted(lesson);
         const key = getPracticeLessonKey(lesson);
-        const bestPct = mp.rhythmBestByLesson[key];
+        const bestPct = state.rhythmBestByLesson[key];
 
         const tokensHtml = parsed.items
           .map((it) => {
@@ -8112,10 +8321,15 @@
 
         if (mode === "step-skip") {
           const ans = forcedAnswer || (Math.random() < 0.5 ? "step" : "skip");
-          const startMidi = randMidi(50, 67);
           const delta = ans === "step" ? (Math.random() < 0.5 ? 1 : 2) : 3 + Math.floor(Math.random() * 5);
           const dir = Math.random() < 0.65 ? 1 : -1;
-          const endMidi = Math.max(48, Math.min(72, startMidi + dir * delta));
+          // Choose a starting pitch that can accommodate the requested interval.
+          // Clamping the ending pitch changes the interval and can falsify the answer.
+          const startMidi = randMidi(
+            Math.max(50, 48 - dir * delta),
+            Math.min(67, 72 - dir * delta)
+          );
+          const endMidi = startMidi + dir * delta;
           const n1 = midiToCanonicalNoteName(startMidi);
           const n2 = midiToCanonicalNoteName(endMidi);
           return { subMode: mode, notes: [n1, n2], answer: ans, sig: `${mode}:${n1}-${n2}` };
@@ -8201,7 +8415,11 @@
 
       function buildEarChallenges(practice, lesson = null) {
         const rounds = 10;
-        const mode = (practice && practice.mode) || "higher-lower";
+        const rawMode = (practice && practice.mode) || "higher-lower";
+        // The ear tool button is labelled "step-leap"; the generator implements
+        // it as "step-skip". Without this mapping the tool silently plays a
+        // different (higher/lower) exercise than its label and options claim.
+        const mode = rawMode === "step-leap" ? "step-skip" : rawMode;
         const isEarLesson10 =
           (state.activeCourseId === "ear" && lesson && Number(lesson.id) === 10) ||
           (Array.isArray(practice?.subModes) && practice.subModes.length > 0);
@@ -8264,35 +8482,90 @@
         return list;
       }
 
+      function cancelEarPlayback() {
+        const mp = ui.multiPractice;
+        const run = mp.earPlayback;
+        mp.earPlayback = null;
+        mp.earReady = false;
+        if (!run) return;
+        clearTimeout(run.timer);
+        if (run.listener) run.ctx.removeEventListener("statechange", run.listener);
+        run.voices.forEach(voice => voice.cancel());
+      }
+
       function playCurrentEarChallenge(lesson) {
-        if (!lesson || !lesson.practice) return;
+        if (!lesson?.practice || getPracticeType(lesson.practice) !== "ear-choice") return;
         syncMultiPracticeState(lesson);
         stopMultiPracticeTimers();
         const mp = ui.multiPractice;
         const ch = mp.earChallenges[mp.earRoundIdx];
-        if (!ch) return;
-
-        if (ch.chord) {
-          ch.chord.forEach((n, idx) => {
-            const t1 = setTimeout(() => playPianoNoteSound(n, 0.9), idx * 240);
-            mp.timers.push(t1);
-          });
-          const tAll = setTimeout(() => {
-            ch.chord.forEach((n) => playPianoNoteSound(n, 1.35));
-          }, ch.chord.length * 240 + 260);
-          mp.timers.push(tAll);
-        } else if (Array.isArray(ch.notes)) {
-          ch.notes.forEach((n, idx) => {
-            const t1 = setTimeout(() => {
-              if (/k/i.test(n)) {
-                playStringInstrumentSound("setar", noteToFreq(n), 0.95);
-              } else {
-                playPianoNoteSound(n, 0.85);
-              }
-            }, idx * 520);
-            mp.timers.push(t1);
-          });
+        if (!ch || mp.earDone) return;
+        mp.earAudioError = false;
+        const ctx = getOrCreatePianoAudioCtx();
+        if (!ctx || ctx.state === "closed") {
+          mp.earAudioError = true;
+          refreshLessonPianoMount(false);
+          return;
         }
+        const run = {ctx, key:mp.lessonKey, round:mp.earRoundIdx, challenge:ch,
+          voices:[], timer:null, listener:null};
+        mp.earPlayback = run;
+        const current = () => mp.earPlayback === run && mp.lessonKey === run.key &&
+          mp.earRoundIdx === run.round && mp.earChallenges[run.round] === ch &&
+          !document.hidden && getPracticeLessonKey(getActivePracticeContextLesson()) === run.key;
+        const fail = () => {
+          if (mp.earPlayback !== run) return;
+          cancelEarPlayback();
+          mp.earAudioError = true;
+          refreshLessonPianoMount(false);
+        };
+        const begin = () => {
+          if (!current()) { if (mp.earPlayback === run) cancelEarPlayback(); return; }
+          if (ctx.state !== "running") { fail(); return; }
+          try {
+            const base = ctx.currentTime + 0.04;
+            const inst = currentInstrument;
+            let endAt = base;
+            const note = (n, offset, duration) => {
+              // A single timbre per question, including koron pitches.
+              const voice = createInstrumentVoice(ctx, inst, getNoteFrequency(n), base + offset);
+              run.voices.push(voice);
+              voice.release(base + offset + duration);
+              endAt = Math.max(endAt, base + offset + duration);
+            };
+            if (Array.isArray(ch.chord) && ch.chord.length) {
+              ch.chord.forEach((n,i) => note(n,i*0.24,0.9));
+              ch.chord.forEach(n => note(n,ch.chord.length*0.24+0.26,1.35));
+            } else if (Array.isArray(ch.notes) && ch.notes.length) {
+              ch.notes.forEach((n,i) => note(n,i*0.52,0.85));
+            } else { fail(); return; }
+            // The longest existing instrument release tail is 1.33 s.
+            // AudioContext time (not elapsed wall time) must reach the end.
+            const finishAt = endAt + 1.34;
+            run.listener = () => { if (ctx.state !== "running") fail(); };
+            ctx.addEventListener("statechange", run.listener);
+            const check = () => {
+              if (!current()) { if (mp.earPlayback === run) cancelEarPlayback(); return; }
+              if (ctx.state !== "running") { fail(); return; }
+              if (ctx.currentTime < finishAt) {
+                run.timer = setTimeout(check, 50);
+                return;
+              }
+              ctx.removeEventListener("statechange", run.listener);
+              mp.earPlayback = null;
+              mp.earReady = true;
+              refreshLessonPianoMount(false);
+            };
+            run.timer = setTimeout(check, 50);
+          } catch (error) { fail(); }
+        };
+        refreshLessonPianoMount(false);
+        // Resume from the trusted click, not inside a delayed note callback.
+        // Cancellation invalidates the token even if resume resolves later.
+        try {
+          if (ctx.state === "running") begin();
+          else Promise.resolve(ctx.resume()).then(begin, fail);
+        } catch (error) { fail(); }
       }
 
       function renderEarChoicePracticeCard(lesson) {
@@ -8381,9 +8654,9 @@
                     : ""
                 }
               </div>
-              <button type="button" class="btn-pill btn-secondary" style="min-height:38px;padding:6px 16px;font-size:0.86rem;" data-action="mp-ear-play">
+              <button type="button" class="btn-pill btn-secondary" style="min-height:38px;padding:6px 16px;font-size:0.86rem;" data-action="mp-ear-play" ${mp.earDone ? "disabled" : ""}>
                 <span>🔊</span>
-                <span>${escapeHtml(mp.earAnswered ? t("practice.earReplayBtn") : t("practice.earPlayBtn"))}</span>
+                <span>${escapeHtml(mp.earAnswered || mp.earReady || mp.earPlayback ? t("practice.earReplayBtn") : t("practice.earPlayBtn"))}</span>
               </button>
             </div>
 
@@ -8392,6 +8665,8 @@
                 ${escapeHtml(t(promptKeyMap[mode] || "practice.earPromptHigherLower"))}
               </p>
 
+              ${!mp.earAnswered && !mp.earDone && !mp.earReady
+                ? `<p role="status" style="font-size:0.82rem;">${escapeHtml(t(mp.earAudioError ? "practice.earAudioRetry" : mp.earPlayback ? "practice.earListening" : "practice.earListenFirst"))}</p>` : ""}
               <div class="ear-options-grid">
                 ${opts
                   .map((o) => {
@@ -8407,7 +8682,7 @@
                         : ""
                       : "";
                     return `
-                      <button type="button" class="ear-opt-btn ${cls}" data-action="mp-ear-answer" data-choice="${o.id}" ${mp.earAnswered || mp.earDone ? "disabled" : ""}>
+                      <button type="button" class="ear-opt-btn ${cls}" data-action="mp-ear-answer" data-choice="${o.id}" ${!mp.earReady || mp.earAnswered || mp.earDone ? "disabled" : ""}>
                         <span>${escapeHtml(o.label)}</span>
                         <span>${mp.earAnswered && isSel ? (mp.earIsRight ? "✓" : "✗") : isCorrectOpt ? "✓" : "○"}</span>
                       </button>
@@ -9540,6 +9815,8 @@
       }
 
       function stopScorePlayer(releaseOsmd = false) {
+        cancelScorePianoVoices();
+        cancelPercussionVoices();
         const sp = ui.scorePlayer;
         if (sp.schedulerTimer) {
           clearInterval(sp.schedulerTimer);
@@ -9555,6 +9832,9 @@
         sp.isPaused = false;
         sp.countInPhase = false;
         sp.countInBeat = 0;
+        sp.waitingForScore = false;
+        const countInBannerEl = document.getElementById("score-countin-banner");
+        if (countInBannerEl) countInBannerEl.remove();
 
         if (releaseOsmd && sp.osmdInstance) {
           try {
@@ -9685,6 +9965,50 @@
       }
 
       /* === MUSICHER: score-wait-mode === */
+      // Wait-mode state from real score availability. While the score is still
+      // loading, an empty step list is "waiting for score", never a finished
+      // exercise; a load error is a visible failure, not a completion.
+      function scoreWaitState({ waitMode, waitSteps, osmdReady, loadError }) {
+        if (!waitMode) {
+          return { active: false, waitDone: false, waitingForScore: false };
+        }
+        if (loadError != null) {
+          return { active: true, waitDone: false, waitingForScore: false };
+        }
+        if (osmdReady !== true) {
+          return { active: true, waitDone: false, waitingForScore: true };
+        }
+        return {
+          active: true,
+          waitDone: (Array.isArray(waitSteps) ? waitSteps : []).length === 0,
+          waitingForScore: false
+        };
+      }
+
+      function applyScoreWaitState() {
+        const sp = ui.scorePlayer;
+        const state = scoreWaitState({
+          waitMode: sp.waitMode,
+          waitSteps: sp.waitSteps,
+          osmdReady: sp.osmdReady,
+          loadError: sp.loadError
+        });
+        sp.waitDone = state.waitDone;
+        sp.waitingForScore = state.waitingForScore;
+      }
+
+      function ensureScoreCountInBanner() {
+        let banner = document.getElementById("score-countin-banner");
+        if (banner) return banner;
+        const host = document.querySelector("#score-lesson-mount .score-controls-group");
+        if (!host) return null;
+        banner = document.createElement("span");
+        banner.id = "score-countin-banner";
+        banner.className = "score-countin-banner";
+        host.appendChild(banner);
+        return banner;
+      }
+
       function buildScoreWaitSteps() {
         const sp = ui.scorePlayer;
         if (!Array.isArray(sp.notes) || sp.notes.length === 0) {
@@ -9939,7 +10263,7 @@
           sp.waitWrongCount = 0;
           sp.waitLoopPassCount = 0;
           sp.waitHint = "";
-          sp.waitDone = sp.waitSteps.length === 0;
+          applyScoreWaitState();
           playScoreWaitStepAccompaniment(0);
           syncScoreWaitCursorAndPiano(false);
         } else {
@@ -10088,20 +10412,12 @@
       const SCORE_PROGRESS_STORAGE_KEY = "musicher_score_progress";
 
       function loadScoreProgressMap() {
-        try {
-          const raw = localStorage.getItem(SCORE_PROGRESS_STORAGE_KEY);
-          if (!raw) return {};
-          const parsed = JSON.parse(raw);
-          return parsed && typeof parsed === "object" ? parsed : {};
-        } catch (e) {
-          return {};
-        }
+        return readProgress(SCORE_PROGRESS_STORAGE_KEY, {}, (map) =>
+          progressRecord(map) && Object.values(map).every(progressRecord));
       }
 
       function saveScoreProgressMap(map) {
-        try {
-          localStorage.setItem(SCORE_PROGRESS_STORAGE_KEY, JSON.stringify(map || {}));
-        } catch (e) {}
+        return writeProgress(SCORE_PROGRESS_STORAGE_KEY, map || {});
       }
 
       function getLessonScoreProgress(lessonId) {
@@ -10340,8 +10656,13 @@
         if (sp.isPlaying) {
           const ctx = getOrCreatePianoAudioCtx();
           if (ctx) {
+            // Notes already scheduled on the old clock would sound at the wrong
+            // time (or twice) after re-basing. Cancel them and reschedule from
+            // the current beat.
+            cancelScorePianoVoices();
             sp.playheadStartBeat = sp.currentBeat;
             sp.playbackStartAudioTime = ctx.currentTime;
+            sp.nextNoteIdx = scoreNoteIndexAtOrAfter(sp.notes, sp.currentBeat);
             sp.nextClickBeat = Math.ceil(sp.currentBeat);
           }
         }
@@ -10490,10 +10811,10 @@
           // 1. Count-in phase
           if (sp.countInPhase) {
             const countInElapsed = now - sp.countInStartTime;
-            const currentCountBeat = Math.floor(countInElapsed / beatSec) + 1;
+            const currentCountBeat = Math.max(1, Math.floor(countInElapsed / beatSec) + 1);
             if (currentCountBeat !== sp.countInBeat && currentCountBeat <= sp.countInTotal) {
               sp.countInBeat = currentCountBeat;
-              const countInBanner = document.getElementById("score-countin-banner");
+              const countInBanner = ensureScoreCountInBanner();
               if (countInBanner) {
                 countInBanner.textContent = `⏳ ${t("practice.scoreCountInStatus", { beat: sp.countInBeat, total: sp.countInTotal })}`;
               }
@@ -10542,7 +10863,7 @@
             if (soundNote) {
               const noteAudioTime = sp.playbackStartAudioTime + ((n.startBeat - sp.playheadStartBeat) * beatSec);
               const durSec = Math.max(0.18, n.durationBeats * beatSec);
-              playPianoNoteSound(n.pitch, durSec, noteAudioTime);
+              playScorePianoNoteSound(n.pitch, durSec, noteAudioTime);
             }
             sp.nextNoteIdx++;
           }
@@ -10624,13 +10945,17 @@
             }
             if (sp.loopEnabled) {
               const loopStartBeat = sp.measureStartBeats[sp.loopStartBar] || 0;
+              // Scheduled notes from the previous pass must not bleed into the
+              // new pass; only the loop-owned score voices are canceled here.
+              cancelScorePianoVoices();
               // Set playbackStartAudioTime to the EXACT audio time of the loop end (not now)
               const exactLoopEndTime = sp.playbackStartAudioTime + ((loopEndBeat - sp.playheadStartBeat) * beatSec);
               sp.playbackStartAudioTime = exactLoopEndTime;
               sp.playheadStartBeat = loopStartBeat;
               sp.currentBeat = loopStartBeat;
-              sp.nextNoteIdx = sp.notes.findIndex((n) => n.startBeat >= loopStartBeat - 0.05);
-              if (sp.nextNoteIdx === -1) sp.nextNoteIdx = 0;
+              // The loop restarts exactly at its first beat; a note just before the
+              // loop start belongs to the previous pass and must not sound again.
+              sp.nextNoteIdx = scoreNoteIndexAtOrAfter(sp.notes, loopStartBeat);
               sp.nextClickBeat = Math.ceil(loopStartBeat);
               advanceScoreCursorToBeat(loopStartBeat);
             } else {
@@ -10651,6 +10976,8 @@
 
         if (sp.isPlaying) {
           // Pause
+          cancelScorePianoVoices();
+          cancelPercussionVoices();
           if (sp.schedulerTimer) clearInterval(sp.schedulerTimer);
           sp.schedulerTimer = null;
           sp.isPlaying = false;
@@ -10671,9 +10998,12 @@
         // Start / Resume
         const currentBpm = Math.max(20, Math.min(200, Number(sp.bpm) || 80));
         const beatSec = 60 / currentBpm;
+        // A resume continues where playback paused; it must not replay a full
+        // count-in, and it must not re-schedule the note already sounding.
+        const resumingFromPause = sp.isPaused && sp.currentBeat > 0;
 
         let startBeat = 0;
-        if (sp.isPaused && sp.currentBeat > 0) {
+        if (resumingFromPause) {
           startBeat = sp.currentBeat;
         } else if (sp.loopEnabled) {
           startBeat = sp.measureStartBeats[sp.loopStartBar] || 0;
@@ -10688,19 +11018,22 @@
         }
         sp.playheadStartBeat = startBeat;
         sp.currentBeat = startBeat;
-        sp.nextNoteIdx = sp.notes.findIndex((n) => n.startBeat >= startBeat - 0.05);
-        if (sp.nextNoteIdx === -1) sp.nextNoteIdx = 0;
+        sp.nextNoteIdx = scoreNoteIndexAtOrAfter(sp.notes, startBeat);
         sp.nextClickBeat = Math.ceil(startBeat);
 
         advanceScoreCursorToBeat(startBeat);
 
-        if (sp.countInEnabled && !sp.isPaused) {
+        if (sp.countInEnabled && !resumingFromPause) {
           sp.countInPhase = true;
           sp.countInStartTime = ctx.currentTime + 0.05;
           sp.countInTotal = 4;
           sp.countInBeat = 1;
 
-          // Schedule 4 count-in clicks
+          // Show the countdown immediately, then schedule 4 count-in clicks.
+          const countInBanner = ensureScoreCountInBanner();
+          if (countInBanner) {
+            countInBanner.textContent = `⏳ ${t("practice.scoreCountInStatus", { beat: 1, total: sp.countInTotal })}`;
+          }
           for (let b = 0; b < sp.countInTotal; b++) {
             playMetronomeClickSound(b === 0, sp.countInStartTime + (b * beatSec));
           }
@@ -11063,6 +11396,9 @@
           // Update UI frame
           if (sp.waitMode) {
             buildScoreWaitSteps();
+            // Entering wait mode while the score was still loading must not
+            // leave the exercise permanently marked as done.
+            applyScoreWaitState();
             syncScoreWaitCursorAndPiano(false);
           }
           updateScoreControlsDOM();
@@ -13047,6 +13383,7 @@
          LIBRARY SCREEN (My Lessons + Practice Tools + Teachers Section)
          ========================================================================== */
       function startStandaloneMetronomeLoop() {
+        cancelPercussionVoices();
         if (ui.metronomeTimerId) {
           clearInterval(ui.metronomeTimerId);
           ui.metronomeTimerId = null;
@@ -13081,6 +13418,7 @@
             return;
           }
           const now = ctx.currentTime;
+          nextClickIdx = nextLiveClickIndex(startAudioTime, clickStepSec, nextClickIdx, now);
           while (startAudioTime + nextClickIdx * clickStepSec <= now + LOOKAHEAD_SEC) {
             const clickTime = startAudioTime + nextClickIdx * clickStepSec;
             const beatInBar = nextClickIdx % beatsPerBar;
@@ -13105,6 +13443,7 @@
 
       function toggleStandaloneMetronome() {
         if (ui.metronomeRunning) {
+          cancelPercussionVoices();
           if (ui.metronomeTimerId) {
             clearInterval(ui.metronomeTimerId);
             ui.metronomeTimerId = null;
@@ -13525,6 +13864,10 @@
                   <button type="button" class="btn-pill btn-surface btn-block" data-action="open-modal" data-modal="about">
                     ${escapeHtml(t("profile.aboutBtn"))}
                   </button>
+                  <button type="button" class="btn-pill btn-surface btn-block" data-action="export-local-progress">
+                    ${escapeHtml(state.lang === "fa" ? "دریافت فایل پشتیبان پیشرفت" : "Download progress backup")}
+                  </button>
+                  <p style="font-size:0.78rem;color:var(--muted);">${escapeHtml(state.lang === "fa" ? "فایل خصوصی است و ممکن است نام و ایمیل داشته باشد؛ آن را عمومی نکن. بازیابی خودکار هنوز پشتیبانی نمی‌شود." : "Keep this private file secure; it may contain your name and email. Automatic restore is not yet supported.")}</p>
                   <button type="button" class="btn-pill btn-outline btn-block" style="color:var(--primary);border-color:var(--primary);" data-action="open-modal" data-modal="reset">
                     ${escapeHtml(t("profile.resetBtn"))}
                   </button>
@@ -13650,7 +13993,7 @@
           ? `<div class="toast-banner" role="status">${escapeHtml(ui.toastMessage)}</div>`
           : "";
 
-        root.innerHTML = screenHtml + renderModal() + toastHtml;
+        root.innerHTML = progressWarningHtml() + screenHtml + renderModal() + toastHtml;
         requestAnimationFrame(() => centerTargetKeyInScroll(false));
         requestAnimationFrame(() => maybeMountScorePlayer());
       }
@@ -14046,7 +14389,7 @@
             syncMultiPracticeState(lesson);
             const choice = btn.getAttribute("data-choice");
             const mp = ui.multiPractice;
-            if (mp.earAnswered || mp.earDone) break;
+            if (!mp.earReady || mp.earPlayback || mp.earAnswered || mp.earDone) break;
             const curChallenge = mp.earChallenges[mp.earRoundIdx];
             if (!curChallenge) break;
             mp.earSelected = choice;
@@ -14072,6 +14415,8 @@
             const lesson = getActivePracticeContextLesson();
             if (!lesson) break;
             const mp = ui.multiPractice;
+            if (!mp.earAnswered || mp.earDone) break;
+            cancelEarPlayback();
             if (mp.earRoundIdx + 1 < mp.earChallenges.length) {
               mp.earRoundIdx += 1;
               mp.earSelected = null;
@@ -14504,27 +14849,32 @@
             render();
             break;
 
+          case "export-local-progress":
+            exportLocalProgress();
+            break;
+
           case "confirm-reset": {
             stopPianoWatchDemo();
             stopMultiPracticeTimers();
             const keepLang = state.lang;
             try {
-              window.localStorage.removeItem(STORAGE_KEY);
-              const keysToRemove = [];
-              for (let i = 0; i < window.localStorage.length; i++) {
-                const k = window.localStorage.key(i);
-                if (k && k.toLowerCase().includes("musicher")) {
-                  keysToRemove.push(k);
-                }
+              // Explicitly confirmed reset of known Musicher keys only.
+              for (const key of [STORAGE_KEY, HABIT_STORAGE_KEY, SCORE_PROGRESS_STORAGE_KEY,
+                "musicher_instrument", "musicher_synth_patch", "musicher_synth_preset"]) {
+                window.localStorage.removeItem(key);
               }
-              for (const k of keysToRemove) {
-                window.localStorage.removeItem(k);
+              progressSnapshots.clear();
+              for (const key of [STORAGE_KEY, HABIT_STORAGE_KEY, SCORE_PROGRESS_STORAGE_KEY]) {
+                progressSnapshots.set(key, { raw: null, error: null });
               }
             } catch (err) {
-              // Ignore storage error
+              progressIssue(STORAGE_KEY, "unavailable");
+              ui.modal = null;
+              render();
+              break;
             }
             state = {
-              ...DEFAULT_STATE,
+              ...cloneProgress(DEFAULT_STATE),
               lang: keepLang,
               activeCourseId: "piano",
               courseProgress: {},
@@ -15020,6 +15370,30 @@
           }, 950);
         }
       }
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) return;
+        const mp = ui.multiPractice;
+        const sp = ui.scorePlayer;
+        const isRhythmDemo = mp.playingDemo && getPracticeType(getActivePracticeContextLesson()?.practice) === "rhythm-tap";
+        if (
+          mp.earPlayback || ui.metronomeRunning || isRhythmDemo ||
+          mp.rhythmPhase === "countin" || mp.rhythmPhase === "active" ||
+          sp.isPlaying || sp.isPaused || ui.pianoPractice.watchPlaying
+        ) {
+          // Same hidden-page policy as rhythm/ear: a hidden page must not keep
+          // scheduling audio. stopPianoWatchDemo also clears the multiPractice
+          // timers and the score scheduler.
+          stopPianoWatchDemo();
+          // A mid-piece score position stays resumable, like an ordinary pause.
+          if (sp.currentBeat > 0.05) sp.isPaused = true;
+          if (getPracticeType(getActivePracticeContextLesson()?.practice) === "score") {
+            updateScoreControlsDOM();
+          } else {
+            render();
+          }
+        }
+      });
 
       bootstrapApp();
     </script>

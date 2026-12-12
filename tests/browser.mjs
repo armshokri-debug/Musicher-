@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:http';
+import {mkdtemp,readFile,rm,stat} from 'node:fs/promises';
+import {join,resolve,extname,sep} from 'node:path';
+import {tmpdir} from 'node:os';
+
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,label,ms=20000){
+  const end=Date.now()+ms;
+  do{try{const x=await fn();if(x)return x}catch{}await delay(100)}while(Date.now()<end);
+  throw Error('Timeout: '+label);
+}
+const dir=resolve('dist');
+const prefix='/Musicher-/';
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.jpeg':'image/jpeg','.png':'image/png','.ttf':'font/ttf','.musicxml':'application/xml'};
+const server=createServer(async(req,res)=>{
+  try{
+    const path=new URL(req.url,'http://localhost').pathname;
+    if(!path.startsWith(prefix)){res.writeHead(404).end();return}
+    const file=resolve(dir,decodeURIComponent(path.slice(prefix.length))||'index.html');
+    if(!file.startsWith(dir+sep)||!(await stat(file)).isFile()){res.writeHead(404).end();return}
+    res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-store'});
+    res.end(await readFile(file));
+  }catch{res.writeHead(404).end()}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const url='http://127.0.0.1:'+server.address().port+prefix;
+const profile=await mkdtemp(join(tmpdir(),'musicher-browser-'));
+let chrome,ws;const pending=new Map();let sequence=0;const errors=[];
+try{
+  assert.ok(process.env.MUSICHER_CHROME,'Chrome executable required');
+  chrome=spawn(process.env.MUSICHER_CHROME,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+  const port=await until(async()=>Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]),'Chrome debug port');
+  const target=await until(async()=>(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page'),'Chrome tab');
+  ws=new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true})});
+  ws.addEventListener('message',event=>{
+    const msg=JSON.parse(event.data);
+    if(msg.id){const p=pending.get(msg.id);if(p){pending.delete(msg.id);clearTimeout(p.timer);msg.error?p.reject(Error(msg.error.message)):p.resolve(msg.result)}}
+    else if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);
+  });
+  function send(method,params={}){
+    return new Promise((resolve,reject)=>{
+      const id=++sequence;
+      const timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout '+method))},20000);
+      pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));
+    });
+  }
+  async function evaluate(expression){
+    const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});
+    if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);
+    return result.result.value;
+  }
+  await send('Runtime.enable');await send('Page.enable');
+  await send('Page.navigate',{url});
+  await until(()=>evaluate('typeof COURSES!=="undefined"&&ui.screen==="welcome"&&COURSE_LESSONS.piano.length===37&&COURSE_LESSONS.rhythm.length===12&&COURSE_LESSONS.ear.length===10'),'bilingual boot');
+  assert.equal(await evaluate('document.documentElement.dir'),'rtl');
+  await evaluate('document.querySelector("[data-action=toggle-lang]").click()');
+  assert.equal(await evaluate('document.documentElement.dir'),'ltr');
+  // Synthetic local-only learner. Exercise the actual save/load and course UI.
+  await evaluate('state.onboardingComplete=true;ui.screen="home";saveState();render();');
+  await evaluate('recordLessonCompletion(1);render();');
+  assert.equal(await evaluate('state.completedLessons.includes(1)'),true);
+  await evaluate('document.querySelector("[data-action=nav-tab][data-tab=path]").click()');
+  assert.equal(await evaluate('ui.screen'),'path');
+  await evaluate('document.querySelector("[data-action=select-course][data-course-id=rhythm]").click()');
+  assert.equal(await evaluate('state.activeCourseId'),'rhythm');
+  assert.equal(await evaluate('state.completedLessons.includes(1)'),false);
+  await evaluate('markLessonPracticeCompleted({id:1});recordLessonCompletion(2);render();');
+  await evaluate('document.querySelector("[data-action=select-course][data-course-id=piano]").click()');
+  assert.equal(await evaluate('isLessonPracticeCompleted({id:1})'),false);
+  assert.equal(await evaluate('state.completedLessons.includes(1)'),true);
+  await send('Page.reload');
+  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&COURSE_LESSONS.ear.length===10'),'reload');
+  assert.equal(await evaluate('state.courseProgress.rhythm.completedLessons.includes(2)&&state.courseProgress.piano.completedLessons.includes(1)'),true);
+  console.log('PASS: 59 lessons, RTL/LTR, course switch, persisted course isolation');
+  // Reserve the same missed day twice and complete after that rest day.
+  await evaluate(`(()=>{const d=parseDateKey(getLocalDateKey());d.setDate(d.getDate()-2);state.lastCompletedDate=getLocalDateKey(d);state.streakCount=5;state.freeDayUsedWeekKey=null;const h=loadHabitState();h.freeDaysUsed={};saveHabitState(h);evaluateStreakOnLoad();evaluateStreakOnLoad()})()`);
+  assert.equal(await evaluate('state.streakCount'),5);
+  await evaluate('recordLessonCompletion(2)');
+  assert.equal(await evaluate('state.streakCount'),6);
+  console.log('PASS: free-day reservation is idempotent and completion retains streak');
+  // Real Web Audio nodes in Chrome, no hardware-latency claim.
+  await evaluate('setActiveCourse("rhythm");ui.screen="lesson";ui.activeLessonId=1;ui.multiPractice.lessonKey=null;render();unlockPianoAudio()');
+  await until(()=>evaluate('getOrCreatePianoAudioCtx()?.state==="running"'),'audio context');
+  await evaluate('startRhythmDemo()');
+  await until(()=>evaluate('percussionVoices.size>0'),'scheduled rhythm audio');
+  await evaluate('stopMultiPracticeTimers()');
+  assert.equal(await evaluate('percussionVoices.size===0&&ui.multiPractice.rhythmSchedulerTimer===null&&!ui.multiPractice.playingDemo'),true);
+  assert.equal(await evaluate('(()=>{const ctx=getOrCreatePianoAudioCtx();playMetronomeClickSound(true,ctx.currentTime-1);return percussionVoices.size})()'),0);
+  await evaluate('(()=>{const lesson=getActivePracticeContextLesson();const mp=ui.multiPractice;mp.rhythmResults=parseRhythmPattern(lesson.practice.pattern).events.map(e=>({grade:e.kind==="rest"?"rest-ok":"perfect",errorMs:0}));finalizeRhythmExercise(lesson)})()');
+  assert.equal(await evaluate('state.rhythmBestByLesson["rhythm-1"]'),100);
+  await evaluate('setActiveCourse("piano");ui.screen="home";render()');
+  await send('Page.reload');
+  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&COURSE_LESSONS.ear.length===10'),'score reload');
+  assert.equal(await evaluate('state.rhythmBestByLesson["rhythm-1"]'),100);
+  console.log('PASS: real audio context, rhythm cancellation, stale sound rejection and persisted rhythm best score');
+  // Actual ear practice UI and Web Audio clock, not mocked scoring.
+  await evaluate('setActiveCourse("ear");ui.screen="lesson";ui.activeLessonId=1;ui.lessonStepIndex=0;ui.multiPractice.lessonKey=null;render()');
+  const allLocked='[...document.querySelectorAll("[data-action=mp-ear-answer]")].every(b=>b.disabled)&&document.querySelectorAll("[data-action=mp-ear-answer]").length>0';
+  const clickAnswer='document.querySelector("[data-action=mp-ear-answer][data-choice="+ui.multiPractice.earChallenges[ui.multiPractice.earRoundIdx].answer+"]").click()';
+  assert.equal(await evaluate(allLocked),true);
+  // Dispatch a synthetic event even on a disabled button: handler must also refuse.
+  await evaluate('document.querySelector("[data-action=mp-ear-answer]").dispatchEvent(new MouseEvent("click",{bubbles:true}))');
+  assert.equal(await evaluate('ui.multiPractice.earScore===0&&!ui.multiPractice.earAnswered'),true);
+  await evaluate('document.querySelector("[data-action=mp-ear-play]").click()');
+  assert.equal(await evaluate(allLocked),true);
+  await until(()=>evaluate('Boolean(ui.multiPractice.earPlayback?.voices.length)'),"ear voices scheduled");
+  // Cancel midway; stale timers must not unlock the question.
+  await evaluate('stopMultiPracticeTimers();refreshLessonPianoMount(false)');
+  await delay(3000);
+  assert.equal(await evaluate(allLocked),true);
+  assert.equal(await evaluate('!ui.multiPractice.earReady&&!ui.multiPractice.earPlayback'),true);
+  await evaluate('document.querySelector("[data-action=mp-ear-play]").click()');
+  await until(()=>evaluate('ui.multiPractice.earReady&&!ui.multiPractice.earPlayback'),"complete ear audio");
+  assert.equal(await evaluate(allLocked),false);
+  await evaluate(clickAnswer);
+  assert.equal(await evaluate('ui.multiPractice.earAnswered&&ui.multiPractice.earScore===1'),true);
+  await evaluate('document.querySelector("[data-action=mp-ear-next]").click()');
+  assert.equal(await evaluate('ui.multiPractice.earRoundIdx===1&&!ui.multiPractice.earReady'),true);
+  assert.equal(await evaluate(allLocked),true);
+  await evaluate('stopMultiPracticeTimers();ui.activeLessonId=9;ui.multiPractice.lessonKey=null;render()');
+  assert.equal(await evaluate(allLocked),true);
+  await evaluate('document.querySelector("[data-action=mp-ear-play]").click()');
+  await until(()=>evaluate('ui.multiPractice.earReady'),"quarter-tone round completes");
+  await evaluate(clickAnswer);
+  assert.equal(await evaluate('ui.multiPractice.earScore===1'),true);
+  await evaluate('stopMultiPracticeTimers();setActiveCourse("piano");ui.screen="home";render()');
+  console.log('PASS: ear answers locked until audio-clock completion, canceled rounds stay locked, next round reset and koron playback');
+  // Hidden page must stop score playback (same policy as rhythm/ear) and stay resumable.
+  await evaluate('setActiveCourse("piano");ui.screen="lesson";ui.activeLessonId=37;ui.lessonStepIndex=0;ui.scorePlayer.lessonKey=null;render()');
+  await until(()=>evaluate('ui.scorePlayer.osmdReady'),'score mounted');
+  await evaluate('toggleScorePlayback()');
+  assert.equal(await evaluate('ui.scorePlayer.isPlaying'),true);
+  await until(()=>evaluate('ui.scorePlayer.currentBeat>0.05'),'score playback started');
+  await evaluate('Object.defineProperty(document,"hidden",{configurable:true,get:()=>true});document.dispatchEvent(new Event("visibilitychange"))');
+  assert.equal(await evaluate('ui.scorePlayer.isPlaying'),false);
+  assert.equal(await evaluate('ui.scorePlayer.isPaused'),true);
+  const beatAtHide=await evaluate('ui.scorePlayer.currentBeat');
+  assert.ok(beatAtHide>0.05);
+  await evaluate('Object.defineProperty(document,"hidden",{configurable:true,get:()=>false});document.dispatchEvent(new Event("visibilitychange"))');
+  await evaluate('toggleScorePlayback()');
+  assert.equal(await evaluate('ui.scorePlayer.isPlaying'),true);
+  assert.ok(await evaluate('ui.scorePlayer.currentBeat')>0.04,'resume keeps the hidden-time beat');
+  await evaluate('stopScorePlayer(false);ui.screen="home";render()');
+  console.log('PASS: hidden page stops score playback and play resumes from the same beat');
+  await evaluate('ui.screen="profile";render();');
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=export-local-progress]"))'),true);
+  const backup=await evaluate('createLocalProgressBackup()');
+  assert.equal(backup.schemaVersion,2);
+  assert.ok(JSON.parse(backup.stored.musicher_app_state_v3).courseProgress.piano.completedLessons.includes(2));
+  // Simulate another tab having changed the key after this tab loaded.
+  await evaluate('localStorage.setItem(STORAGE_KEY,JSON.stringify({...state,userName:"newer"}));state.userName="stale";saveState();render()');
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem(STORAGE_KEY)).userName'),'newer');
+  assert.equal(await evaluate('createLocalProgressBackup().pending[STORAGE_KEY].userName'),'stale');
+  assert.equal(await evaluate('Boolean(document.querySelector("[role=alert] [data-action=export-local-progress]"))'),true);
+  await evaluate('localStorage.setItem(STORAGE_KEY,"{corrupt");localStorage.setItem(HABIT_STORAGE_KEY,"[bad");');
+  await send('Page.reload');
+  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="welcome"&&Boolean(document.querySelector("[role=alert]"))'),'corrupt recovery');
+  assert.equal(await evaluate('localStorage.getItem(STORAGE_KEY)'),'{corrupt');
+  assert.equal(await evaluate('localStorage.getItem(HABIT_STORAGE_KEY)'),'[bad');
+  assert.deepEqual(errors,[]);
+  console.log('PASS: backup data, conflict protection and corrupt record preservation in actual browser');
+}finally{
+  if(ws)ws.close();
+  if(chrome){chrome.kill();await delay(500)}
+  await new Promise(r=>server.close(r));
+  await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+}
