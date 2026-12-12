@@ -27,6 +27,12 @@ jobs:
         run: node --test tests/progress.test.mjs
       - name: Verify rhythm timing and audio lifecycle
         run: node --test tests/rhythm.test.mjs
+      - name: Verify audio resume after iOS interruption
+        run: node --test tests/audio-resume.test.mjs
+      - name: Verify wait mode while the score is loading
+        run: node --test tests/score-wait-loading.test.mjs
+      - name: Verify scheduled score voice lifecycle
+        run: node --test tests/score-voice-lifecycle.test.mjs
       - name: Build application
         run: npm run build
       - name: Verify packaged curriculum and locale data

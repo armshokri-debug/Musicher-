@@ -128,6 +128,23 @@ try{
   assert.equal(await evaluate('ui.multiPractice.earScore===1'),true);
   await evaluate('stopMultiPracticeTimers();setActiveCourse("piano");ui.screen="home";render()');
   console.log('PASS: ear answers locked until audio-clock completion, canceled rounds stay locked, next round reset and koron playback');
+  // Hidden page must stop score playback (same policy as rhythm/ear) and stay resumable.
+  await evaluate('setActiveCourse("piano");ui.screen="lesson";ui.activeLessonId=37;ui.lessonStepIndex=0;ui.scorePlayer.lessonKey=null;render()');
+  await until(()=>evaluate('ui.scorePlayer.osmdReady'),'score mounted');
+  await evaluate('toggleScorePlayback()');
+  assert.equal(await evaluate('ui.scorePlayer.isPlaying'),true);
+  await until(()=>evaluate('ui.scorePlayer.currentBeat>0.05'),'score playback started');
+  await evaluate('Object.defineProperty(document,"hidden",{configurable:true,get:()=>true});document.dispatchEvent(new Event("visibilitychange"))');
+  assert.equal(await evaluate('ui.scorePlayer.isPlaying'),false);
+  assert.equal(await evaluate('ui.scorePlayer.isPaused'),true);
+  const beatAtHide=await evaluate('ui.scorePlayer.currentBeat');
+  assert.ok(beatAtHide>0.05);
+  await evaluate('Object.defineProperty(document,"hidden",{configurable:true,get:()=>false});document.dispatchEvent(new Event("visibilitychange"))');
+  await evaluate('toggleScorePlayback()');
+  assert.equal(await evaluate('ui.scorePlayer.isPlaying'),true);
+  assert.ok(await evaluate('ui.scorePlayer.currentBeat')>0.04,'resume keeps the hidden-time beat');
+  await evaluate('stopScorePlayer(false);ui.screen="home";render()');
+  console.log('PASS: hidden page stops score playback and play resumes from the same beat');
   await evaluate('ui.screen="profile";render();');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=export-local-progress]"))'),true);
   const backup=await evaluate('createLocalProgressBackup()');
