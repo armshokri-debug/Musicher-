@@ -106,6 +106,19 @@ try{
   assert.equal(await evaluate('ui.multiPractice.rhythmPhase==="idle"&&ui.multiPractice.rhythmClock===null&&ui.multiPractice.rhythmSchedulerTimer===null'),true);
   await evaluate('Object.defineProperty(document,"hidden",{configurable:true,get:()=>false});document.dispatchEvent(new Event("visibilitychange"))');
   console.log('PASS: actual rhythm calibration start/cancel and presentation clock interruption');
+  // Complete calibration with deterministic synthetic samples in a real
+  // running context, then verify explicit opt-in and local persistence.
+  await evaluate('document.querySelector("[data-action=mp-rhythm-calibrate]").click()');
+  await until(()=>evaluate('Boolean(ui.multiPractice.rhythmCalibrationRun)'),"second calibration");
+  await evaluate('(()=>{const run=ui.multiPractice.rhythmCalibrationRun;for(let i=RHYTHM_CAL_WARMUP;i<RHYTHM_CAL_CLICKS;i++)rhythmCalibrationTap(run.samples,run.start,run.start+i*RHYTHM_CAL_STEP+0.075);run.input="keyboard"})()');
+  await until(()=>evaluate('Boolean(ui.multiPractice.rhythmAlignmentCandidate)'),"completed calibration",18000);
+  assert.equal(await evaluate('state.rhythmCalibration.residualMs===75&&state.rhythmCalibration.samples===8&&ui.multiPractice.rhythmManualAlignment===null'),true);
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem(STORAGE_KEY)).rhythmCalibration.residualMs'),75);
+  await evaluate('document.querySelector("[data-action=mp-rhythm-alignment]").click()');
+  assert.equal(await evaluate('ui.multiPractice.rhythmManualAlignment.residualMs'),75);
+  await evaluate('invalidateRhythmTiming()');
+  assert.equal(await evaluate('ui.multiPractice.rhythmManualAlignment===null&&ui.multiPractice.rhythmAlignmentCandidate===null'),true);
+  console.log('PASS: completed calibration with synthetic samples, explicit opt-in, persisted summary and invalidation');
   await evaluate('startRhythmDemo()');
   await until(()=>evaluate('percussionVoices.size>0'),'scheduled rhythm audio');
   await evaluate('stopMultiPracticeTimers()');
@@ -117,7 +130,8 @@ try{
   await send('Page.reload');
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&COURSE_LESSONS.ear.length===10'),'score reload');
   assert.equal(await evaluate('state.rhythmBestByLesson["rhythm-1"]'),100);
-  console.log('PASS: real audio context, rhythm cancellation, stale sound rejection and persisted rhythm best score');
+  assert.equal(await evaluate('state.rhythmCalibration.residualMs===75&&ui.multiPractice.rhythmManualAlignment===null'),true);
+  console.log('PASS: real audio context, rhythm cancellation, stale sound rejection and persisted rhythm best score and alignment summary');
   // Actual ear practice UI and Web Audio clock, not mocked scoring.
   await evaluate('setActiveCourse("ear");ui.screen="lesson";ui.activeLessonId=1;ui.lessonStepIndex=0;ui.multiPractice.lessonKey=null;render()');
   const allLocked='[...document.querySelectorAll("[data-action=mp-ear-answer]")].every(b=>b.disabled)&&document.querySelectorAll("[data-action=mp-ear-answer]").length>0';

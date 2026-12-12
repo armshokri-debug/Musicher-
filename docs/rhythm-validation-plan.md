@@ -34,3 +34,6 @@ Read all 12 practice patterns; structural consistency only, not educator sign-of
 | 11 | Two complete 5/8 measures; no 7/8 practice. 7/8 grouping requires three groups (e.g. 2+2+3), not simply 2+3. Review title/content and accents before certification. |
 | 12 | Two complete 4/4 measures; confirm mixed-rest transfer and assessment rubric. |
 Teacher sign-off per lesson and bilingual comprehension testing remain required. Do not publish unreviewed new Persian repertoire.
+
+## Software validation receipt
+Commit 16855726396a4f37fb8f9f0a97fe489d746f62c3 passed full product CI run 48974733827 (including real Chromium start/cancel, assessment clock and interruption tests). Follow-up adds full calibration completion with synthetic samples in real browser context, explicit opt-in, stored summary, invalidation and reload test; pending its own CI. Keyboard controls retain normal Space activation. No hardware measurements or teacher sign-off.

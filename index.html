@@ -8208,6 +8208,11 @@
         const busy = mp.rhythmStarting || ["active", "countin"].includes(mp.rhythmPhase);
         const candidate = mp.rhythmAlignmentCandidate;
         const manual = mp.rhythmManualAlignment;
+        const saved = state.rhythmCalibration;
+        const savedValid = saved && Number.isInteger(saved.residualMs) && Math.abs(saved.residualMs) <= 300 &&
+          Number.isInteger(saved.spreadMs) && saved.spreadMs >= 0 && saved.spreadMs <= 40 &&
+          Number.isInteger(saved.samples) && saved.samples >= 6 && saved.samples <= 8 &&
+          ["timestamp", "reported", "output-only", "uncompensated"].includes(saved.mode);
         const mode = run?.clock.mode || mp.rhythmClock?.mode;
         return `<div style="font-size:0.8rem;line-height:1.55;margin:8px 0;">
           <div>${escapeHtml(rhythmTimingLabel(mode))}${mp.rhythmClock?.residualMs ? ` · ${escapeHtml(rhythmText("اصلاح شخصی", "Personal alignment"))}: ${mp.rhythmClock.residualMs} ms` : ""}</div>
@@ -8215,6 +8220,7 @@
           ${run ? `<p role="status">${escapeHtml(rhythmText("۴ کلیک اول را گوش کن، سپس با ۸ کلیک بعدی هم‌زمان ضربه بزن.", "Listen to the first 4 clicks, then tap with the next 8."))} (${Object.keys(run.samples).length}/8)</p><button class="vpiano-pill-btn" type="button" data-action="mp-rhythm-calibration-cancel">${escapeHtml(rhythmText("لغو تنظیم", "Cancel calibration"))}</button>`
             : `<button class="vpiano-pill-btn" type="button" data-action="mp-rhythm-calibrate" ${busy ? "disabled" : ""}>${escapeHtml(rhythmText("تنظیم زمان‌بندی ضربه", "Calibrate tap timing"))}</button>`}
           ${candidate && !run ? `<p>${escapeHtml(rhythmText("اختلاف شخصی (شامل خطای نوازنده):", "Personal offset (includes player bias):"))} ${candidate.residualMs} ms · MAD ${candidate.spreadMs} ms · n=${candidate.samples}</p><button class="vpiano-pill-btn" type="button" data-action="mp-rhythm-alignment" ${busy ? "disabled" : ""}>${escapeHtml(manual ? rhythmText("غیرفعال کردن اصلاح شخصی", "Disable personal alignment") : rhythmText("اعمال اصلاح شخصی در تمرین", "Apply personal alignment in practice"))}</button>` : ""}
+          ${savedValid && !run && !candidate ? `<p>${escapeHtml(rhythmText("آخرین تنظیم ذخیره‌شده (اعمال نشده):", "Last saved alignment (not applied):"))} ${saved.residualMs} ms. ${escapeHtml(rhythmText("برای خروجی فعلی دوباره تنظیم کن.", "Recalibrate for this output."))}</p>` : ""}
           ${mp.rhythmCalibrationNotice ? `<p role="status">${escapeHtml(mp.rhythmCalibrationNotice)}</p>` : ""}
         </div>`;
       }
@@ -15665,6 +15671,8 @@
         }
 
         if ((e.code === "Space" || e.key === " ") && document.querySelector(".rhythm-tap-pad")) {
+          // Other controls must retain normal keyboard activation.
+          if (e.target.closest?.("button,a,[role=button]") && !e.target.closest?.(".rhythm-tap-pad")) return;
           e.preventDefault();
           handleRhythmTapAction(e);
           return;
