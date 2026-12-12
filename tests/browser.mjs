@@ -91,6 +91,21 @@ try{
   // Real Web Audio nodes in Chrome, no hardware-latency claim.
   await evaluate('setActiveCourse("rhythm");ui.screen="lesson";ui.activeLessonId=1;ui.multiPractice.lessonKey=null;render();unlockPianoAudio()');
   await until(()=>evaluate('getOrCreatePianoAudioCtx()?.state==="running"'),'audio context');
+  // Real context + rendered calibration controls; synthetic timing samples are
+  // not evidence of physical device latency or a learner's actual accuracy.
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=mp-rhythm-calibrate]"))'),true);
+  await evaluate('document.querySelector("[data-action=mp-rhythm-calibrate]").click()');
+  await until(()=>evaluate('Boolean(ui.multiPractice.rhythmCalibrationRun)'),"calibration started");
+  assert.equal(await evaluate('percussionVoices.size>0&&ui.multiPractice.rhythmManualAlignment===null'),true);
+  await evaluate('document.querySelector("[data-action=mp-rhythm-calibration-cancel]").click()');
+  assert.equal(await evaluate('ui.multiPractice.rhythmCalibrationRun===null&&percussionVoices.size===0'),true);
+  await evaluate('document.querySelector("[data-action=mp-rhythm-start]").click()');
+  await until(()=>evaluate('Boolean(ui.multiPractice.rhythmClock)&&ui.multiPractice.rhythmPhase==="countin"'),"assessment presentation clock");
+  assert.equal(await evaluate('["timestamp","reported","output-only","uncompensated"].includes(ui.multiPractice.rhythmClock.mode)'),true);
+  await evaluate('Object.defineProperty(document,"hidden",{configurable:true,get:()=>true});document.dispatchEvent(new Event("visibilitychange"))');
+  assert.equal(await evaluate('ui.multiPractice.rhythmPhase==="idle"&&ui.multiPractice.rhythmClock===null&&ui.multiPractice.rhythmSchedulerTimer===null'),true);
+  await evaluate('Object.defineProperty(document,"hidden",{configurable:true,get:()=>false});document.dispatchEvent(new Event("visibilitychange"))');
+  console.log('PASS: actual rhythm calibration start/cancel and presentation clock interruption');
   await evaluate('startRhythmDemo()');
   await until(()=>evaluate('percussionVoices.size>0'),'scheduled rhythm audio');
   await evaluate('stopMultiPracticeTimers()');

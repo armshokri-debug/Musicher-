@@ -191,3 +191,7 @@ test('valid pending data can be recovered from a damaged saved backup into a cle
   assert.equal(commit(h,prepare(h,document,'pending')),true);
   assert.deepEqual(JSON.parse(h.data.get(key)).completedLessons,[7]);
 });
+
+test('optional calibration record survives local save and legacy backups without changing the format',()=>{
+  const h=harness({[key]:'{"completedLessons":[1]}' });h.run('loadState();state.rhythmCalibration={residualMs:80,spreadMs:12,samples:7,mode:"reported",input:"touch"};saveState()');assert.equal(JSON.parse(h.data.get(key)).rhythmCalibration.residualMs,80);const restored=harness();const doc={...backup,stored:{...backup.stored,[key]:h.data.get(key)}};assert.equal(commit(restored,prepare(restored,doc)),true);assert.equal(JSON.parse(restored.data.get(key)).rhythmCalibration.samples,7);
+});
