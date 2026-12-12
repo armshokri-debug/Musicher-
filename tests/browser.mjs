@@ -157,6 +157,17 @@ try{
   const backup=await evaluate('createLocalProgressBackup()');
   assert.equal(backup.schemaVersion,2);
   assert.ok(JSON.parse(backup.stored.musicher_app_state_v3).courseProgress.piano.completedLessons.includes(2));
+  // Real browser import preview and explicit confirmation, including a reload.
+  await evaluate('document.querySelector("[data-action=open-progress-restore]").click()');
+  await evaluate(`(()=>{const b=createLocalProgressBackup();const m=JSON.parse(b.stored[STORAGE_KEY]);m.userName="Restored learner";b.stored[STORAGE_KEY]=JSON.stringify(m);const input=document.querySelector("#restore-progress-file");const dt=new DataTransfer();dt.items.add(new File([JSON.stringify(b)],"backup.json",{type:"application/json"}));input.files=dt.files;input.dispatchEvent(new Event("change",{bubbles:true}))})()`);
+  await until(()=>evaluate('restoreFileText!==null'),"backup file loaded");
+  await evaluate('document.querySelector("[data-action=preview-progress-restore][data-choice=stored]").click()');
+  assert.equal(await evaluate('Boolean(restorePreview)&&JSON.parse(localStorage.getItem(STORAGE_KEY)).userName!=="Restored learner"'),true);
+  await evaluate('document.querySelector("[data-action=confirm-progress-restore]").click()');
+  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&state.userName==="Restored learner"'),"restored browser reload");
+  assert.equal(await evaluate('localStorage.getItem(RESTORE_JOURNAL_KEY)===null'),true);
+  await evaluate('ui.screen="profile";render()');
+  console.log('PASS: local backup file preview, explicit restore and reload');
   // Simulate another tab having changed the key after this tab loaded.
   await evaluate('localStorage.setItem(STORAGE_KEY,JSON.stringify({...state,userName:"newer"}));state.userName="stale";saveState();render()');
   assert.equal(await evaluate('JSON.parse(localStorage.getItem(STORAGE_KEY)).userName'),'newer');

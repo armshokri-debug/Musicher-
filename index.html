@@ -4770,6 +4770,156 @@
         }
       }
 
+      const RESTORE_JOURNAL_KEY = "musicher_restore_journal_v1";
+      const MAX_RESTORE_BYTES = 2 * 1024 * 1024;
+      function restoreKeys() {
+        return [STORAGE_KEY, HABIT_STORAGE_KEY, SCORE_PROGRESS_STORAGE_KEY];
+      }
+
+      function hasProgressRestoreJournal() {
+        try { return window.localStorage.getItem(RESTORE_JOURNAL_KEY) !== null; }
+        catch (err) { return false; }
+      }
+
+      function safeRestoreJson(value, depth = 0, budget = { nodes: 0 }) {
+        if (++budget.nodes > 100000 || depth > 32) throw new Error("Invalid backup size");
+        if (value === null || typeof value === "string" || typeof value === "boolean") return;
+        if (typeof value === "number" && Number.isFinite(value)) return;
+        if (Array.isArray(value)) {
+          for (const item of value) safeRestoreJson(item, depth + 1, budget);
+          return;
+        }
+        if (!progressRecord(value)) throw new Error("Invalid backup value");
+        for (const [key, child] of Object.entries(value)) {
+          if (["__proto__", "constructor", "prototype"].includes(key)) throw new Error("Unsafe backup key");
+          safeRestoreJson(child, depth + 1, budget);
+        }
+      }
+
+      function validateRestoreRecord(key, raw) {
+        if (raw === null) return;
+        if (typeof raw !== "string" || raw.length > MAX_RESTORE_BYTES) throw new Error("Invalid backup record");
+        const record = JSON.parse(raw);
+        safeRestoreJson(record);
+        const valid = key === STORAGE_KEY ? validMainProgress(record) :
+          key === HABIT_STORAGE_KEY ? validHabitProgress(record) :
+          key === SCORE_PROGRESS_STORAGE_KEY && progressRecord(record) && Object.values(record).every(progressRecord);
+        if (!valid) throw new Error("Invalid progress record");
+        if (key === STORAGE_KEY) {
+          for (const [field, initial] of Object.entries(DEFAULT_STATE)) {
+            if (!Object.hasOwn(record, field) || initial === null) continue;
+            const v = record[field];
+            if (Array.isArray(initial) ? !Array.isArray(v) :
+                typeof initial === "object" ? !progressRecord(v) : typeof initial !== typeof v) {
+              throw new Error("Invalid profile field");
+            }
+          }
+          for (const field of ["motivations", "teacherNotifyInstruments"]) {
+            if (record[field] && !record[field].every(v => typeof v === "string")) throw new Error("Invalid profile list");
+          }
+          if (record.advisorHistory && !record.advisorHistory.every(progressRecord)) throw new Error("Invalid advisor history");
+        }
+      }
+
+      function restoreRecordMap(map) {
+        if (!progressRecord(map) || Object.keys(map).length !== restoreKeys().length ||
+            !restoreKeys().every(key => Object.hasOwn(map, key))) throw new Error("Invalid record map");
+        for (const key of restoreKeys()) validateRestoreRecord(key, map[key]);
+        return map;
+      }
+
+      function buildRestoreTarget(raw, choice) {
+        if (typeof raw !== "string" || raw.length > MAX_RESTORE_BYTES || !["stored", "pending"].includes(choice))
+          throw new Error("Invalid backup");
+        const backup = JSON.parse(raw);
+        safeRestoreJson(backup);
+        if (!progressRecord(backup) || backup.schemaVersion !== 2 ||
+            !progressRecord(backup.stored) || !progressRecord(backup.pending) ||
+            !Array.isArray(backup.readFailures) ||
+            backup.readFailures.some(key => !restoreKeys().includes(key)) ||
+            [...Object.keys(backup.stored), ...Object.keys(backup.pending)].some(key => !restoreKeys().includes(key)))
+          throw new Error("Unsupported backup");
+        const target = {};
+        for (const key of restoreKeys()) {
+          if (choice === "pending" && Object.hasOwn(backup.pending, key)) target[key] = JSON.stringify(backup.pending[key]);
+          else if (choice === "pending" && key === STORAGE_KEY && progressRecord(backup.unsavedMainState))
+            target[key] = JSON.stringify(backup.unsavedMainState);
+          else {
+            if (backup.readFailures.includes(key) || !Object.hasOwn(backup.stored, key))
+              throw new Error("Backup read incomplete");
+            target[key] = backup.stored[key];
+          }
+        }
+        restoreRecordMap(target);
+        if (Object.values(target).every(raw => raw === null)) throw new Error("Empty backup");
+        return target;
+      }
+
+      function prepareProgressRestore(target) {
+        restoreRecordMap(target);
+        if (hasProgressRestoreJournal()) throw new Error("Restore already pending");
+        if ([...progressSnapshots.values()].some(entry => Object.hasOwn(entry, "pending")))
+          throw new Error("Unsaved current progress");
+        const before = Object.fromEntries(restoreKeys().map(key => [key, window.localStorage.getItem(key)]));
+        restoreRecordMap(before); // A damaged destination is never silently overwritten.
+        const after = Object.fromEntries(restoreKeys().map(key => [key, target[key] ?? before[key]]));
+        return { schemaVersion: 1, before, after };
+      }
+
+      function validateRestoreJournal(journal) {
+        if (!progressRecord(journal) || journal.schemaVersion !== 1 ||
+            Object.keys(journal).sort().join(",") !== "after,before,schemaVersion") throw new Error("Invalid restore journal");
+        restoreRecordMap(journal.before);
+        restoreRecordMap(journal.after);
+        for (const key of restoreKeys()) {
+          if (journal.before[key] !== null && journal.after[key] === null) throw new Error("Restore cannot delete records");
+        }
+        return journal;
+      }
+
+      function continueProgressRestore() {
+        const storage = window.localStorage;
+        const raw = storage.getItem(RESTORE_JOURNAL_KEY);
+        if (raw === null || raw.length > MAX_RESTORE_BYTES * 4) throw new Error("No valid restore journal");
+        const journal = validateRestoreJournal(JSON.parse(raw));
+        const check = () => {
+          if (storage.getItem(RESTORE_JOURNAL_KEY) !== raw) throw new Error("Restore changed externally");
+          for (const key of restoreKeys()) {
+            const current = storage.getItem(key);
+            if (current !== journal.before[key] && current !== journal.after[key]) throw new Error("Restore conflict");
+          }
+        };
+        check();
+        for (const key of restoreKeys()) {
+          check();
+          if (storage.getItem(key) !== journal.after[key]) storage.setItem(key, journal.after[key]);
+        }
+        check();
+        for (const key of restoreKeys()) {
+          if (storage.getItem(key) !== journal.after[key]) throw new Error("Incomplete restore");
+        }
+        storage.removeItem(RESTORE_JOURNAL_KEY);
+        return true;
+      }
+
+      function commitProgressRestore(journal) {
+        validateRestoreJournal(journal);
+        const storage = window.localStorage;
+        if (hasProgressRestoreJournal()) throw new Error("Restore already pending");
+        if ([...progressSnapshots.values()].some(entry => Object.hasOwn(entry, "pending")))
+          throw new Error("Unsaved current progress");
+        for (const key of restoreKeys()) {
+          if (storage.getItem(key) !== journal.before[key]) throw new Error("Restore preview stale");
+        }
+        const raw = JSON.stringify(journal);
+        if (raw.length > MAX_RESTORE_BYTES * 4) throw new Error("Restore journal too large");
+        // Durable preimage + target before any record write. Retain journal on
+        // quota/interruption/conflict and allow explicit idempotent continuation.
+        // localStorage is not a cross-tab CAS; close other tabs before restoring.
+        storage.setItem(RESTORE_JOURNAL_KEY, raw);
+        return continueProgressRestore();
+      }
+
       function writeProgress(key, value) {
         const previous = progressSnapshots.get(key);
         const fail = (reason) => {
@@ -4777,6 +4927,7 @@
           progressSnapshots.get(key).pending = cloneProgress(value);
           return false;
         };
+        if (hasProgressRestoreJournal()) return false;
         if (!previous || previous.error) return fail("unavailable");
         try {
           // Detect a changed record before writing; localStorage is not a cross-tab CAS.
@@ -4882,6 +5033,55 @@
         } catch (err) {
           showToast(state.lang === "fa" ? "دریافت نسخهٔ پشتیبان موفق نبود." : "Could not download backup.");
         }
+      }
+
+      let restoreFileText = null;
+      let restorePreview = null;
+      let restoreReadToken = 0;
+
+      function restoreLabel(fa, en) { return state.lang === "fa" ? fa : en; }
+
+      function renderRestoreDialog() {
+        const tr = restoreLabel;
+        return `
+          <div class="modal-backdrop" role="dialog" aria-modal="true">
+            <div class="modal-card">
+              <h2 class="serif-heading">${escapeHtml(tr("بازیابی پیشرفت", "Restore progress"))}</h2>
+              <p>${escapeHtml(tr("فایل خصوصی نسخه ۲ را انتخاب کن. برای جلوگیری از تعارض، تب‌های دیگر Musicher را ببند. ابتدا از داده‌های فعلی نسخه پشتیبان بگیر.", "Choose a private version-2 backup. Close other Musicher tabs to avoid conflicts. Back up your current data first."))}</p>
+              <button class="btn-pill btn-surface btn-block" type="button" data-action="export-local-progress">${escapeHtml(tr("دریافت پشتیبان فعلی", "Download current backup"))}</button>
+              <label for="restore-progress-file">${escapeHtml(tr("فایل پشتیبان", "Backup file"))}</label>
+              <input id="restore-progress-file" type="file" accept=".json,application/json" class="m-input" />
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+                <button type="button" class="btn-pill btn-surface" data-action="preview-progress-restore" data-choice="stored" ${restoreFileText === null ? "disabled" : ""}>${escapeHtml(tr("پیش‌نمایش داده ذخیره‌شده", "Preview saved records"))}</button>
+                <button type="button" class="btn-pill btn-surface" data-action="preview-progress-restore" data-choice="pending" ${restoreFileText === null ? "disabled" : ""}>${escapeHtml(tr("پیش‌نمایش تغییرات ذخیره‌نشده", "Preview unsaved changes"))}</button>
+                ${restorePreview ? `<p role="status">${escapeHtml(tr("تعداد رکوردهای قابل تغییر: ", "Records to replace or add: ") + restoreKeys().filter(key => restorePreview.before[key] !== restorePreview.after[key]).length)}. ${escapeHtml(tr("رکوردهای غایب در فایل حذف نمی‌شوند. با تأیید، مقادیر موجودِ انتخاب‌شده جایگزین خواهند شد.", "Missing backup records are left alone. Confirming replaces selected existing values."))}</p><button class="btn-pill btn-primary" type="button" data-action="confirm-progress-restore">${escapeHtml(tr("تأیید و بازیابی", "Confirm restore"))}</button>` : ""}
+                <button class="btn-pill btn-surface" type="button" data-action="close-modal">${escapeHtml(t("profile.cancelBtn"))}</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      function renderRestoreRecovery() {
+        const tr = restoreLabel;
+        return `<main class="screen-body"><div class="m-card" role="alert" style="max-width:600px;margin:24px auto;padding:20px;">
+          <h2 class="serif-heading">${escapeHtml(tr("بازیابی ناتمام", "Incomplete restore"))}</h2>
+          <p>${escapeHtml(tr("فرایند بازیابی هنوز کامل نیست. برای حفاظت از داده‌ها، تمرین و ذخیره موقتاً متوقف شده‌اند. تب‌های دیگر را ببند و ادامه بده. اگر تعارض باقی ماند، فایل خصوصی بازیابی را دریافت کن؛ چیزی پاک نمی‌شود.", "Restore is incomplete. Practice and saving are paused to protect data. Close other tabs and resume. If a conflict remains, download the private recovery journal; nothing is deleted."))}</p>
+          <button type="button" class="btn-pill btn-primary btn-block" data-action="resume-progress-restore">${escapeHtml(tr("ادامه بازیابی", "Resume restore"))}</button>
+          <button type="button" class="btn-pill btn-surface btn-block" data-action="export-restore-journal">${escapeHtml(tr("دریافت فایل بازیابی خصوصی", "Download private recovery journal"))}</button>
+        </div></main>`;
+      }
+
+      function downloadRestoreJournal() {
+        const raw = window.localStorage.getItem(RESTORE_JOURNAL_KEY);
+        if (raw === null) return;
+        const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = "musicher-private-restore-journal.json";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
 
       const FA_DIGITS = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
@@ -11959,6 +12159,7 @@
                   <button type="button" style="font-size:0.9rem;color:var(--muted);text-decoration:underline;font-weight:600;" data-action="go-signin">
                     ${escapeHtml(t("welcome.signInLink"))}
                   </button>
+                  <button type="button" class="hero-secondary-link" data-action="open-progress-restore">${escapeHtml(restoreLabel("بازیابی پیشرفت", "Restore progress"))}</button>
                 </div>
               </div>
 
@@ -13862,7 +14063,8 @@
                   <button type="button" class="btn-pill btn-surface btn-block" data-action="export-local-progress">
                     ${escapeHtml(state.lang === "fa" ? "دریافت فایل پشتیبان پیشرفت" : "Download progress backup")}
                   </button>
-                  <p style="font-size:0.78rem;color:var(--muted);">${escapeHtml(state.lang === "fa" ? "فایل خصوصی است و ممکن است نام و ایمیل داشته باشد؛ آن را عمومی نکن. بازیابی خودکار هنوز پشتیبانی نمی‌شود." : "Keep this private file secure; it may contain your name and email. Automatic restore is not yet supported.")}</p>
+                  <button type="button" class="btn-pill btn-surface btn-block" data-action="open-progress-restore">${escapeHtml(restoreLabel("بازیابی پیشرفت", "Restore progress"))}</button>
+                  <p style="font-size:0.78rem;color:var(--muted);">${escapeHtml(restoreLabel("فایل خصوصی است و ممکن است نام و ایمیل قدیمی داشته باشد؛ آن را عمومی نکن.", "Keep this private file secure; it may contain your name and legacy email."))}</p>
                   <button type="button" class="btn-pill btn-outline btn-block" style="color:var(--primary);border-color:var(--primary);" data-action="open-modal" data-modal="reset">
                     ${escapeHtml(t("profile.resetBtn"))}
                   </button>
@@ -13879,6 +14081,7 @@
          ========================================================================== */
       function renderModal() {
         if (!ui.modal) return "";
+        if (ui.modal === "restore-progress") return renderRestoreDialog();
 
         if (ui.modal === "about") {
           return `
@@ -13941,6 +14144,10 @@
         applyDocumentLangAndTheme();
         const root = document.getElementById("app-root");
         if (!root) return;
+        if (hasProgressRestoreJournal()) {
+          root.innerHTML = renderRestoreRecovery() + (ui.toastMessage ? `<div class="toast-banner" role="status">${escapeHtml(ui.toastMessage)}</div>` : "");
+          return;
+        }
 
         let screenHtml = "";
         switch (ui.screen) {
@@ -14837,7 +15044,54 @@
             exportLocalProgress();
             break;
 
+          case "open-progress-restore":
+            restoreReadToken++;
+            restoreFileText = null;
+            restorePreview = null;
+            ui.modal = "restore-progress";
+            render();
+            break;
+
+          case "preview-progress-restore":
+            restorePreview = null;
+            try {
+              if (restoreFileText === null) throw new Error("No backup");
+              restorePreview = prepareProgressRestore(buildRestoreTarget(restoreFileText, btn.getAttribute("data-choice")));
+              render();
+            } catch (err) {
+              showToast(restoreLabel("فایل یا وضعیت فعلی قابل بازیابی نیست. از داده‌های فعلی پشتیبان بگیر.", "Backup or current data cannot be restored safely. Back up current data."));
+            }
+            break;
+
+          case "confirm-progress-restore":
+            if (!restorePreview) break;
+            stopPianoWatchDemo();
+            stopMultiPracticeTimers();
+            try {
+              commitProgressRestore(restorePreview);
+              window.location.reload();
+            } catch (err) {
+              restorePreview = null;
+              showToast(restoreLabel("بازیابی کامل نشد؛ داده‌ها را پاک نکن.", "Restore did not finish; do not clear your data."));
+            }
+            break;
+
+          case "resume-progress-restore":
+            try {
+              continueProgressRestore();
+              window.location.reload();
+            } catch (err) {
+              showToast(restoreLabel("ادامه بازیابی ممکن نیست؛ فایل بازیابی را دریافت کن.", "Unable to resume; download the recovery journal."));
+            }
+            break;
+
+          case "export-restore-journal":
+            try { downloadRestoreJournal(); }
+            catch (err) { showToast(restoreLabel("دریافت فایل موفق نبود.", "Download failed.")); }
+            break;
+
           case "confirm-reset": {
+            if (hasProgressRestoreJournal()) { render(); break; }
             stopPianoWatchDemo();
             stopMultiPracticeTimers();
             const keepLang = state.lang;
@@ -15180,6 +15434,25 @@
       });
 
       document.addEventListener("change", (e) => {
+        if (e.target.id === "restore-progress-file") {
+          const token = ++restoreReadToken;
+          const file = e.target.files?.[0];
+          restorePreview = null;
+          restoreFileText = null;
+          if (!file || file.size > MAX_RESTORE_BYTES) {
+            showToast(restoreLabel("فایل پشتیبان نامعتبر یا بزرگ است.", "Invalid or oversized backup."));
+            return;
+          }
+          file.text().then(raw => {
+            if (token !== restoreReadToken || ui.modal !== "restore-progress") return;
+            restoreFileText = raw;
+            render();
+          }).catch(() => {
+            if (token === restoreReadToken && ui.modal === "restore-progress")
+              showToast(restoreLabel("خواندن فایل موفق نبود.", "Could not read backup."));
+          });
+          return;
+        }
         if (e.target.id === "score-bpm-input") {
           const val = Number(e.target.value);
           const clamped = Math.max(20, Math.min(200, Number.isFinite(val) ? val : 80));
@@ -15375,6 +15648,14 @@
           } else {
             render();
           }
+        }
+      });
+
+      window.addEventListener("storage", (e) => {
+        if (e.key === RESTORE_JOURNAL_KEY && hasProgressRestoreJournal()) {
+          stopPianoWatchDemo();
+          stopMultiPracticeTimers();
+          render();
         }
       });
 

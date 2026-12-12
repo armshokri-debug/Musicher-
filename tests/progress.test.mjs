@@ -11,10 +11,11 @@ const score=html.slice(html.indexOf('      function loadScoreProgressMap()'),htm
 const key='musicher_app_state_v3';
 function harness(initial={}){
   const data=new Map(Object.entries(initial));
-  let denied=false,quota=false;
+  let denied=false,quota=false,failKey=null;
   const localStorage={
     getItem(k){if(denied)throw Error('unavailable');return data.get(k)??null},
-    setItem(k,v){if(denied||quota)throw Error('cannot write');data.set(k,v)}
+    setItem(k,v){if(denied||quota||k===failKey)throw Error('cannot write');data.set(k,v)},
+    removeItem(k){if(denied)throw Error('cannot remove');data.delete(k)}
   };
   const ctx=vm.createContext({window:{localStorage},data});
   vm.runInContext(`
@@ -24,7 +25,7 @@ function harness(initial={}){
     let state={};let ui={pianoPractice:{completedByLesson:{}},selfCheckState:{}};
     function ensureCourseProgressMap(){}function syncTopLevelFromActiveCourse(){}function syncActiveCourseFromTopLevel(){}
   `+guard+habit+score+practices,ctx);
-  return {run:code=>vm.runInContext(code,ctx),data,deny:()=>{denied=true},fill:()=>{quota=true}};
+  return {run:code=>vm.runInContext(code,ctx),data,deny:()=>{denied=true},fill:()=>{quota=true},failOn:k=>{failKey=k}};
 }
 test('legacy JSON loads and saves without changing the key or dropping unknown fields',()=>{
   const raw=JSON.stringify({lang:'en',completedLessons:[1,2],extra:{keep:true}});
@@ -124,4 +125,62 @@ test('failed habit writes preserve the latest in-memory candidate even after quo
   assert.equal(h.run('saveHabitState({practiceDays:["2026-12-10","2026-12-11"]})'),false);
   assert.equal(h.run('loadHabitState().practiceDays.length'),2);
   assert.equal(h.data.has('musicher_habit'),false);
+});
+
+const keys=['musicher_app_state_v3','musicher_habit','musicher_score_progress'];
+const journalKey='musicher_restore_journal_v1';
+const backup={schemaVersion:2,stored:{[keys[0]]:JSON.stringify({lang:'en',completedLessons:[1,2]}),[keys[1]]:JSON.stringify({practiceDays:['2026-12-10']}),[keys[2]]:JSON.stringify({'37':{stepsDone:[1]}})},pending:{},readFailures:[],unsavedMainState:{lang:'en',completedLessons:[1,2,3]}};
+const prepare=(h,document=backup,choice='stored')=>h.run('prepareProgressRestore(buildRestoreTarget('+JSON.stringify(JSON.stringify(document))+','+JSON.stringify(choice)+'))');
+const commit=(h,j)=>h.run('commitProgressRestore('+JSON.stringify(j)+')');
+test('all three saved records round-trip, pending main is explicitly selected',()=>{
+  for(const choice of ['stored','pending']){
+    const h=harness();
+    const plan=prepare(h,backup,choice);
+    assert.equal(h.data.size,0,'preview must not write');
+    assert.equal(commit(h,plan),true);
+    assert.equal(h.data.has(journalKey),false);
+    assert.equal(h.data.get(keys[1]),backup.stored[keys[1]]);
+    assert.equal(h.data.get(keys[2]),backup.stored[keys[2]]);
+    assert.deepEqual(JSON.parse(h.data.get(keys[0])).completedLessons,choice==='stored'?[1,2]:[1,2,3]);
+  }
+});
+test('malformed, incomplete, dangerous and oversized backup is rejected before writes',()=>{
+  const h=harness();
+  for(const doc of [{...backup,schemaVersion:1},{...backup,readFailures:[keys[0]]},{...backup,stored:{...backup.stored,[keys[0]]:'{bad'}},{...backup,stored:{...backup.stored,[keys[0]]:'{"__proto__":{}}'}},{...backup,stored:{...backup.stored,[keys[0]]:'{"userName":{}}'}}]){
+    assert.throws(()=>prepare(h,doc));
+    assert.equal(h.data.size,0);
+  }
+  assert.throws(()=>h.run('buildRestoreTarget("x".repeat(MAX_RESTORE_BYTES+1),"stored")'));
+  assert.equal(h.data.size,0);
+});
+test('corrupt destination, unsaved current progress and stale preview are not overwritten',()=>{
+  const broken=harness({[key]:'{corrupt'});
+  assert.throws(()=>prepare(broken));assert.equal(broken.data.get(key),'{corrupt');
+  const stale=harness();const plan=prepare(stale);stale.data.set(key,'{"completedLessons":[9]}');
+  assert.throws(()=>commit(stale,plan));assert.equal(stale.data.get(key),'{"completedLessons":[9]}');
+  assert.equal(stale.data.has(journalKey),false);
+  const pending=harness();pending.run('loadState()');pending.failOn(key);pending.run('saveState()');pending.failOn(null);
+  assert.throws(()=>prepare(pending));assert.equal(pending.data.size,0);
+});
+test('journal is durable before writes and resumes after partial write and reload',()=>{
+  const h=harness();const plan=prepare(h);
+  h.failOn(journalKey);assert.throws(()=>commit(h,plan));assert.equal(h.data.size,0);
+  h.failOn(keys[1]);assert.throws(()=>commit(h,plan));
+  assert.equal(h.data.get(key),backup.stored[key]);assert.equal(h.data.has(journalKey),true);
+  const restarted=harness(Object.fromEntries(h.data));
+  restarted.run('loadState()');assert.equal(restarted.run('saveState()'),false);
+  assert.equal(restarted.run('continueProgressRestore()'),true);
+  assert.equal(restarted.data.has(journalKey),false);
+  for(const k of keys)assert.equal(restarted.data.get(k),backup.stored[k]);
+});
+test('recovery refuses external conflict and retains journal; missing backup records are never deleted',()=>{
+  const h=harness();const plan=prepare(h);h.failOn(keys[1]);assert.throws(()=>commit(h,plan));h.failOn(null);
+  h.data.set(keys[1],'{"practiceDays":["2026-12-11"]}');
+  assert.throws(()=>h.run('continueProgressRestore()'));
+  assert.equal(h.data.get(keys[1]),'{"practiceDays":["2026-12-11"]}');
+  assert.equal(h.data.has(journalKey),true);
+  const existing=harness({[keys[2]]:'{"37":{"stepsDone":[2]}}'});
+  const absent={...backup,stored:{...backup.stored,[keys[2]]:null}};
+  assert.equal(commit(existing,prepare(existing,absent)),true);
+  assert.equal(existing.data.get(keys[2]),'{"37":{"stepsDone":[2]}}');
 });
