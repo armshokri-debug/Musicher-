@@ -6555,6 +6555,44 @@
         }
       }
 
+      /* MUSICHER_SCORE_VOICE_LIFECYCLE_START */
+      // Only the score look-ahead scheduler owns these voices. Live keyboard,
+      // lessons, demos, ear training and wait-mode accompaniment keep their
+      // existing lifetimes and are never canceled by this registry.
+      const scorePianoVoices = new Set();
+      function pruneScorePianoVoices(now) {
+        for (const entry of scorePianoVoices) {
+          if (entry.endTime <= now) scorePianoVoices.delete(entry);
+        }
+      }
+      function cancelScorePianoVoices() {
+        for (const entry of scorePianoVoices) {
+          try { entry.voice.cancel(); } catch (e) {}
+        }
+        scorePianoVoices.clear();
+      }
+      function playScorePianoNoteSound(noteName, durationSec = 1.35, whenTime = null, volumeScale = 1) {
+        try {
+          unlockPianoAudio();
+          const ctx = getOrCreatePianoAudioCtx();
+          if (!ctx) return null;
+          const startTime = typeof whenTime === "number" ? Math.max(ctx.currentTime, whenTime) : ctx.currentTime;
+          const duration = Math.max(0.05, durationSec);
+          pruneScorePianoVoices(ctx.currentTime);
+          const voice = createInstrumentVoice(ctx, currentInstrument, getNoteFrequency(noteName), startTime, volumeScale);
+          scorePianoVoices.add({ voice, endTime: startTime + duration + 1.5 });
+          voice.release(startTime + duration);
+          return voice;
+        } catch (err) {
+          return null;
+        }
+      }
+      function scoreNoteIndexAtOrAfter(notes, beat) {
+        const index = notes.findIndex((note) => note.startBeat >= beat);
+        return index === -1 ? 0 : index;
+      }
+      /* MUSICHER_SCORE_VOICE_LIFECYCLE_END */
+
       // Held note (live keyboard): keeps sounding until the key is released.
       const heldPianoVoices = new Map();
       function startHeldPianoVoice(noteName) {
@@ -9774,6 +9812,7 @@
       }
 
       function stopScorePlayer(releaseOsmd = false) {
+        cancelScorePianoVoices();
         cancelPercussionVoices();
         const sp = ui.scorePlayer;
         if (sp.schedulerTimer) {
@@ -10614,8 +10653,13 @@
         if (sp.isPlaying) {
           const ctx = getOrCreatePianoAudioCtx();
           if (ctx) {
+            // Notes already scheduled on the old clock would sound at the wrong
+            // time (or twice) after re-basing. Cancel them and reschedule from
+            // the current beat.
+            cancelScorePianoVoices();
             sp.playheadStartBeat = sp.currentBeat;
             sp.playbackStartAudioTime = ctx.currentTime;
+            sp.nextNoteIdx = scoreNoteIndexAtOrAfter(sp.notes, sp.currentBeat);
             sp.nextClickBeat = Math.ceil(sp.currentBeat);
           }
         }
@@ -10816,7 +10860,7 @@
             if (soundNote) {
               const noteAudioTime = sp.playbackStartAudioTime + ((n.startBeat - sp.playheadStartBeat) * beatSec);
               const durSec = Math.max(0.18, n.durationBeats * beatSec);
-              playPianoNoteSound(n.pitch, durSec, noteAudioTime);
+              playScorePianoNoteSound(n.pitch, durSec, noteAudioTime);
             }
             sp.nextNoteIdx++;
           }
@@ -10898,6 +10942,9 @@
             }
             if (sp.loopEnabled) {
               const loopStartBeat = sp.measureStartBeats[sp.loopStartBar] || 0;
+              // Scheduled notes from the previous pass must not bleed into the
+              // new pass; only the loop-owned score voices are canceled here.
+              cancelScorePianoVoices();
               // Set playbackStartAudioTime to the EXACT audio time of the loop end (not now)
               const exactLoopEndTime = sp.playbackStartAudioTime + ((loopEndBeat - sp.playheadStartBeat) * beatSec);
               sp.playbackStartAudioTime = exactLoopEndTime;
@@ -10905,8 +10952,7 @@
               sp.currentBeat = loopStartBeat;
               // The loop restarts exactly at its first beat; a note just before the
               // loop start belongs to the previous pass and must not sound again.
-              sp.nextNoteIdx = sp.notes.findIndex((n) => n.startBeat >= loopStartBeat);
-              if (sp.nextNoteIdx === -1) sp.nextNoteIdx = 0;
+              sp.nextNoteIdx = scoreNoteIndexAtOrAfter(sp.notes, loopStartBeat);
               sp.nextClickBeat = Math.ceil(loopStartBeat);
               advanceScoreCursorToBeat(loopStartBeat);
             } else {
@@ -10927,6 +10973,7 @@
 
         if (sp.isPlaying) {
           // Pause
+          cancelScorePianoVoices();
           cancelPercussionVoices();
           if (sp.schedulerTimer) clearInterval(sp.schedulerTimer);
           sp.schedulerTimer = null;
@@ -10968,8 +11015,7 @@
         }
         sp.playheadStartBeat = startBeat;
         sp.currentBeat = startBeat;
-        sp.nextNoteIdx = sp.notes.findIndex((n) => n.startBeat >= startBeat);
-        if (sp.nextNoteIdx === -1) sp.nextNoteIdx = 0;
+        sp.nextNoteIdx = scoreNoteIndexAtOrAfter(sp.notes, startBeat);
         sp.nextClickBeat = Math.ceil(startBeat);
 
         advanceScoreCursorToBeat(startBeat);
