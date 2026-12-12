@@ -195,3 +195,27 @@ test('valid pending data can be recovered from a damaged saved backup into a cle
 test('optional calibration record survives local save and legacy backups without changing the format',()=>{
   const h=harness({[key]:'{"completedLessons":[1]}' });h.run('loadState();state.rhythmCalibration={residualMs:80,spreadMs:12,samples:7,mode:"reported",input:"touch"};saveState()');assert.equal(JSON.parse(h.data.get(key)).rhythmCalibration.residualMs,80);const restored=harness();const doc={...backup,stored:{...backup.stored,[key]:h.data.get(key)}};assert.equal(commit(restored,prepare(restored,doc)),true);assert.equal(JSON.parse(restored.data.get(key)).rhythmCalibration.samples,7);
 });
+
+test('adaptive review intervals depend on first answer, not opening or repeated same-day attempts',()=>{
+  const h=harness();
+  const result=JSON.parse(h.run(`(()=>{const a=nextAdaptiveReview({intervalIdx:3,lastReviewed:"2026-11-01"},"2026-12-01",true,0);const b=nextAdaptiveReview(a,"2026-12-03",true,1);const c=nextAdaptiveReview(b,"2026-12-07",false,0);const d=nextAdaptiveReview(c,"2026-12-08",true,1);return JSON.stringify({intervals:[a,b,c,d].map(adaptiveReviewInterval),same:nextAdaptiveReview(c,"2026-12-07",true,0),future:nextAdaptiveReview(c,"2026-12-06",true,0),early:adaptiveReviewInterval(nextAdaptiveReview(b,"2026-12-04",true,0))})})()`));
+  assert.deepEqual(result.intervals,[2,4,1,2]);assert.equal(result.same,null);assert.equal(result.future,null);assert.equal(result.early,4);
+});
+test('review selection is deterministic, course-isolated, legacy safe, and excludes unverified score',()=>{
+  const h=harness();
+  assert.equal(h.run(`(()=>{const lessons=[{id:3,quiz:[{}]},{id:1,quiz:[{}]},{id:37,quiz:[{}],practice:{verified:false}}];const reviews={"piano:1":{lastReviewed:"2026-12-10",intervalIdx:0},"ear:3":{lastReviewed:"2026-12-12",intervalIdx:3}};return chooseAdaptiveReview(lessons,[37,3,1],reviews,"piano","2026-12-12").id})()`),1);
+  assert.equal(h.run(`chooseAdaptiveReview([{id:1,quiz:[{}]}],[1],{"piano:1":{lastReviewed:"2026-12-12",intervalIdx:0}},"piano","2026-12-12")`),null);
+  assert.equal(h.run('adaptiveReviewDue({lastReviewed:"2026-12-01",intervalIdx:-100},"2026-12-03")'),0);
+});
+test('personal suggestions use recent relevant evidence only, not corrected or uncalibrated rhythm scores',()=>{
+  const h=harness();
+  const result=h.run(`(()=>{const lessons=[{courseId:"rhythm",lesson:{id:1}},{courseId:"ear",lesson:{id:1}}];const reviews={"rhythm:1":{lastAssessment:{version:1,day:"2026-12-12",source:"rhythm-aligned",pct:20}},"ear:1":{lastAssessment:{version:1,day:"2026-12-10",source:"ear-choice",pct:60}}};return chooseAdaptivePractice(lessons,reviews,"2026-12-12").courseId})()`);
+  assert.equal(result,'ear');
+  assert.equal(h.run(`chooseAdaptivePractice([{courseId:"ear",lesson:{id:1}}],{"ear:1":{lastAssessment:{version:1,day:"2026-11-01",source:"ear-choice",pct:0}}},"2026-12-12")`),null);
+});
+test('adaptive review fields survive existing habit persistence and backup restore',()=>{
+  const h=harness();h.run('loadHabitState();const habitRecord=loadHabitState();habitRecord.reviews["ear:1"]=nextAdaptiveReview({},"2026-12-12",false,0);saveHabitState(habitRecord)');
+  const stored=h.data.get(keys[1]);assert.equal(JSON.parse(stored).reviews["ear:1"].lastOutcome,'retry');
+  const restored=harness();const doc={...backup,stored:{...backup.stored,[keys[1]]:stored}};assert.equal(commit(restored,prepare(restored,doc)),true);
+  assert.equal(restored.run('loadHabitState().reviews["ear:1"].lastOutcome'),'retry');
+});
