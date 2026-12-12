@@ -21,7 +21,7 @@ function harness(initial={}){
   vm.runInContext(`
     const STORAGE_KEY='musicher_app_state_v3',HABIT_STORAGE_KEY='musicher_habit',SCORE_PROGRESS_STORAGE_KEY='musicher_score_progress';
     const COURSES=[{id:'piano'},{id:'rhythm'},{id:'ear'}];
-    const DEFAULT_STATE={lang:'fa',activeCourseId:'piano',completedLessons:[],activeDaysHistory:[],courseProgress:{},theme:'light'};
+    const DEFAULT_STATE={lang:'fa',activeCourseId:'piano',completedLessons:[],activeDaysHistory:[],courseProgress:{},theme:'light',userName:'',userEmail:'',onboardingComplete:false,motivations:[],teacherNotifyInstruments:[],advisorHistory:[]};
     let state={};let ui={pianoPractice:{completedByLesson:{}},selfCheckState:{}};
     function ensureCourseProgressMap(){}function syncTopLevelFromActiveCourse(){}function syncActiveCourseFromTopLevel(){}
   `+guard+habit+score+practices,ctx);
@@ -183,4 +183,11 @@ test('recovery refuses external conflict and retains journal; missing backup rec
   const absent={...backup,stored:{...backup.stored,[keys[2]]:null}};
   assert.equal(commit(existing,prepare(existing,absent)),true);
   assert.equal(existing.data.get(keys[2]),'{"37":{"stepsDone":[2]}}');
+});
+
+test('valid pending data can be recovered from a damaged saved backup into a clean destination',()=>{
+  const h=harness();const document={...backup,stored:{...backup.stored,[keys[0]]:'{corrupt'},pending:{[keys[0]]:{lang:'fa',completedLessons:[7]}}};
+  assert.throws(()=>prepare(h,document,'stored'));assert.equal(h.data.size,0);
+  assert.equal(commit(h,prepare(h,document,'pending')),true);
+  assert.deepEqual(JSON.parse(h.data.get(key)).completedLessons,[7]);
 });

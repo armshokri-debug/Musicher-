@@ -5051,6 +5051,7 @@
               <button class="btn-pill btn-surface btn-block" type="button" data-action="export-local-progress">${escapeHtml(tr("دریافت پشتیبان فعلی", "Download current backup"))}</button>
               <label for="restore-progress-file">${escapeHtml(tr("فایل پشتیبان", "Backup file"))}</label>
               <input id="restore-progress-file" type="file" accept=".json,application/json" class="m-input" />
+              ${restoreFileText !== null ? `<p role="status">${escapeHtml(tr("فایل خوانده شد؛ نوع داده را برای پیش‌نمایش انتخاب کن.", "File loaded; choose which records to preview."))}</p>` : ""}
               <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
                 <button type="button" class="btn-pill btn-surface" data-action="preview-progress-restore" data-choice="stored" ${restoreFileText === null ? "disabled" : ""}>${escapeHtml(tr("پیش‌نمایش داده ذخیره‌شده", "Preview saved records"))}</button>
                 <button type="button" class="btn-pill btn-surface" data-action="preview-progress-restore" data-choice="pending" ${restoreFileText === null ? "disabled" : ""}>${escapeHtml(tr("پیش‌نمایش تغییرات ذخیره‌نشده", "Preview unsaved changes"))}</button>
