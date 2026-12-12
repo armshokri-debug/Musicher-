@@ -6571,6 +6571,9 @@
         }
         scorePianoVoices.clear();
       }
+      function scorePianoVoiceCount() {
+        return scorePianoVoices.size;
+      }
       function playScorePianoNoteSound(noteName, durationSec = 1.35, whenTime = null, volumeScale = 1) {
         try {
           unlockPianoAudio();

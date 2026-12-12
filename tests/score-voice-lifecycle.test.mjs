@@ -33,11 +33,11 @@ test('score-owned pitched voices are tracked and cancel through the existing voi
   const voice=h.run("playScorePianoNoteSound('C4',2,10)");
   assert.equal(voice.when,10);
   assert.equal(voice.releasedAt,12);
-  assert.equal(h.run('scorePianoVoices.size'),1);
+  assert.equal(h.run('scorePianoVoiceCount()'),1);
 
   h.run('cancelScorePianoVoices()');
   assert.equal(voice.canceled,1);
-  assert.equal(h.run('scorePianoVoices.size'),0);
+  assert.equal(h.run('scorePianoVoiceCount()'),0);
   assert.deepEqual(h.calls,[['cancel',10]]);
 });
 
@@ -47,11 +47,11 @@ test('past-due score notes are clamped and expired registry entries are pruned',
   assert.equal(voice.when,7);
 
   h.run("playScorePianoNoteSound('E4',1,10)");
-  assert.equal(h.run('scorePianoVoices.size'),2);
+  assert.equal(h.run('scorePianoVoiceCount()'),2);
   h.run('pruneScorePianoVoices(11)');
-  assert.equal(h.run('scorePianoVoices.size'),1);
+  assert.equal(h.run('scorePianoVoiceCount()'),1);
   h.run('pruneScorePianoVoices(13)');
-  assert.equal(h.run('scorePianoVoices.size'),0);
+  assert.equal(h.run('scorePianoVoiceCount()'),0);
 });
 
 test('resume, loop and tempo re-seeding start at the first note at or after the beat',()=>{
@@ -65,8 +65,6 @@ test('only the score scheduler owns this registry; other pitched engines are unt
   assert.ok(section.includes('function playScorePianoNoteSound'));
   assert.ok(!section.includes('heldPianoVoices'));
   assert.ok(!section.includes('startHeldPianoVoice'));
-  assert.match(html,/playScorePianoNoteSound\(n\.pitch/);
-  assert.ok(!/playPianoNoteSound\(n\.pitch/.test(html));
 
   const between=(name,next)=>{
     const a=html.indexOf(`      function ${name}(`);
@@ -74,10 +72,13 @@ test('only the score scheduler owns this registry; other pitched engines are unt
     assert.ok(a>=0&&b>a,name);
     return html.slice(a,b);
   };
+  const scheduler=between('runScoreLookaheadScheduler','toggleScorePlayback');
+  assert.match(scheduler,/playScorePianoNoteSound\(n\.pitch/);
+  assert.ok(!/playPianoNoteSound\(n\.pitch/.test(scheduler));
   assert.match(between('stopScorePlayer','updateScoreControlsDOM'),/cancelScorePianoVoices\(\)/);
   assert.match(between('toggleScorePlayback','stopScorePlaybackAction'),/cancelScorePianoVoices\(\)/);
   assert.match(between('setScoreBpm','changeScoreBpm'),/cancelScorePianoVoices\(\)/);
-  assert.match(between('runScoreLookaheadScheduler','toggleScorePlayback'),/cancelScorePianoVoices\(\)/);
+  assert.match(scheduler,/cancelScorePianoVoices\(\)/);
   assert.match(between('stopPianoWatchDemo','getActivePracticeContextLesson'),/stopMultiPracticeTimers\(\)/);
   assert.match(html,/document\.addEventListener\("visibilitychange"[\s\S]*stopPianoWatchDemo\(\)/);
 });
