@@ -1,0 +1,20 @@
+{
+  "name": "MUSICHER — Step-by-Step Music Learning Companion",
+  "short_name": "MUSICHER",
+  "description": "Bilingual (Persian + English) step-by-step music learning companion.",
+  "lang": "fa",
+  "dir": "auto",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBF7F0",
+  "theme_color": "#FBF7F0",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

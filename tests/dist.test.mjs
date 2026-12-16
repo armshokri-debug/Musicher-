@@ -15,3 +15,11 @@ test('production bundle contains the original bilingual curriculum and score dat
   assert.ok(statSync('dist/index.html').size>0);
   verifyTree('content');verifyTree('locales');
 });
+test('offline shell manifest, icon and service worker are packaged and linked',()=>{
+  assert.ok(statSync('dist/manifest.webmanifest').size>0,'manifest');
+  assert.ok(statSync('dist/sw.js').size>0,'service worker');
+  assert.ok(statSync('dist/icon.svg').size>0,'icon');
+  const html=readFileSync('dist/index.html','utf8');
+  assert.ok(html.includes('manifest.webmanifest'),'manifest link');
+  assert.ok(html.includes('serviceWorker.register'),'registration');
+});

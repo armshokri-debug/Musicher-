@@ -188,6 +188,24 @@ try{
   assert.equal(await evaluate('state.activeCourseId==="ear"&&ui.activeLessonId===1&&ui.screen==="lesson"'),true);
   await evaluate('setActiveCourse("piano");ui.screen="home";render()');
   console.log('PASS: evidence-based cross-course practice suggestion opens exact lesson');
+  // Real-instrument capabilities: the MIDI affordance appears only where the
+  // API exists, and microphone capture failure degrades to the manual flow.
+  await evaluate('setActiveCourse("piano");ui.screen="lesson";ui.activeLessonId=4;ui.lessonStepIndex=0;ui.pianoPractice.lessonId=null;render()');
+  const midiCap=await evaluate('typeof navigator.requestMIDIAccess==="function"');
+  assert.equal(await evaluate(`Boolean(document.querySelector("[data-action=midi-toggle]"))===${midiCap}`),true);
+  await evaluate('setActiveCourse("ear");ui.screen="lesson";ui.activeLessonId=8;ui.lessonStepIndex=0;ui.multiPractice.lessonKey=null;render()');
+  const micCap=await evaluate('Boolean(navigator.mediaDevices&&typeof navigator.mediaDevices.getUserMedia==="function")');
+  assert.equal(await evaluate(`Boolean(document.querySelector("[data-action=mp-sing-mic-toggle]"))===${micCap}`),true);
+  if(micCap){
+    await evaluate('document.querySelector("[data-action=mp-sing-mic-toggle]").click()');
+    await until(()=>evaluate('ui.multiPractice.singMicError===true||Boolean(ui.multiPractice.singMic)'),'microphone capture resolution',8000);
+    // Either the capture started (fully provisioned runner) or the documented
+    // fallback message shows and the manual confirm flow stays available.
+    assert.equal(await evaluate('ui.multiPractice.singMicError===true?Boolean(document.querySelector("[data-action=mp-sing-confirm]")):Boolean(ui.multiPractice.singMic&&ui.multiPractice.singMic.analyser)'),true);
+  }
+  await evaluate('stopMultiPracticeTimers()');
+  assert.equal(await evaluate('ui.multiPractice.singMic===null'),true);
+  console.log('PASS: MIDI affordance is capability-aware and microphone failure falls back safely');
   // Hidden page must stop score playback (same policy as rhythm/ear) and stay resumable.
   await evaluate('setActiveCourse("piano");ui.screen="lesson";ui.activeLessonId=37;ui.lessonStepIndex=0;ui.scorePlayer.lessonKey=null;render()');
   await until(()=>evaluate('ui.scorePlayer.osmdReady'),'score mounted');
@@ -231,6 +249,9 @@ try{
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="welcome"&&Boolean(document.querySelector("[role=alert]"))'),'corrupt recovery');
   assert.equal(await evaluate('localStorage.getItem(STORAGE_KEY)'),'{corrupt');
   assert.equal(await evaluate('localStorage.getItem(HABIT_STORAGE_KEY)'),'[bad');
+  // Offline-first candidate: the service worker installs and activates.
+  await until(()=>evaluate('navigator.serviceWorker.getRegistrations().then((rs)=>rs.length===1)'),'service worker registered',15000);
+  await until(()=>evaluate('navigator.serviceWorker.ready.then((r)=>Boolean(r.active&&r.active.state==="activated"))'),'service worker activated',15000);
   assert.deepEqual(errors,[]);
   console.log('PASS: backup data, conflict protection and corrupt record preservation in actual browser');
 }finally{

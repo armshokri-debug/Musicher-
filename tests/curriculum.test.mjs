@@ -59,6 +59,37 @@ test('score catalog references committed score files without promoting review st
     assert.equal(typeof s.verified,'boolean',s.id);
   }
 });
+// Versioned practice contracts (docs/curriculum-contracts.md). Required fields
+// are enforced; unknown extra fields stay allowed for forward compatibility.
+const PRACTICE_CONTRACTS = {
+  "keyboard-follow": {required: {notes: "noteArray"}, optional: ["type", "mode", "tempo", "hand"]},
+  score: {required: {file: "scorePath"}, optional: ["type", "scoreId", "tempo", "verified"]},
+  "listen-sing": {required: {notes: "noteArray"}, optional: ["type", "tempo"]},
+  "ear-choice": {required: {mode: "nonEmptyText"}, optional: ["type", "rounds", "subModes"]},
+  "rhythm-tap": {required: {meter: "nonEmptyText", tempo: "positiveNumber", pattern: "nonEmptyText"}, optional: ["type"]}
+};
+const practiceCheckers = {
+  nonEmptyText: (v) => typeof v === "string" && v.trim().length > 0,
+  positiveNumber: (v) => Number.isFinite(v) && v > 0,
+  noteArray: (v) => Array.isArray(v) && v.length > 0 && v.every((n) => typeof n === "string" && /^[A-G](#|b)?k?\d$/.test(n)),
+  scorePath: (v) => typeof v === "string" && v.startsWith("content/scores/") && v.endsWith(".musicxml")
+};
+test('every shipped exercise matches its versioned practice contract',()=>{
+  for(const course of courses.filter(c=>c.status==='ready')){
+    for(let i=1;i<=course.lessonCount;i++){
+      const file=join(course.lessonsDir,'lesson-'+String(i).padStart(2,'0')+'.json');
+      const lesson=read(file);
+      if(!lesson.practice)continue;
+      const type=lesson.practice.type||(Array.isArray(lesson.practice.notes)?'keyboard-follow':null);
+      const contract=type&&PRACTICE_CONTRACTS[type];
+      assert.ok(contract,file+' unknown practice type '+JSON.stringify(type));
+      for(const [field,kind] of Object.entries(contract.required)){
+        assert.ok(practiceCheckers[kind](lesson.practice[field]),file+' '+field+' fails '+kind);
+      }
+    }
+  }
+});
+
 test('both locales include the primary navigation and lesson sections',()=>{
   for(const lang of ['en','fa']){
     const locale=read('locales/'+lang+'.json');

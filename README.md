@@ -51,3 +51,5 @@ npm run build
 ## Product roadmap and review status
 
 See [Master product roadmap](docs/product-roadmap.md). Local profiles are not authentication; the public preview stores progress in the current browser. Lesson 37 remains experimental and is not teacher-certified. Tests validate software behavior, not educational outcomes or physical device timing.
+
+Real instruments (capability-aware, local only): an optional Web MIDI keyboard input appears where the browser supports the API (unsupported browsers, including iOS Safari, keep the on-screen keyboard and computer keys), and listen-and-sing lessons offer an optional local microphone pitch check — nothing is recorded, stored or uploaded, and permission denial falls back to the manual confirm flow. An offline-first service worker caches the app shell and bilingual content after the first visit. See [Curriculum practice contracts](docs/curriculum-contracts.md).

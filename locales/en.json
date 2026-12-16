@@ -577,6 +577,19 @@
     "scoreTestBestLabel": "Best: {best}%",
     "scoreTestAdvice3": "Wonderful timing and flow! You know this piece inside out.",
     "scoreTestAdvice2": "Nice job! Loop any tricky bars at 50% speed to make them even smoother.",
-    "scoreTestAdvice1": "Good start! Try Step 4 (Together slow) with 'Wait for me' on, then test again."
+    "scoreTestAdvice1": "Good start! Try Step 4 (Together slow) with 'Wait for me' on, then test again.",
+    "singMicStart": "Check my singing",
+    "singMicStop": "Stop checking",
+    "singMicQuiet": "Listening...",
+    "singMicStatus": "You: {note} ({cents} cents) · target: {target}",
+    "singMicFallback": "Microphone unavailable — permission was denied or capture failed. The practice still counts with the confirm button.",
+    "singMicUnsupported": "This browser does not support microphone input; use the confirm button instead."
+  },
+  "midi": {
+    "connect": "Connect MIDI keyboard",
+    "connectedShort": "MIDI on",
+    "connected": "MIDI keyboard connected",
+    "unavailable": "MIDI access was denied or is unavailable.",
+    "deviceDisconnected": "A MIDI device disconnected; held notes were released."
   }
 }

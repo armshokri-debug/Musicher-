@@ -9,6 +9,8 @@
     <meta property="og:description" content="Learn music from scratch, a few minutes a day, with an always-there practice advisor." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#FBF7F0" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <script type="module" src="./src/score-bundle.ts"></script>
     <style>
       /* ==========================================================================
@@ -6979,6 +6981,132 @@
       });
       window.addEventListener("blur", () => Array.from(heldPianoVoices.keys()).forEach(releaseHeldPianoVoice));
 
+      /* ==========================================================================
+         REAL-INSTRUMENT INPUT (capability-aware, local only)
+         Web MIDI: supported on Chromium desktop/Android. Browsers without the
+         API (including iOS Safari) simply keep the on-screen keyboard and the
+         computer-key mapping. Nothing is uploaded; nothing is recorded.
+         ========================================================================== */
+      function midiSupported() {
+        return typeof navigator !== "undefined" && typeof navigator.requestMIDIAccess === "function";
+      }
+      const MIDI_NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+      const MIDI_MIN_NOTE = 21; // A0
+      const MIDI_MAX_NOTE = 108; // C8
+      const MIDI_MAX_HOLD_MS = 10000;
+      function midiNumberToNoteName(midiNumber) {
+        const m = Math.round(Number(midiNumber));
+        if (!Number.isFinite(m) || m < MIDI_MIN_NOTE || m > MIDI_MAX_NOTE) return null;
+        return `${MIDI_NOTE_NAMES[m % 12]}${Math.floor(m / 12) - 1}`;
+      }
+      function midiVelocityToVolume(velocity) {
+        const v = Number(velocity);
+        if (!Number.isFinite(v) || v <= 0) return 1;
+        return Math.max(0.25, Math.min(1, 0.25 + (v / 127) * 0.75));
+      }
+      function frequencyToNoteName(frequency) {
+        const f = Number(frequency);
+        if (!Number.isFinite(f) || f <= 0) return null;
+        return midiNumberToNoteName(Math.round(69 + 12 * Math.log2(f / 440)));
+      }
+      function createStuckNoteGuard(maxHoldMs = MIDI_MAX_HOLD_MS) {
+        const active = new Map();
+        return {
+          active,
+          noteOn(noteName, nowMs) { active.set(noteName, Number(nowMs) || 0); },
+          noteOff(noteName) { active.delete(noteName); },
+          sweep(nowMs) {
+            for (const [noteName, startMs] of Array.from(active.entries())) {
+              if (nowMs - startMs > maxHoldMs) {
+                active.delete(noteName);
+                releaseHeldPianoVoice(noteName);
+              }
+            }
+          },
+          releaseAll() {
+            for (const noteName of Array.from(active.keys())) releaseHeldPianoVoice(noteName);
+            active.clear();
+          },
+          size() { return active.size; }
+        };
+      }
+
+      let midiBridge = null;
+      function handleMidiMessage(event, guard) {
+        const data = event.data;
+        if (!Array.isArray(data) || data.length < 3) return;
+        const command = data[0] & 0xf0;
+        const noteName = midiNumberToNoteName(data[1]);
+        if (!noteName) return;
+        guard.sweep(Date.now());
+        if (command === 0x90 && data[2] > 0) {
+          guard.noteOn(noteName, Date.now());
+          startHeldPianoVoice(noteName);
+          handlePianoNoteTriggered(noteName);
+        } else if (command === 0x80 || (command === 0x90 && data[2] === 0)) {
+          guard.noteOff(noteName);
+          releaseHeldPianoVoice(noteName);
+        }
+      }
+      async function connectMidiBridge() {
+        if (!midiSupported()) return false;
+        if (midiBridge) {
+          disconnectMidiBridge();
+          return false;
+        }
+        try {
+          const access = await navigator.requestMIDIAccess({ sysex: false });
+          const inputs = new Set();
+          const guard = createStuckNoteGuard();
+          const attach = (input) => {
+            input.onmidimessage = (event) => handleMidiMessage(event, guard);
+            inputs.add(input);
+          };
+          access.inputs.forEach(attach);
+          access.onstatechange = (event) => {
+            const port = event.port;
+            if (!port || port.type !== "input") return;
+            if (port.state === "connected") {
+              attach(port);
+            } else if (inputs.has(port)) {
+              inputs.delete(port);
+              port.onmidimessage = null;
+              guard.releaseAll();
+              showToast(t("midi.deviceDisconnected"));
+            }
+          };
+          midiBridge = { access, inputs, guard };
+          ui.midiConnected = true;
+          ui.midiError = false;
+          showToast(t("midi.connected"));
+        } catch (err) {
+          midiBridge = null;
+          ui.midiConnected = false;
+          ui.midiError = true;
+          showToast(t("midi.unavailable"));
+        }
+        refreshLessonPianoMount(false);
+        return Boolean(midiBridge);
+      }
+      function disconnectMidiBridge() {
+        if (!midiBridge) return;
+        try { midiBridge.access.onstatechange = null; } catch (e) {}
+        midiBridge.inputs.forEach((input) => { try { input.onmidimessage = null; } catch (e) {} });
+        midiBridge.guard.releaseAll();
+        midiBridge = null;
+        ui.midiConnected = false;
+        refreshLessonPianoMount(false);
+      }
+      function renderMidiToggleHtml() {
+        if (!midiSupported()) return "";
+        return `
+          <button type="button" class="vpiano-pill-btn ${ui.midiConnected ? "active" : ""}" data-action="midi-toggle" aria-pressed="${ui.midiConnected ? "true" : "false"}">
+            <span>🎹</span>
+            <span>${escapeHtml(ui.midiConnected ? t("midi.connectedShort") : t("midi.connect"))}</span>
+          </button>
+        `;
+      }
+
       function formatNoteWithSolfege(noteName) {
         const meta = VPIANO_ALL_BY_NOTE[noteName];
         if (!meta) return noteName;
@@ -7000,6 +7128,7 @@
       function stopMultiPracticeTimers() {
         cancelEarPlayback();
         cancelPercussionVoices();
+        stopSingPitchCheck();
         const mp = ui.multiPractice;
         if (mp.timers && mp.timers.length > 0) {
           for (const tmr of mp.timers) clearTimeout(tmr);
@@ -7453,6 +7582,7 @@
                   <span>${escapeHtml(t("piano.noteLabelsToggle"))}</span>
                 </button>
                 ${renderInstrumentPickerHtml()}
+                ${renderMidiToggleHtml()}
               </div>
             </div>
 
@@ -7501,6 +7631,7 @@
                   <span>${escapeHtml(t("piano.noteLabelsToggle"))}</span>
                 </button>
                 ${renderInstrumentPickerHtml()}
+                ${renderMidiToggleHtml()}
               </div>
             </div>
 
@@ -9364,6 +9495,164 @@
         mp.timers.push(endTmr);
       }
 
+      /* 3b. MICROPHONE PITCH CHECK (local only, monophonic, no recording kept) */
+      function detectPitchAutocorr(samples, sampleRate) {
+        if (!ArrayBuffer.isView(samples) || !Number.isFinite(sampleRate) || sampleRate <= 0) return null;
+        const window = Math.min(samples.length, 2048);
+        if (window < 1024) return null;
+        let mean = 0;
+        for (let i = 0; i < window; i++) mean += samples[i];
+        mean /= window;
+        let rms = 0;
+        const x = new Float32Array(window);
+        for (let i = 0; i < window; i++) {
+          x[i] = samples[i] - mean;
+          rms += x[i] * x[i];
+        }
+        rms = Math.sqrt(rms / window);
+        if (rms < 0.005) return null;
+        const minLag = Math.max(2, Math.floor(sampleRate / 1050));
+        const maxLag = Math.floor(sampleRate / 70);
+        if (maxLag >= Math.floor(window / 2)) return null;
+        const correlationAt = (lag) => {
+          let corr = 0, energy0 = 0, energy1 = 0;
+          for (let i = 0; i + lag < window; i++) {
+            corr += x[i] * x[i + lag];
+            energy0 += x[i] * x[i];
+            energy1 += x[i + lag] * x[i + lag];
+          }
+          return energy0 > 0 && energy1 > 0 ? corr / Math.sqrt(energy0 * energy1) : 0;
+        };
+        let bestLag = -1;
+        let bestR = 0;
+        for (let lag = minLag; lag <= maxLag; lag++) {
+          const r = correlationAt(lag);
+          if (r > bestR) {
+            bestR = r;
+            bestLag = lag;
+          }
+        }
+        if (bestLag < 0 || bestR < 0.6) return null;
+        // Float ties can select a multiple of the true period; prefer the
+        // shortest sub-multiple that still correlates (fundamental refinement).
+        for (const divisor of [2, 3]) {
+          const subLag = Math.round(bestLag / divisor);
+          if (subLag >= minLag && correlationAt(subLag) >= 0.9 * bestR) {
+            bestLag = subLag;
+            break;
+          }
+        }
+        return { frequency: sampleRate / bestLag, clarity: bestR };
+      }
+      function centsBetween(f1, f2) {
+        const a = Number(f1);
+        const b = Number(f2);
+        if (!Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) return NaN;
+        return 1200 * Math.log2(b / a);
+      }
+      function singMicStatusHtml(mp, notes) {
+        if (mp.singMicError) {
+          const unsupported =
+            typeof navigator === "undefined" ||
+            !navigator.mediaDevices ||
+            typeof navigator.mediaDevices.getUserMedia !== "function";
+          return `<div class="vpiano-hint-alert">${escapeHtml(t(unsupported ? "practice.singMicUnsupported" : "practice.singMicFallback"))}</div>`;
+        }
+        if (!mp.singMic) return "";
+        const target = notes[mp.singMic.idx] || "";
+        if (mp.singMic.frequency === null) {
+          return `<div style="font-size:0.86rem;font-weight:700;color:var(--muted);" role="status">${escapeHtml(t("practice.singMicQuiet"))}</div>`;
+        }
+        const detected = mp.singMic.detectedName || "—";
+        const cents =
+          mp.singMic.cents === null ? "—" : (mp.singMic.cents >= 0 ? "+" : "") + mp.singMic.cents;
+        return `<div style="font-size:0.86rem;font-weight:700;color:var(--secondary);" role="status">
+            ${escapeHtml(t("practice.singMicStatus", { note: detected, cents, target: formatNoteWithSolfege(target) }))}
+          </div>`;
+      }
+      function stopSingPitchCheck() {
+        const mp = ui.multiPractice;
+        const mic = mp.singMic;
+        mp.singMic = null;
+        if (!mic) return;
+        if (mic.timer) clearInterval(mic.timer);
+        try { mic.source.disconnect(); } catch (e) {}
+        try { mic.analyser.disconnect(); } catch (e) {}
+        try { mic.stream.getTracks().forEach((track) => track.stop()); } catch (e) {}
+      }
+      async function toggleSingPitchCheck(lesson) {
+        const mp = ui.multiPractice;
+        if (mp.singMic) {
+          stopSingPitchCheck();
+          refreshLessonPianoMount(false);
+          return;
+        }
+        mp.singMicError = false;
+        const supported =
+          typeof navigator !== "undefined" &&
+          navigator.mediaDevices &&
+          typeof navigator.mediaDevices.getUserMedia === "function";
+        if (!lesson || !Array.isArray(lesson.practice?.notes) || !supported) {
+          mp.singMicError = true;
+          refreshLessonPianoMount(false);
+          return;
+        }
+        try {
+          const ctx = getOrCreatePianoAudioCtx();
+          if (!ctx || ctx.state === "closed") throw new Error("no audio context");
+          unlockPianoAudio();
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          });
+          const source = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 2048;
+          source.connect(analyser);
+          const buffer = new Float32Array(analyser.fftSize);
+          const mic = {
+            stream, source, analyser, timer: null,
+            idx: 0, stable: 0,
+            frequency: null, clarity: null, cents: null, detectedName: null, lastRenderKey: ""
+          };
+          mp.singMic = mic;
+          refreshLessonPianoMount(false);
+          const notes = lesson.practice.notes;
+          mic.timer = setInterval(() => {
+            if (!mp.singMic || mp.singMic !== mic || document.hidden) {
+              stopSingPitchCheck();
+              refreshLessonPianoMount(false);
+              return;
+            }
+            analyser.getFloatTimeDomainData(buffer);
+            const pitch = detectPitchAutocorr(buffer, ctx.sampleRate);
+            const targetNote = notes[mic.idx] || "";
+            const targetFreq = targetNote
+              ? getNoteFrequency(VPIANO_ALL_BY_NOTE[targetNote]?.note || targetNote)
+              : null;
+            mic.frequency = pitch ? pitch.frequency : null;
+            mic.clarity = pitch ? pitch.clarity : null;
+            mic.detectedName = pitch ? frequencyToNoteName(pitch.frequency) : null;
+            mic.cents = pitch && targetFreq ? Math.round(centsBetween(targetFreq, pitch.frequency)) : null;
+            const matched = mic.cents !== null && Math.abs(mic.cents) <= 60;
+            mic.stable = matched ? mic.stable + 1 : 0;
+            if (matched && mic.stable >= 3 && mic.idx + 1 < notes.length) {
+              mic.idx += 1;
+              mic.stable = 0;
+            }
+            // Re-render only on a visible change; live polling must not thrash the DOM.
+            const renderKey = `${mic.idx}:${mic.frequency === null ? "q" : Math.round((mic.cents ?? 9999) / 10)}`;
+            if (renderKey !== mic.lastRenderKey) {
+              mic.lastRenderKey = renderKey;
+              refreshLessonPianoMount(false);
+            }
+          }, 120);
+        } catch (err) {
+          stopSingPitchCheck();
+          mp.singMicError = true;
+          refreshLessonPianoMount(false);
+        }
+      }
+
       function renderListenSingPracticeCard(lesson) {
         syncMultiPracticeState(lesson);
         const mp = ui.multiPractice;
@@ -9393,6 +9682,16 @@
                   <span>↓8vb</span>
                   <span>${escapeHtml(t("practice.singOctaveToggle"))}</span>
                 </button>
+                ${
+                  typeof navigator !== "undefined" &&
+                  navigator.mediaDevices &&
+                  typeof navigator.mediaDevices.getUserMedia === "function"
+                    ? `<button type="button" class="vpiano-pill-btn ${mp.singMic ? "active" : ""}" data-action="mp-sing-mic-toggle" aria-pressed="${mp.singMic ? "true" : "false"}">
+                        <span>🎙️</span>
+                        <span>${escapeHtml(mp.singMic ? t("practice.singMicStop") : t("practice.singMicStart"))}</span>
+                      </button>`
+                    : ""
+                }
               </div>
             </div>
 
@@ -9401,6 +9700,7 @@
                 ${escapeHtml(t("practice.singInstruction"))}
               </p>
               <div class="vpiano-notes-seq" style="margin-bottom:12px;">${badgesHtml}</div>
+              ${singMicStatusHtml(mp, notes)}
 
               <div style="display:flex;flex-wrap:wrap;gap:10px;">
                 <button type="button" class="btn-pill btn-secondary" style="min-height:42px;padding:8px 18px;font-size:0.88rem;" data-action="mp-sing-listen">
@@ -15077,6 +15377,16 @@
             break;
           }
 
+          case "midi-toggle": {
+            connectMidiBridge();
+            break;
+          }
+
+          case "mp-sing-mic-toggle": {
+            toggleSingPitchCheck(getActivePracticeContextLesson());
+            break;
+          }
+
           case "mp-sing-toggle-octave": {
             ui.multiPractice.singOctaveLow = !ui.multiPractice.singOctaveLow;
             refreshLessonPianoMount(false);
@@ -16073,12 +16383,21 @@
             }
           }, 950);
         }
+
+        // Offline-first shell (candidate): after the first visit the service
+        // worker caches the app shell and content; updates arrive network-first.
+        if ("serviceWorker" in navigator) {
+          try {
+            navigator.serviceWorker.register("./sw.js").catch(() => {});
+          } catch (e) {}
+        }
       }
 
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) return;
         const mp = ui.multiPractice;
         const sp = ui.scorePlayer;
+        stopSingPitchCheck();
         // A return from background can use a different physical audio route.
         const wasRhythmTiming = mp.rhythmStarting || mp.rhythmCalibrationRun || ["active", "countin"].includes(mp.rhythmPhase);
         mp.rhythmManualAlignment = null;
