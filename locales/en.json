@@ -150,7 +150,16 @@
     "statusCurrent": "NOW",
     "statusLocked": "Locked",
     "lockedToast": "Finish the previous lesson first to unlock this lesson.",
-    "minutesUnit": "min"
+    "minutesUnit": "min",
+    "skillPathTitle": "Learning path",
+    "masteryOff": "Mastery steps: Off",
+    "masteryOn": "Mastery steps: On",
+    "skillPathBegin": "Start:",
+    "skillPathResume": "Continue:",
+    "skillPathProgress": "{done} of {total} lessons done",
+    "skillPathOpen": "Open lesson {id}",
+    "skillPathDone": "Every lesson in this course is complete — review any lesson any time.",
+    "masteryLockedToast": "Mastery steps are on: complete the previous chapter first."
   },
   "lesson": {
     "kicker": "Lesson {id}",

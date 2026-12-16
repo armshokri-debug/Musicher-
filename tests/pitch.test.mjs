@@ -61,3 +61,31 @@ test('noise, silence and short buffers return no pitch instead of a guess', () =
   assert.equal(detect(sine(220, 512)), null);
   assert.equal(detect(null), null);
 });
+
+function harmonicComplex(f0, n = 2048) {
+  const out = new Float32Array(n);
+  const partials = [[f0, 0.4], [2 * f0, 0.3], [3 * f0, 0.2]];
+  for (let i = 0; i < n; i++) {
+    let v = 0;
+    for (const [f, a] of partials) v += a * Math.sin((2 * Math.PI * f * i) / sampleRate);
+    out[i] = v;
+  }
+  return out;
+}
+
+test('harmonic-rich tones resolve to the fundamental, not a partial', () => {
+  for (const f0 of [110, 220, 330]) {
+    const pitch = detect(harmonicComplex(f0));
+    assert.ok(pitch, 'no pitch for ' + f0);
+    assert.ok(Math.abs(pitch.frequency - f0) <= 2, f0 + ' Hz -> ' + pitch.frequency);
+  }
+});
+
+test('repeated frames of the same tone stay within a stable interval', () => {
+  for (let k = 0; k < 6; k++) {
+    const pitch = detect(sine(220, 2048, 0.3 + 0.03 * k));
+    assert.ok(pitch, 'frame ' + k);
+    const cents = run(`centsBetween(220, ${pitch.frequency})`);
+    assert.ok(Math.abs(cents) <= 15, 'frame ' + k + ' cents ' + cents);
+  }
+});

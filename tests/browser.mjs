@@ -206,6 +206,24 @@ try{
   await evaluate('stopMultiPracticeTimers()');
   assert.equal(await evaluate('ui.multiPractice.singMic===null'),true);
   console.log('PASS: MIDI affordance is capability-aware and microphone failure falls back safely');
+  // Skill path: deterministic recommendation, mastery off by default.
+  await evaluate('setActiveCourse("piano");ui.screen="path";render()');
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=toggle-mastery-mode]"))'),true);
+  assert.equal(await evaluate('Boolean(state.masteryMode)'),false);
+  const rec=JSON.parse(await evaluate('JSON.stringify(chooseNextSkill(getSkillGraph(),state.courseProgress||{},"piano"))'));
+  await evaluate(`document.querySelector('[data-action=open-course-lesson][data-course-id="piano"][data-lesson-id="${rec.lessonId}"]').click()`);
+  assert.equal(await evaluate(`ui.screen==="lesson"&&ui.activeLessonId===${rec.lessonId}`),true);
+  await evaluate('setActiveCourse("piano");ui.screen="path";render()');
+  await evaluate('document.querySelector("[data-action=toggle-mastery-mode]").click()');
+  assert.equal(await evaluate('Boolean(state.masteryMode)'),true);
+  const blocked=await evaluate('(()=>{for(const l of LESSONS){if(isPathLessonMasteryLocked(l.id))return l.id}return 0})()');
+  if(blocked){
+    await evaluate(`document.querySelector("[data-action=path-lesson-tap][data-lesson-id=\\"${blocked}\\"]").click()`);
+    assert.equal(await evaluate('ui.screen==="path"&&Boolean(document.querySelector(".toast-banner"))'),true);
+  }
+  await evaluate('document.querySelector("[data-action=toggle-mastery-mode]").click()');
+  assert.equal(await evaluate('Boolean(state.masteryMode)'),false);
+  console.log('PASS: skill path recommendation, optional mastery gating and course-scoped graph');
   // Hidden page must stop score playback (same policy as rhythm/ear) and stay resumable.
   await evaluate('setActiveCourse("piano");ui.screen="lesson";ui.activeLessonId=37;ui.lessonStepIndex=0;ui.scorePlayer.lessonKey=null;render()');
   await until(()=>evaluate('ui.scorePlayer.osmdReady'),'score mounted');
@@ -252,6 +270,13 @@ try{
   // Offline-first candidate: the service worker installs and activates.
   await until(()=>evaluate('navigator.serviceWorker.getRegistrations().then((rs)=>rs.length===1)'),'service worker registered',15000);
   await until(()=>evaluate('navigator.serviceWorker.ready.then((r)=>Boolean(r.active&&r.active.state==="activated"))'),'service worker activated',15000);
+  // Offline reload must serve the cached bilingual shell and content.
+  await send('Network.enable');
+  await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+  await send('Page.reload');
+  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="welcome"&&COURSE_LESSONS.ear.length===10'),'offline boot from cache',20000);
+  await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+  console.log('PASS: offline reload serves the cached bilingual shell and content');
   assert.deepEqual(errors,[]);
   console.log('PASS: backup data, conflict protection and corrupt record preservation in actual browser');
 }finally{

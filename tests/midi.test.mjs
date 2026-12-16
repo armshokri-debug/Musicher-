@@ -92,6 +92,18 @@ test('MIDI messages route to the same held-voice and practice handlers', () => {
   assert.deepEqual(calls.trigger, []);
 });
 
+test('repeated note-ons retrigger and one note-off releases once', () => {
+  calls.start.length = 0; calls.release.length = 0; calls.trigger.length = 0;
+  run('midiBridge={access:{onstatechange:null},inputs:new Set(),guard:createStuckNoteGuard()}');
+  run('handleMidiMessage({data:[0x90,60,100]},midiBridge.guard)');
+  run('handleMidiMessage({data:[0x90,60,80]},midiBridge.guard)');
+  assert.deepEqual(calls.start, ['C4', 'C4']);
+  assert.equal(run('midiBridge.guard.size()'), 1);
+  run('handleMidiMessage({data:[0x80,60,0]},midiBridge.guard)');
+  assert.deepEqual(calls.release, ['C4']);
+  assert.equal(run('midiBridge.guard.size()'), 0);
+});
+
 test('permission denial and unsupported browsers degrade without throwing', async () => {
   const denied = new vm.Script('connectMidiBridge()', {filename: 'denied.vm.js'});
   const deniedContext = vm.createContext({
