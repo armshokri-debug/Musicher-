@@ -9,6 +9,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,ms=20000){
   const end=Date.now()+ms;
   do{try{const x=await fn();if(x)return x}catch{}await delay(100)}while(Date.now()<end);
+  if(errors.length)console.log('BROWSER ERRORS:',errors.join('\n---\n'));
   throw Error('Timeout: '+label);
 }
 const dir=resolve('dist');
@@ -231,7 +232,7 @@ try{
   await evaluate(`(async()=>{for(let i=0;i<60&&!ui.placement.finished;i++){const btns=[...document.querySelectorAll("[data-action=answer-placement]")];if(btns.length)btns[0].click();else document.querySelector("[data-action=skip-placement]")?.click();await new Promise(r=>setTimeout(r,25))}})()`);
   await until(()=>evaluate('Boolean(ui.placement&&ui.placement.finished)'),'placement finished');
   assert.equal(await evaluate('ui.placement.plan.tracks.length>=3'),true);
-  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=open-course-lesson]"))'),true);
+  await until(()=>evaluate('Boolean(document.querySelector("[data-action=open-course-lesson]"))'),'placement results rendered');
   await evaluate('document.querySelector("[data-action=close-placement]").click()');
   assert.equal(await evaluate('ui.screen==="path"&&ui.placement===null'),true);
   console.log('PASS: draft placement probes, results and explicit reset');
