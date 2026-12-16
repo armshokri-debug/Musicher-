@@ -150,7 +150,16 @@
     "statusCurrent": "فعلی",
     "statusLocked": "قفل",
     "lockedToast": "اول درس قبلی رو تموم کن تا این درس باز بشه.",
-    "minutesUnit": "دقیقه"
+    "minutesUnit": "دقیقه",
+    "skillPathTitle": "مسیر یادگیری",
+    "masteryOff": "مراحل تسلط: خاموش",
+    "masteryOn": "مراحل تسلط: روشن",
+    "skillPathBegin": "شروع:",
+    "skillPathResume": "ادامه:",
+    "skillPathProgress": "{done} از {total} درس کامل شد",
+    "skillPathOpen": "درس {id} را باز کن",
+    "skillPathDone": "همه‌ی درس‌های این دوره کامل شده — هر وقت خواستی مرور کن.",
+    "masteryLockedToast": "مراحل تسلط روشن است: اول فصل قبلی را کامل کن."
   },
   "lesson": {
     "kicker": "درس {id}",

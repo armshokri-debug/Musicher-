@@ -7125,6 +7125,127 @@
         return noteName;
       }
 
+      /* MUSICHER_SKILL_GRAPH_START */
+      // Versioned skill graph derived deterministically from the shipped
+      // curriculum: one skill per ready-course chapter, each requiring the
+      // previous chapter of the same course. This encodes the authored order
+      // only — it makes no pedagogical claim and no teacher approval.
+      const SKILL_GRAPH_VERSION = 1;
+      function buildSkillGraph(courses, lessonsByCourse) {
+        const skills = [];
+        for (const course of Array.isArray(courses) ? courses : []) {
+          if (!course || course.status !== "ready") continue;
+          const lessons = (lessonsByCourse?.[course.id] || []).slice().sort((a, b) => a.id - b.id);
+          const chapters = [];
+          for (const lesson of lessons) {
+            const chapterObj = lesson ? lesson.chapter : null;
+            const key = chapterObj && typeof chapterObj === "object" ? String(chapterObj.en ?? "") : String(chapterObj ?? "");
+            const last = chapters[chapters.length - 1];
+            if (last && last.key === key) last.lessonIds.push(lesson.id);
+            else chapters.push({ key, chapter: chapterObj, lessonIds: [lesson.id] });
+          }
+          chapters.forEach((ch, idx) => {
+            skills.push({
+              version: SKILL_GRAPH_VERSION,
+              id: course.id + "-skill-" + (idx + 1),
+              courseId: course.id,
+              chapter: ch.chapter,
+              lessonIds: ch.lessonIds,
+              requires: idx > 0 ? [course.id + "-skill-" + idx] : []
+            });
+          });
+        }
+        return { version: SKILL_GRAPH_VERSION, skills };
+      }
+      function summarizeSkillProgress(graph, progressByCourse) {
+        return (graph?.skills || []).map((skill) => {
+          const completed = new Set((progressByCourse?.[skill.courseId]?.completedLessons || []).map(Number));
+          const done = skill.lessonIds.filter((id) => completed.has(Number(id)));
+          return {
+            skill,
+            doneCount: done.length,
+            total: skill.lessonIds.length,
+            complete: skill.lessonIds.length > 0 && done.length === skill.lessonIds.length
+          };
+        });
+      }
+      function chooseNextSkill(graph, progressByCourse, courseId) {
+        const summary = summarizeSkillProgress(graph, progressByCourse)
+          .filter((entry) => !courseId || entry.skill.courseId === courseId);
+        const completeIds = new Set(summary.filter((entry) => entry.complete).map((entry) => entry.skill.id));
+        for (const entry of summary) {
+          if (entry.complete) continue;
+          if (!(entry.skill.requires || []).every((id) => completeIds.has(id))) continue;
+          const completed = new Set((progressByCourse?.[entry.skill.courseId]?.completedLessons || []).map(Number));
+          const nextLessonId = entry.skill.lessonIds.find((id) => !completed.has(Number(id)));
+          return {
+            skill: entry.skill,
+            lessonId: nextLessonId ?? entry.skill.lessonIds[0],
+            doneCount: entry.doneCount,
+            total: entry.total,
+            reason: entry.doneCount > 0 ? "resume" : "begin"
+          };
+        }
+        return null;
+      }
+      function masteryBlocksLesson(graph, progressByCourse, courseId, lessonId) {
+        const summary = summarizeSkillProgress(graph, progressByCourse)
+          .filter((entry) => entry.skill.courseId === courseId);
+        const idx = summary.findIndex((entry) => entry.skill.lessonIds.includes(Number(lessonId)));
+        if (idx <= 0) return false;
+        return !summary.slice(0, idx).every((entry) => entry.complete);
+      }
+      /* MUSICHER_SKILL_GRAPH_END */
+
+      let skillGraphCache = null;
+      function getSkillGraph() {
+        if (!skillGraphCache) {
+          skillGraphCache = buildSkillGraph(COURSES, COURSE_LESSONS);
+        }
+        return skillGraphCache;
+      }
+      function isPathLessonMasteryLocked(lessonId) {
+        if (!state.masteryMode) return false;
+        return masteryBlocksLesson(getSkillGraph(), state.courseProgress || {}, state.activeCourseId || "piano", lessonId);
+      }
+      function renderSkillPathCard() {
+        const courseId = state.activeCourseId || "piano";
+        const graph = getSkillGraph();
+        const progressByCourse = state.courseProgress || {};
+        const summary = summarizeSkillProgress(graph, progressByCourse).filter((entry) => entry.skill.courseId === courseId);
+        const totals = summary.reduce((acc, entry) => ({ done: acc.done + entry.doneCount, total: acc.total + entry.total }), { done: 0, total: 0 });
+        const rec = chooseNextSkill(graph, progressByCourse, courseId);
+        const pct = totals.total > 0 ? Math.round((totals.done / totals.total) * 100) : 0;
+        const recLesson = rec ? getCourseLessons(courseId).find((l) => l.id === rec.lessonId) : null;
+        return `
+          <div class="m-card" style="margin-bottom:14px;padding:14px 16px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;">
+              <span class="serif-heading" style="font-size:1.06rem;font-weight:700;">🧭 ${escapeHtml(t("path.skillPathTitle"))}</span>
+              <button type="button" class="chip-btn ${state.masteryMode ? "selected" : ""}" style="padding:4px 12px;font-size:0.76rem;" data-action="toggle-mastery-mode" aria-pressed="${state.masteryMode ? "true" : "false"}">
+                ${escapeHtml(t(state.masteryMode ? "path.masteryOn" : "path.masteryOff"))}
+              </button>
+            </div>
+            <div class="progress-bar-row" style="margin-bottom:8px;">
+              <div class="progress-pill-track">
+                ${pct > 0 ? `<div class="progress-pill-fill" style="width:${pct}%;"></div>` : ""}
+              </div>
+              <span class="progress-pct-outside">${toLocaleDigits(pct)}%</span>
+            </div>
+            ${
+              rec && recLesson
+                ? `<div style="font-size:0.86rem;color:var(--ink);margin-bottom:10px;">
+                    <span style="font-weight:700;">${escapeHtml(t(rec.reason === "resume" ? "path.skillPathResume" : "path.skillPathBegin"))}</span>
+                    ${escapeHtml(lField(rec.skill.chapter))} · ${escapeHtml(t("path.skillPathProgress", { done: totals.done, total: totals.total }))}
+                  </div>
+                  <button type="button" class="btn-pill btn-primary" data-action="open-course-lesson" data-course-id="${escapeHtml(courseId)}" data-lesson-id="${rec.lessonId}">
+                    ${escapeHtml(t("path.skillPathOpen", { id: rec.lessonId }))} <span class="dir-flip">▶</span>
+                  </button>`
+                : `<div style="font-size:0.86rem;color:var(--muted);">${escapeHtml(t("path.skillPathDone"))}</div>`
+            }
+          </div>
+        `;
+      }
+
       function stopMultiPracticeTimers() {
         cancelEarPlayback();
         cancelPercussionVoices();
@@ -13650,6 +13771,7 @@
                 ${LESSONS.length > 0 ? renderTeacherReviewBadge(null, activeCourse) : ""}
               </div>
               ${renderCoursePickerBar()}
+              ${renderSkillPathCard()}
               ${chaptersHtml}
             </main>
             ${renderBottomNav("path")}
@@ -15143,6 +15265,12 @@
             break;
           }
 
+          case "toggle-mastery-mode":
+            state.masteryMode = !state.masteryMode;
+            saveState();
+            render();
+            break;
+
           case "open-today-skill": {
             stopPianoWatchDemo();
             stopMultiPracticeTimers();
@@ -15165,6 +15293,10 @@
             const lid = Number(btn.getAttribute("data-lesson-id"));
             if (!unlocked) {
               showToast(t("path.lockedToast"));
+              return;
+            }
+            if (isPathLessonMasteryLocked(lid)) {
+              showToast(t("path.masteryLockedToast"));
               return;
             }
             stopPianoWatchDemo();
