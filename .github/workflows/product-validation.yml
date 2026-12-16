@@ -1,6 +1,12 @@
 name: Musicher product validation
 on:
   pull_request:
+  workflow_call:
+    inputs:
+      upload_pages_artifact:
+        description: Upload the exact validated dist for Pages deployment
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -31,6 +37,10 @@ jobs:
         run: node --test tests/audio-resume.test.mjs
       - name: Verify wait mode while the score is loading
         run: node --test tests/score-wait-loading.test.mjs
+      - name: Verify MIDI mapping fixtures
+        run: node --test tests/midi.test.mjs
+      - name: Verify microphone pitch fixtures
+        run: node --test tests/pitch.test.mjs
       - name: Verify scheduled score voice lifecycle
         run: node --test tests/score-voice-lifecycle.test.mjs
       - name: Build application
@@ -46,3 +56,9 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - name: Verify tracked source unchanged
         run: git diff --exit-code
+
+      - name: Upload validated Pages artifact
+        if: inputs.upload_pages_artifact == true && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
