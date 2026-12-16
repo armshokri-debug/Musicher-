@@ -98,7 +98,7 @@ const competencyContext = vm.createContext({
   courses,
   lessonsByCourse
 });
-vm.runInContext(skillSlice + adaptiveSlice + competencySlice, competencyContext);
+vm.runInContext(slice + adaptiveSlice + competencySlice, competencyContext);
 const comp = (code) => vm.runInContext(code, competencyContext);
 comp('competencyGraph = buildSkillGraph(courses, lessonsByCourse)');
 const levelOf = (graphRef, progressRef, reviewsRef, skillId) =>
