@@ -12,8 +12,14 @@ const CORE = [
 ];
 
 self.addEventListener("install", (event) => {
+  // cache.addAll() fails atomically: one missing resource would block the
+  // whole install and leave the previous cache in place. Add individually
+  // so a single failure cannot prevent a safe update.
   event.waitUntil(
-    caches.open(VERSION).then((cache) => cache.addAll(CORE))
+    (async () => {
+      const cache = await caches.open(VERSION);
+      await Promise.all(CORE.map((url) => cache.add(url).catch(() => {})));
+    })()
   );
 });
 

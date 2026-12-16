@@ -7197,6 +7197,110 @@
       }
       /* MUSICHER_SKILL_GRAPH_END */
 
+      /* MUSICHER_COMPETENCY_START */
+      // Deterministic, evidence-derived labels — not validated measures of
+      // ability. "Secure" additionally requires recent passing assessment
+      // evidence where the course records it (rhythm/ear) and stays
+      // "developing" otherwise; nothing is inferred beyond that evidence.
+      const COMPETENCY_VERSION = 1;
+      function skillCompetency(graph, progressByCourse, reviews, today) {
+        return summarizeSkillProgress(graph, progressByCourse).map((entry) => {
+          const skill = entry.skill;
+          let level = "none";
+          if (entry.doneCount > 0) level = "emerging";
+          if (entry.complete) level = "developing";
+          let evidence = null;
+          if (entry.complete) {
+            for (const lessonId of skill.lessonIds) {
+              const candidate = reviews?.[skill.courseId + ":" + lessonId]?.lastAssessment;
+              if (validAdaptiveAssessment(candidate)) {
+                evidence = candidate;
+                const threshold = skill.courseId === "rhythm" ? 80 : 70;
+                const now = adaptiveDayNumber(today);
+                if (now !== null && now - adaptiveDayNumber(candidate.day) <= 30 && candidate.pct >= threshold) {
+                  level = "secure";
+                }
+                break;
+              }
+            }
+          }
+          return { version: COMPETENCY_VERSION, skillId: skill.id, courseId: skill.courseId, level, evidence };
+        });
+      }
+      /* MUSICHER_COMPETENCY_END */
+
+      /* MUSICHER_PLACEMENT_START */
+      // Draft placement, not a validated test: it reuses the first authored
+      // quiz question of deterministically chosen chapters as retrieval
+      // probes. Unanswered probes count as incorrect (conservative).
+      const PLACEMENT_VERSION = 1;
+      const PLACEMENT_MAX_PROBES_PER_TRACK = 4;
+      function buildPlacementPlan(graph) {
+        const byCourse = new Map();
+        for (const skill of graph?.skills || []) {
+          if (!byCourse.has(skill.courseId)) byCourse.set(skill.courseId, []);
+          byCourse.get(skill.courseId).push(skill);
+        }
+        const trackDefs = [
+          { id: "piano", courseId: "piano" },
+          { id: "theory-notation", courseId: "piano", fromSkillIndex: 3 },
+          { id: "rhythm", courseId: "rhythm" },
+          { id: "ear", courseId: "ear" }
+        ];
+        const tracks = [];
+        for (const def of trackDefs) {
+          const all = byCourse.get(def.courseId) || [];
+          const pool = def.fromSkillIndex ? all.slice(def.fromSkillIndex - 1) : all;
+          if (pool.length === 0) continue;
+          const count = Math.min(PLACEMENT_MAX_PROBES_PER_TRACK, pool.length);
+          const probes = [];
+          for (let k = 0; k < count; k++) {
+            const index = count > 1 ? Math.round((k * (pool.length - 1)) / (count - 1)) : 0;
+            const skill = pool[index];
+            if (probes.some((p) => p.skillId === skill.id)) continue;
+            probes.push({ trackId: def.id, skillId: skill.id, lessonId: skill.lessonIds[0], questionIndex: 0 });
+          }
+          if (probes.length > 0) {
+            tracks.push({ version: PLACEMENT_VERSION, id: def.id, courseId: def.courseId, probes });
+          }
+        }
+        return { version: PLACEMENT_VERSION, tracks };
+      }
+      function placementTrackKey(trackId) {
+        return { piano: "trackPiano", "theory-notation": "trackTheory", rhythm: "trackRhythm", ear: "trackEar" }[trackId] || "trackPiano";
+      }
+      function placementProbeQuestion(plan, trackId, probeIndex, lessonsByCourse) {
+        const track = (plan?.tracks || []).find((t) => t.id === trackId);
+        const probe = track?.probes[probeIndex];
+        if (!probe) return null;
+        const lesson = (lessonsByCourse?.[track.courseId] || []).find((l) => l.id === probe.lessonId);
+        const question = lesson?.quiz?.[probe.questionIndex];
+        return question ? { track, probe, lesson, question } : null;
+      }
+      function scorePlacementPlan(plan, answers, lessonsByCourse) {
+        const results = [];
+        for (const track of plan?.tracks || []) {
+          const seenSkills = [];
+          let correctCount = 0;
+          let failedSkillId = null;
+          track.probes.forEach((probe, probeIndex) => {
+            if (seenSkills.includes(probe.skillId)) return;
+            seenSkills.push(probe.skillId);
+            const answer = answers?.[track.id + ":" + probeIndex];
+            const question = placementProbeQuestion(plan, track.id, probeIndex, lessonsByCourse)?.question;
+            const isCorrect = Number.isInteger(answer) && answer >= 0 && question && answer === Number(question.correctIndex);
+            if (isCorrect) correctCount += 1;
+            else if (failedSkillId === null) failedSkillId = probe.skillId;
+          });
+          const total = seenSkills.length;
+          const recommendedSkillId = failedSkillId === null ? (seenSkills[seenSkills.length - 1] ?? null) : failedSkillId;
+          const level = failedSkillId === null ? "secure" : correctCount === 0 ? "begin" : "developing";
+          results.push({ version: PLACEMENT_VERSION, trackId: track.id, courseId: track.courseId, correctCount, total, recommendedSkillId, level });
+        }
+        return { version: PLACEMENT_VERSION, results };
+      }
+      /* MUSICHER_PLACEMENT_END */
+
       let skillGraphCache = null;
       function getSkillGraph() {
         if (!skillGraphCache) {
@@ -7215,6 +7319,10 @@
         const summary = summarizeSkillProgress(graph, progressByCourse).filter((entry) => entry.skill.courseId === courseId);
         const totals = summary.reduce((acc, entry) => ({ done: acc.done + entry.doneCount, total: acc.total + entry.total }), { done: 0, total: 0 });
         const rec = chooseNextSkill(graph, progressByCourse, courseId);
+        const recCompetency = rec
+          ? skillCompetency(graph, progressByCourse, loadHabitState().reviews, getLocalDateKey())
+              .find((entry) => entry.skillId === rec.skill.id)
+          : null;
         const pct = totals.total > 0 ? Math.round((totals.done / totals.total) * 100) : 0;
         const recLesson = rec ? getCourseLessons(courseId).find((l) => l.id === rec.lessonId) : null;
         return `
@@ -7236,14 +7344,121 @@
                 ? `<div style="font-size:0.86rem;color:var(--ink);margin-bottom:10px;">
                     <span style="font-weight:700;">${escapeHtml(t(rec.reason === "resume" ? "path.skillPathResume" : "path.skillPathBegin"))}</span>
                     ${escapeHtml(lField(rec.skill.chapter))} · ${escapeHtml(t("path.skillPathProgress", { done: totals.done, total: totals.total }))}
+                    ${
+                      recCompetency
+                        ? ` · <span style="font-weight:700;color:var(--secondary);">${escapeHtml(t("path.competency" + recCompetency.level.charAt(0).toUpperCase() + recCompetency.level.slice(1)))}</span>`
+                        : ""
+                    }
                   </div>
-                  <button type="button" class="btn-pill btn-primary" data-action="open-course-lesson" data-course-id="${escapeHtml(courseId)}" data-lesson-id="${rec.lessonId}">
-                    ${escapeHtml(t("path.skillPathOpen", { id: rec.lessonId }))} <span class="dir-flip">▶</span>
-                  </button>`
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                    <button type="button" class="btn-pill btn-primary" data-action="open-course-lesson" data-course-id="${escapeHtml(courseId)}" data-lesson-id="${rec.lessonId}">
+                      ${escapeHtml(t("path.skillPathOpen", { id: rec.lessonId }))} <span class="dir-flip">▶</span>
+                    </button>
+                    <button type="button" class="btn-pill btn-surface" data-action="open-placement">
+                      🎯 ${escapeHtml(t("path.placementBtn"))}
+                    </button>
+                  </div>
+                  <div style="font-size:0.76rem;color:var(--muted);margin-top:8px;">${escapeHtml(t("path.placementHint"))}</div>`
                 : `<div style="font-size:0.86rem;color:var(--muted);">${escapeHtml(t("path.skillPathDone"))}</div>`
             }
           </div>
         `;
+      }
+
+      function startPlacement() {
+        ui.placement = { plan: buildPlacementPlan(getSkillGraph()), trackIdx: 0, probeIdx: 0, answers: {}, finished: false };
+        ui.screen = "placement";
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      function currentPlacementProbe() {
+        const p = ui.placement;
+        if (!p || p.finished) return null;
+        const track = p.plan.tracks[p.trackIdx];
+        if (!track) { p.finished = true; return null; }
+        return placementProbeQuestion(p.plan, track.id, p.probeIdx, COURSE_LESSONS);
+      }
+      function answerPlacement(option) {
+        const p = ui.placement;
+        if (!p || p.finished) return;
+        const track = p.plan.tracks[p.trackIdx];
+        if (!track?.probes[p.probeIdx]) { p.finished = true; render(); return; }
+        p.answers[track.id + ":" + p.probeIdx] = Number.isInteger(option) ? option : -1;
+        advancePlacement();
+      }
+      function skipPlacement() {
+        const p = ui.placement;
+        if (!p || p.finished) return;
+        const track = p.plan.tracks[p.trackIdx];
+        if (!track?.probes[p.probeIdx]) { p.finished = true; render(); return; }
+        p.answers[track.id + ":" + p.probeIdx] = -1;
+        advancePlacement();
+      }
+      function advancePlacement() {
+        const p = ui.placement;
+        const track = p.plan.tracks[p.trackIdx];
+        if (track && p.probeIdx + 1 < track.probes.length) p.probeIdx += 1;
+        else if (p.trackIdx + 1 < p.plan.tracks.length) { p.trackIdx += 1; p.probeIdx = 0; }
+        else p.finished = true;
+        render();
+      }
+      function renderPlacementScreen() {
+        const p = ui.placement;
+        if (!p) return renderPathScreen();
+        const tr = adaptiveText;
+        const shell = (inner) => `<div class="mobile-shell"><header class="lesson-topbar">
+            <button type="button" class="lesson-close-btn" data-action="close-placement" aria-label="${escapeHtml(tr("بستن سنجش سطح", "Close level check"))}">✕</button>
+            <span class="brand-logo">MUSICHER</span></header>
+            <main class="screen-body"><div class="centered-800-container"><div class="m-card" style="padding:18px;">
+            <h1 class="serif-heading">${escapeHtml(t("placement.title"))}</h1>
+            ${inner}
+            <p style="font-size:0.78rem;color:var(--muted);margin-top:14px;">${escapeHtml(t("placement.disclaimer"))}</p>
+            </div></div></main></div>`;
+        if (!p.finished) {
+          const current = currentPlacementProbe();
+          if (!current) { p.finished = true; }
+          else {
+            const { track, lesson, question } = current;
+            const opts = lField(question.options) || [];
+            return shell(`
+              <p style="font-size:0.82rem;color:var(--muted);margin-bottom:4px;">
+                ${escapeHtml(t("placement." + placementTrackKey(track.id)))} · ${escapeHtml(t("placement.questionKicker", { n: p.probeIdx + 1, total: track.probes.length }))}
+              </p>
+              <span class="lesson-num-badge" style="display:inline-block;margin-bottom:8px;">${escapeHtml(t("lesson.kicker", { id: lesson.id }))}</span>
+              <h2 class="serif-heading" style="margin:10px 0;">${escapeHtml(lField(question.question))}</h2>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                ${opts
+                  .map((opt, index) => `<button type="button" class="m-card choice-card" data-action="answer-placement" data-option="${index}">${escapeHtml(opt)}</button>`)
+                  .join("")}
+              </div>
+              <button type="button" class="vpiano-pill-btn" style="margin-top:12px;" data-action="skip-placement">${escapeHtml(t("placement.skipBtn"))}</button>
+            `);
+          }
+        }
+        const cards = scorePlacementPlan(p.plan, p.answers, COURSE_LESSONS)
+          .map((result) => {
+            const skill = getSkillGraph().skills.find((s) => s.id === result.recommendedSkillId);
+            const levelKey = result.level === "secure" ? "levelSecure" : result.level === "developing" ? "levelDeveloping" : "levelBegin";
+            return `
+              <div class="m-card" style="padding:12px 14px;margin-bottom:10px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <strong>${escapeHtml(t("placement." + placementTrackKey(result.trackId)))}</strong>
+                  <span class="chapter-meta-badge">${escapeHtml(t("placement.recommended", { level: t("placement." + levelKey) }))}</span>
+                </div>
+                ${
+                  skill
+                    ? `<div style="font-size:0.86rem;color:var(--ink);margin:6px 0;">
+                        ${escapeHtml(lField(skill.chapter))} · ${escapeHtml(t("path.skillPathProgress", { done: result.correctCount, total: result.total }))}
+                      </div>
+                      <button type="button" class="btn-pill btn-primary" data-action="open-course-lesson" data-course-id="${escapeHtml(result.courseId)}" data-lesson-id="${skill.lessonIds[0]}">
+                        ${escapeHtml(t("placement.openLesson", { id: skill.lessonIds[0] }))} <span class="dir-flip">▶</span>
+                      </button>`
+                    : ""
+                }
+              </div>`;
+          })
+          .join("");
+        return shell(`<h2 class="serif-heading" style="margin:12px 0;">${escapeHtml(t("placement.resultsTitle"))}</h2>${cards}`);
       }
 
       function stopMultiPracticeTimers() {
@@ -15007,6 +15222,9 @@
           case "review":
             screenHtml = renderAdaptiveReviewScreen();
             break;
+          case "placement":
+            screenHtml = renderPlacementScreen();
+            break;
           case "path":
             screenHtml = renderPathScreen();
             break;
@@ -15234,6 +15452,24 @@
             openAdaptiveReview(Number(btn.getAttribute("data-lesson-id")));
             break;
           }
+
+          case "open-placement":
+            startPlacement();
+            break;
+
+          case "close-placement":
+            ui.placement = null;
+            ui.screen = "path";
+            render();
+            break;
+
+          case "answer-placement":
+            answerPlacement(Number(btn.getAttribute("data-option")));
+            break;
+
+          case "skip-placement":
+            skipPlacement();
+            break;
 
           case "answer-adaptive-review":
             answerAdaptiveReview(Number(btn.getAttribute("data-option")));

@@ -159,7 +159,13 @@
     "skillPathProgress": "{done} of {total} lessons done",
     "skillPathOpen": "Open lesson {id}",
     "skillPathDone": "Every lesson in this course is complete — review any lesson any time.",
-    "masteryLockedToast": "Mastery steps are on: complete the previous chapter first."
+    "masteryLockedToast": "Mastery steps are on: complete the previous chapter first.",
+    "competencyNone": "Not started",
+    "competencyEmerging": "Emerging",
+    "competencyDeveloping": "Developing",
+    "competencySecure": "Secure",
+    "placementBtn": "Check my level",
+    "placementHint": "Draft placement from existing lesson questions — not a validated test."
   },
   "lesson": {
     "kicker": "Lesson {id}",
@@ -600,5 +606,21 @@
     "connected": "MIDI keyboard connected",
     "unavailable": "MIDI access was denied or is unavailable.",
     "deviceDisconnected": "A MIDI device disconnected; held notes were released."
+  },
+  "placement": {
+    "title": "Level check",
+    "trackPiano": "Piano",
+    "trackTheory": "Theory & notation",
+    "trackRhythm": "Rhythm",
+    "trackEar": "Ear training",
+    "questionKicker": "Question {n} of {total}",
+    "skipBtn": "Not sure",
+    "resultsTitle": "Suggested starting points",
+    "recommended": "Start at: {level}",
+    "levelBegin": "beginning",
+    "levelDeveloping": "developing",
+    "levelSecure": "advanced",
+    "openLesson": "Open lesson {id}",
+    "disclaimer": "Draft placement reusing existing lesson questions. It is not a validated test and gates no content."
   }
 }

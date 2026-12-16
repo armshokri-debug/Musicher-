@@ -159,7 +159,13 @@
     "skillPathProgress": "{done} از {total} درس کامل شد",
     "skillPathOpen": "درس {id} را باز کن",
     "skillPathDone": "همه‌ی درس‌های این دوره کامل شده — هر وقت خواستی مرور کن.",
-    "masteryLockedToast": "مراحل تسلط روشن است: اول فصل قبلی را کامل کن."
+    "masteryLockedToast": "مراحل تسلط روشن است: اول فصل قبلی را کامل کن.",
+    "competencyNone": "شروع نشده",
+    "competencyEmerging": "در حال شکل‌گیری",
+    "competencyDeveloping": "در حال رشد",
+    "competencySecure": "پایدار",
+    "placementBtn": "سنجش سطح من",
+    "placementHint": "سنجش آزمایشی از سؤالات درس‌های موجود — یک آزمون اعتبارسنجی‌شده نیست."
   },
   "lesson": {
     "kicker": "درس {id}",
@@ -600,5 +606,21 @@
     "connected": "کیبورد MIDI متصل شد",
     "unavailable": "دسترسی MIDI داده نشد یا در دسترس نیست.",
     "deviceDisconnected": "یک دستگاه MIDI قطع شد؛ نت‌های نگه‌داشته‌شده آزاد شدند."
+  },
+  "placement": {
+    "title": "سنجش سطح",
+    "trackPiano": "پیانو",
+    "trackTheory": "تئوری و نت‌خوانی",
+    "trackRhythm": "ریتم",
+    "trackEar": "تربیت گوش",
+    "questionKicker": "سؤال {n} از {total}",
+    "skipBtn": "مطمئن نیستم",
+    "resultsTitle": "نقطه‌ی شروع پیشنهادی",
+    "recommended": "شروع از: {level}",
+    "levelBegin": "مقدماتی",
+    "levelDeveloping": "متوسط",
+    "levelSecure": "پیشرفته",
+    "openLesson": "درس {id} را باز کن",
+    "disclaimer": "سنجش آزمایشی با سؤالات همان درس‌ها. آزمون اعتبارسنجی‌شده نیست و هیچ محتوایی را قفل نمی‌کند."
   }
 }

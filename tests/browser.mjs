@@ -224,6 +224,17 @@ try{
   await evaluate('document.querySelector("[data-action=toggle-mastery-mode]").click()');
   assert.equal(await evaluate('Boolean(state.masteryMode)'),false);
   console.log('PASS: skill path recommendation, optional mastery gating and course-scoped graph');
+  // Draft placement flow reusing authored questions; results open exact lessons.
+  await evaluate('setActiveCourse("piano");ui.screen="path";render()');
+  await evaluate('document.querySelector("[data-action=open-placement]").click()');
+  assert.equal(await evaluate('ui.screen==="placement"&&Boolean(document.querySelector("[data-action=answer-placement]"))'),true);
+  await evaluate(`(async()=>{for(let i=0;i<60&&!ui.placement.finished;i++){const btns=[...document.querySelectorAll("[data-action=answer-placement]")];if(btns.length)btns[0].click();else document.querySelector("[data-action=skip-placement]")?.click();await new Promise(r=>setTimeout(r,25))}})()`);
+  await until(()=>evaluate('Boolean(ui.placement&&ui.placement.finished)'),'placement finished');
+  assert.equal(await evaluate('ui.placement.plan.tracks.length>=3'),true);
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=open-course-lesson]"))'),true);
+  await evaluate('document.querySelector("[data-action=close-placement]").click()');
+  assert.equal(await evaluate('ui.screen==="path"&&ui.placement===null'),true);
+  console.log('PASS: draft placement probes, results and explicit reset');
   // Hidden page must stop score playback (same policy as rhythm/ear) and stay resumable.
   await evaluate('setActiveCourse("piano");ui.screen="lesson";ui.activeLessonId=37;ui.lessonStepIndex=0;ui.scorePlayer.lessonKey=null;render()');
   await until(()=>evaluate('ui.scorePlayer.osmdReady'),'score mounted');
