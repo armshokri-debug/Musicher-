@@ -72,6 +72,7 @@ test('stuck-note guard sweeps, releases all and clears state', () => {
 });
 
 test('MIDI messages route to the same held-voice and practice handlers', () => {
+  calls.start.length = 0; calls.release.length = 0; calls.trigger.length = 0;
   run('midiBridge={access:{onstatechange:null},inputs:new Set(),guard:createStuckNoteGuard()}');
   run('handleMidiMessage({data:[0x90,60,100]},midiBridge.guard)');
   assert.deepEqual(calls.start, ['C4']);
