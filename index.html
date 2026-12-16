@@ -7435,7 +7435,7 @@
             `);
           }
         }
-        const cards = scorePlacementPlan(p.plan, p.answers, COURSE_LESSONS)
+        const cards = scorePlacementPlan(p.plan, p.answers, COURSE_LESSONS).results
           .map((result) => {
             const skill = getSkillGraph().skills.find((s) => s.id === result.recommendedSkillId);
             const levelKey = result.level === "secure" ? "levelSecure" : result.level === "developing" ? "levelDeveloping" : "levelBegin";
