@@ -36,7 +36,8 @@ test('the skill graph derives a versioned per-course chapter chain from shipped 
     assert.ok(s.lessonIds.length > 0, s.id);
     assert.ok(s.chapter, s.id + ' chapter');
     const n = Number(s.id.split('-skill-')[1]);
-    assert.deepEqual(s.requires, n > 1 ? [s.courseId + '-skill-' + (n - 1)] : [], s.id);
+    // Compare serialized: skills come from a vm realm with its own Array prototype.
+    assert.equal(JSON.stringify(s.requires), JSON.stringify(n > 1 ? [s.courseId + '-skill-' + (n - 1)] : []), s.id);
     for (const id of s.lessonIds) {
       const key = s.courseId + ':' + id;
       assert.ok(!seen.has(key), key + ' appears twice');
