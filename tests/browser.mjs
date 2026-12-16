@@ -211,7 +211,7 @@ try{
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=toggle-mastery-mode]"))'),true);
   assert.equal(await evaluate('Boolean(state.masteryMode)'),false);
   const rec=JSON.parse(await evaluate('JSON.stringify(chooseNextSkill(getSkillGraph(),state.courseProgress||{},"piano"))'));
-  await evaluate(`document.querySelector("[data-action=open-course-lesson][data-course-id=piano][data-lesson-id=${rec.lessonId}]").click()`);
+  await evaluate(`document.querySelector('[data-action=open-course-lesson][data-course-id="piano"][data-lesson-id="${rec.lessonId}"]').click()`);
   assert.equal(await evaluate(`ui.screen==="lesson"&&ui.activeLessonId===${rec.lessonId}`),true);
   await evaluate('setActiveCourse("piano");ui.screen="path";render()');
   await evaluate('document.querySelector("[data-action=toggle-mastery-mode]").click()');
