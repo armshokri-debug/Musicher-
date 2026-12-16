@@ -37,8 +37,10 @@ jobs:
         run: node --test tests/audio-resume.test.mjs
       - name: Verify wait mode while the score is loading
         run: node --test tests/score-wait-loading.test.mjs
-      - name: Verify MIDI mapping and microphone pitch fixtures
-        run: node --test tests/midi.test.mjs tests/pitch.test.mjs
+      - name: Verify MIDI mapping fixtures
+        run: node --test tests/midi.test.mjs
+      - name: Verify microphone pitch fixtures
+        run: node --test tests/pitch.test.mjs
       - name: Verify scheduled score voice lifecycle
         run: node --test tests/score-voice-lifecycle.test.mjs
       - name: Build application

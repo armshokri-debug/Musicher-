@@ -9523,25 +9523,35 @@
           }
           return energy0 > 0 && energy1 > 0 ? corr / Math.sqrt(energy0 * energy1) : 0;
         };
+        const rByLag = new Float32Array(maxLag + 1);
+        let globalBest = 0;
+        for (let lag = minLag; lag <= maxLag; lag++) {
+          const r = correlationAt(lag);
+          rByLag[lag] = r;
+          if (r > globalBest) globalBest = r;
+        }
+        if (!(globalBest >= 0.6)) return null;
+        // McLeod-style selection: floating-point ties make later multiples of
+        // the true period arbitrarily "best", so take the FIRST local peak
+        // that still correlates strongly — that is the fundamental.
+        const threshold = 0.9 * globalBest;
         let bestLag = -1;
         let bestR = 0;
         for (let lag = minLag; lag <= maxLag; lag++) {
-          const r = correlationAt(lag);
-          if (r > bestR) {
-            bestR = r;
-            bestLag = lag;
+          const r = rByLag[lag];
+          if (r < threshold) continue;
+          let isPeak = true;
+          for (let d = -3; d <= 3 && isPeak; d++) {
+            const other = rByLag[lag + d];
+            if (other !== undefined && other > r) isPeak = false;
           }
-        }
-        if (bestLag < 0 || bestR < 0.6) return null;
-        // Float ties can select a multiple of the true period; prefer the
-        // shortest sub-multiple that still correlates (fundamental refinement).
-        for (const divisor of [2, 3]) {
-          const subLag = Math.round(bestLag / divisor);
-          if (subLag >= minLag && correlationAt(subLag) >= 0.9 * bestR) {
-            bestLag = subLag;
+          if (isPeak) {
+            bestLag = lag;
+            bestR = r;
             break;
           }
         }
+        if (bestLag < 0) return null;
         return { frequency: sampleRate / bestLag, clarity: bestR };
       }
       function centsBetween(f1, f2) {
