@@ -29,6 +29,8 @@ test('offline shell manifest, icon and service worker are packaged and linked',(
   assert.ok(!swSource.includes('caches.delete(RELEASE_CACHE)'),'install never deletes the active release cache');
   assert.ok(swSource.includes('missing-essential-assets'),'complete-essential-install gate');
   assert.ok(swSource.includes('asset-digest-mismatch'),'digest-verification gate');
+  assert.ok(swSource.includes('release-promotion-quota'),'promotion quota gate');
+  assert.ok(swSource.includes('release-promotion-incomplete'),'promotion verification gate');
   assert.ok(!swSource.includes('__RELEASE_ID__'),'release id injected from the build artifact');
   const manifest=JSON.parse(readFileSync('dist/release-manifest.json','utf8'));
   assert.equal(manifest.kind,'musicher-release-manifest');

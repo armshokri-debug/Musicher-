@@ -1,4 +1,4 @@
-/* MUSICHER offline-first service worker (candidate).
+/* MUSICHER offline-first service worker (candidate, frozen).
    Release model bound to the actual build artifact (digest binding, per SFP
    release standards): tools/build-release.mjs records the complete
    production runtime inventory and the worker template digest at build
@@ -6,6 +6,14 @@
    BUILD_RELEASE_ID. The release cache identity is derived from that
    immutable constant, so it survives worker termination and restart:
    musicher-web-<releaseDigest>.
+
+   Offline coverage: after one online visit the verified release shell,
+   both locales, and previously visited content and static assets are
+   available offline. NOT covered: first-visit offline use, content updates
+   received while offline (served live, cached only when they match the
+   release digests), non-GET and cross-origin requests, and cross-device
+   cache portability. Promotion under real storage quota pressure is
+   verified in a deterministic harness, not by forcing device quota.
 
    - RELEASE_CACHE holds only what installation verified: installation
      stages the release into musicher-web-stage-<releaseDigest>, verifies
@@ -20,9 +28,10 @@
    - RUNTIME_CACHE (musicher-web-runtime-<releaseDigest>) holds runtime
      copies of non-install responses (bilingual content, locales, static
      assets) for offline reuse; it is retired with its release.
-   - Activation promotes the verified staged assets on the release's first
-     activation, deletes only this application's own older caches, and
-     never touches caches belonging to other applications.
+   - Activation promotes the verified staged assets, verifies the complete
+     release cache BEFORE any previous cache is retired, deletes only this
+     application's own older caches, and never touches caches belonging to
+     other applications.
    - A new release never takes over a running page: no controller claim and
      no skip-waiting path of any kind. It applies on the next navigation
      after the previous release has no clients left. */
@@ -113,18 +122,64 @@ self.addEventListener("activate", (event) => {
       const stale = keys.filter((key) =>
         key !== RELEASE_CACHE && key !== STAGE_CACHE &&
         (key.startsWith(CACHE_PREFIX) || key.startsWith(LEGACY_CACHE_PREFIX)));
-      await Promise.all(stale.map((key) => caches.delete(key)));
-      const release = await caches.open(RELEASE_CACHE);
-      if ((await release.keys()).length === 0) {
-        // First activation of this release: promote the verified staged
-        // assets. A same-release reinstall finds the existing verified
-        // cache and keeps it — the active cache is never deleted.
+      /* MUSICHER_RELEASE_PROMOTION_START */
+      // The previous working cache is retired only after the new release
+      // cache is fully promoted and verified. Promotion is idempotent: a
+      // same-release reinstall finds every entry already verified and
+      // keeps the active cache; a quota failure or an interrupted
+      // promotion keeps the staging cache for a retry and fails
+      // activation, leaving the previous release in charge. Stale caches
+      // are retired by the caller only after this resolves.
+      async function promoteStagedRelease() {
         const stage = await caches.open(STAGE_CACHE);
-        for (const request of await stage.keys()) {
-          const response = await stage.match(request);
-          if (response) await release.put(request, response);
+        const scope = new URL(self.registration.scope);
+        const manifestUrl = new URL(MANIFEST_URL, scope).href;
+        const manifestResponse = await stage.match(manifestUrl);
+        if (!manifestResponse) throw new Error("incomplete-staged-release");
+        const manifest = await manifestResponse.json();
+        if (!manifest || manifest.kind !== "musicher-release-manifest"
+            || manifest.schemaVersion !== 1
+            || !/^[0-9a-f]{64}$/.test(manifest.releaseId)
+            || manifest.releaseId !== BUILD_RELEASE_ID
+            || !Array.isArray(manifest.essential) || manifest.essential.length === 0) {
+          throw new Error("invalid-staged-release");
         }
+        const release = await caches.open(RELEASE_CACHE);
+        for (const rel of manifest.essential) {
+          const request = new URL(rel, scope).href;
+          if (await release.match(request)) continue;
+          const response = await stage.match(request);
+          if (!response) throw new Error("incomplete-staged-release");
+          try {
+            await release.put(request, response);
+          } catch (err) {
+            // Quota or storage failure: keep the staging cache for a retry
+            // and fail activation — the previous release stays in charge.
+            throw new Error("release-promotion-quota");
+          }
+        }
+        if (!(await release.match(manifestUrl))) {
+          const manifestCopy = await stage.match(manifestUrl);
+          if (!manifestCopy) throw new Error("incomplete-staged-release");
+          try {
+            await release.put(manifestUrl, manifestCopy);
+          } catch (err) {
+            throw new Error("release-promotion-quota");
+          }
+        }
+        // Verify the complete release cache BEFORE anything is retired.
+        for (const rel of [...manifest.essential, "./release-manifest.json"]) {
+          if (!(await release.match(new URL(rel, scope).href))) {
+            throw new Error("release-promotion-incomplete");
+          }
+        }
+        return {releaseId: manifest.releaseId, essential: manifest.essential.length};
       }
+      /* MUSICHER_RELEASE_PROMOTION_END */
+      await promoteStagedRelease();
+      // Verified promotion complete: only now are the previous working
+      // cache and older release caches retired.
+      await Promise.all(stale.map((key) => caches.delete(key)));
       await caches.delete(STAGE_CACHE);
       // No controller claim: the release applies on the next navigation,
       // never under a running session.

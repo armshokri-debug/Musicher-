@@ -325,7 +325,7 @@ try{
   assert.equal(cachesA.length,1);
   const releaseA=cachesA[0];
   // Digest verification: every cached essential asset matches the manifest.
-  const digestOk=async(cacheName)=>evaluate(`(async()=>{const c=await caches.open(${JSON.stringify(cacheName)});const m=await (await fetch("./release-manifest.json",{cache:"no-store"})).json();for(const rel of m.essential){const r=await c.match(new URL(rel,location.href).href);if(!r)return "missing:"+rel;const hex=[...new Uint8Array(await crypto.subtle.digest("SHA-256",await r.arrayBuffer()))].map((b)=>b.toString(16).padStart(2,"0")).join("");if(hex!==m.assets[rel].sha256)return "mismatch:"+rel}return "ok"})()`);
+  const digestOk=async(cacheName)=>evaluate(`(async()=>{const c=await caches.open(${JSON.stringify(cacheName)});const m=await (await c.match(new URL("./release-manifest.json",location.href).href)).json();for(const rel of m.essential){const r=await c.match(new URL(rel,location.href).href);if(!r)return "missing:"+rel;const hex=[...new Uint8Array(await crypto.subtle.digest("SHA-256",await r.arrayBuffer()))].map((b)=>b.toString(16).padStart(2,"0")).join("");if(hex!==m.assets[rel].sha256)return "mismatch:"+rel}return "ok"})()`);
   assert.equal(await digestOk(releaseA),'ok');
   // Cache isolation: a cache belonging to another application must survive.
   await evaluate('caches.open("other-product-cache-v9").then((c)=>c.put("/unrelated",new Response("keep")))');
