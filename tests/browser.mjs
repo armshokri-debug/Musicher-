@@ -300,15 +300,16 @@ try{
   await delay(400);
   assert.equal(await evaluate('navigator.serviceWorker.controller?(navigator.serviceWorker.controller.scriptURL):null'),controllerBefore);
   const release=(r)=>{swBody=swSource.replace('const RELEASE = "v1";',`const RELEASE = "${r}";`);};
-  const updateState=()=>evaluate('(async()=>{const rs=await navigator.serviceWorker.getRegistrations();const r=rs[0];const ks=await caches.keys();return JSON.stringify({waiting:Boolean(r&&r.waiting),v2:ks.includes("musicher-web-v2"),v1:ks.includes("musicher-web-v1"),v3:ks.includes("musicher-web-v3")})})()').then((s)=>JSON.parse(s));
-  // Release v2: installs at the next navigation; activation happens once the
-  // v1 release has no clients left (no claim, no skip-waiting takeover), so
-  // a further navigation completes the update.
+  const updateState=()=>evaluate('(async()=>{const rs=await navigator.serviceWorker.getRegistrations();const r=rs[0];const ks=await caches.keys();return JSON.stringify({waiting:Boolean(r&&r.waiting),v1:ks.includes("musicher-web-v1"),v2:ks.includes("musicher-web-v2"),v3:ks.includes("musicher-web-v3")})})()').then((s)=>JSON.parse(s));
+  const outsideUrl=url.replace('/Musicher-/','/out-of-scope-release/');
+  // A new release activates only when the previous release has no clients,
+  // so the test navigates outside the worker scope to drain them.
+  const drainAndActivate=async(prev,next)=>{await send('Page.navigate',{url:outsideUrl});await until(async()=>{const s=await updateState();return s[next]&&!s[prev]},next+' activated and '+prev+' retired',30000);};
+  // Release v2: installs at the next navigation.
   release('v2');
   await send('Page.reload');
   await until(async()=>{const s=await updateState();return s.waiting||(s.v2&&!s.v1)},'v2 installed after first navigation',30000);
-  await send('Page.reload');
-  await until(()=>evaluate('caches.keys().then((ks)=>ks.includes("musicher-web-v2")&&!ks.includes("musicher-web-v1"))'),'v2 release activated and v1 retired',30000);
+  await drainAndActivate('v1','v2');
   assert.equal(await appCaches(),JSON.stringify(['musicher-web-v2']));
   assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
   // Failed release v3: an essential asset is missing, installation fails
@@ -324,8 +325,9 @@ try{
   failPaths.clear();
   await send('Page.reload');
   await until(async()=>{const s=await updateState();return s.waiting||(s.v3&&!s.v2)},'v3 installed after recovery navigation',30000);
-  await send('Page.reload');
-  await until(()=>evaluate('caches.keys().then((ks)=>ks.includes("musicher-web-v3")&&!ks.includes("musicher-web-v2"))'),'v3 release activated and v2 retired',30000);
+  await drainAndActivate('v2','v3');
+  await send('Page.navigate',{url});
+  await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'app back after v3 update');
   assert.equal(await appCaches(),JSON.stringify(['musicher-web-v3']));
   assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
   console.log('PASS: release-scoped caches, complete-install gate, failed-update rollback, isolation and no takeover');
