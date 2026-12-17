@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync('index.html', 'utf8');
+const html = readFileSync('public/sw.js', 'utf8');
 const slice = html.split('/* MUSICHER_RELEASE_PROMOTION_START */')[1].split('/* MUSICHER_RELEASE_PROMOTION_END */')[0];
 const BUILD_RELEASE_ID = 'a'.repeat(64);
 const RELEASE_CACHE = 'musicher-web-' + BUILD_RELEASE_ID;
