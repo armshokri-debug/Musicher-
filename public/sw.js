@@ -1,7 +1,18 @@
 /* MUSICHER offline-first service worker (candidate).
-   Versioned cache; network-first for navigation and content, cache-first for
-   hashed static assets. Updates apply on the next visit; no telemetry. */
-const VERSION = "musicher-sw-v1";
+   Release model: one application-scoped cache per release. Bump RELEASE for
+   every product release; the cache identity is musicher-web-<RELEASE>.
+   - A release activates only after every essential asset is installed; a
+     missing or interrupted asset fails the install, the browser discards
+     the failed worker, and the previous working release keeps serving.
+   - Activation deletes only this application's own older release caches;
+     caches belonging to other applications are never touched.
+   - A new release never takes over a running page: no controller claim and
+     no skip-waiting path of any kind. It applies on the next navigation
+     after the previous release has no clients left. */
+const APP_CACHE_PREFIX = "musicher-web-";
+const LEGACY_CACHE_PREFIX = "musicher-sw-";
+const RELEASE = "v1";
+const VERSION = APP_CACHE_PREFIX + RELEASE;
 const CORE = [
   "./",
   "./index.html",
@@ -12,13 +23,14 @@ const CORE = [
 ];
 
 self.addEventListener("install", (event) => {
-  // cache.addAll() fails atomically: one missing resource would block the
-  // whole install and leave the previous cache in place. Add individually
-  // so a single failure cannot prevent a safe update.
   event.waitUntil(
     (async () => {
       const cache = await caches.open(VERSION);
-      await Promise.all(CORE.map((url) => cache.add(url).catch(() => {})));
+      const missing = [];
+      await Promise.all(CORE.map((url) => cache.add(url).catch(() => missing.push(url))));
+      // Complete essential installation or fail the release: the browser
+      // discards a failed worker and the previous release keeps serving.
+      if (missing.length > 0) throw new Error("missing-essential-assets");
     })()
   );
 });
@@ -27,16 +39,14 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
-      await Promise.all(keys.filter((key) => key !== VERSION).map((key) => caches.delete(key)));
-      // No controller claim: an activated but unclaimed update must never
-      // swap the controller under a running session (mixed asset versions).
-      // The new version takes effect on the next navigation or reload.
+      const stale = keys.filter((key) =>
+        key !== VERSION &&
+        (key.startsWith(APP_CACHE_PREFIX) || key.startsWith(LEGACY_CACHE_PREFIX)));
+      await Promise.all(stale.map((key) => caches.delete(key)));
+      // No controller claim: the release applies on the next navigation,
+      // never under a running session.
     })()
   );
-});
-
-self.addEventListener("message", (event) => {
-  if (event.data === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("fetch", (event) => {

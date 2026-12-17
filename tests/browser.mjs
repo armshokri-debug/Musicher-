@@ -15,10 +15,16 @@ async function until(fn,label,ms=20000){
 const dir=resolve('dist');
 const prefix='/Musicher-/';
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.jpeg':'image/jpeg','.png':'image/png','.ttf':'font/ttf','.musicxml':'application/xml'};
+let swBody=null;const failPaths=new Set();
 const server=createServer(async(req,res)=>{
   try{
     const path=new URL(req.url,'http://localhost').pathname;
     if(!path.startsWith(prefix)){res.writeHead(404).end();return}
+    if(failPaths.has(path)){res.writeHead(404).end();return}
+    if(swBody!==null&&path===prefix+'sw.js'){
+      res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
+      res.end(swBody);return;
+    }
     const file=resolve(dir,decodeURIComponent(path.slice(prefix.length))||'index.html');
     if(!file.startsWith(dir+sep)||!(await stat(file)).isFile()){res.writeHead(404).end();return}
     res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-store'});
@@ -279,15 +285,44 @@ try{
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="welcome"&&Boolean(document.querySelector("[role=alert]"))'),'corrupt recovery');
   assert.equal(await evaluate('localStorage.getItem(STORAGE_KEY)'),'{corrupt');
   assert.equal(await evaluate('localStorage.getItem(HABIT_STORAGE_KEY)'),'[bad');
-  // Offline-first candidate: the service worker installs and activates.
+  // Offline-first release model: release-scoped caches, complete essential
+  // installation before activation, previous release preserved on failure.
   await until(()=>evaluate('navigator.serviceWorker.getRegistrations().then((rs)=>rs.length===1)'),'service worker registered',15000);
   await until(()=>evaluate('navigator.serviceWorker.ready.then((r)=>Boolean(r.active&&r.active.state==="activated"))'),'service worker activated',15000);
-  // Release safety: no mid-session controller swap — the page's controller
-  // (or its absence) stays the same within the running session; updates
-  // apply on the next navigation, never under live code.
+  const swSource=await readFile('public/sw.js','utf8');
+  const appCaches=async()=>evaluate('caches.keys().then((ks)=>JSON.stringify(ks.filter((k)=>k.startsWith("musicher-web-")||k.startsWith("musicher-sw-"))))');
+  assert.equal(await appCaches(),JSON.stringify(['musicher-web-v1']));
+  // Cache isolation: a cache belonging to another application must survive.
+  await evaluate('caches.open("other-product-cache-v9").then((c)=>c.put("/unrelated",new Response("keep")))');
+  // No mid-session controller swap: the controller (or its absence) is
+  // stable within the running session.
   const controllerBefore=await evaluate('navigator.serviceWorker.controller?navigator.serviceWorker.controller.scriptURL:null');
   await delay(400);
   assert.equal(await evaluate('navigator.serviceWorker.controller?(navigator.serviceWorker.controller.scriptURL):null'),controllerBefore);
+  const release=(r)=>{swBody=swSource.replace('const RELEASE = "v1";',`const RELEASE = "${r}";`);};
+  // Release v2: installs at the next navigation and activates once the v1
+  // release has no clients left (no claim, no skip-waiting takeover).
+  release('v2');
+  await send('Page.reload');
+  await until(()=>evaluate('caches.keys().then((ks)=>ks.includes("musicher-web-v2")&&!ks.includes("musicher-web-v1"))'),'v2 release activated and v1 retired',30000);
+  assert.equal(await appCaches(),JSON.stringify(['musicher-web-v2']));
+  assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
+  // Failed release v3: an essential asset is missing, installation fails
+  // and the previous working release stays in charge (rollback).
+  failPaths.add(prefix+'icon.svg');
+  release('v3');
+  await send('Page.reload');
+  await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'boot during failed release');
+  await delay(1500);
+  assert.equal(await appCaches(),JSON.stringify(['musicher-web-v2']));
+  assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
+  // Recovery: the essential asset returns and v3 completes safely.
+  failPaths.clear();
+  await send('Page.reload');
+  await until(()=>evaluate('caches.keys().then((ks)=>ks.includes("musicher-web-v3")&&!ks.includes("musicher-web-v2"))'),'v3 release activated and v2 retired',30000);
+  assert.equal(await appCaches(),JSON.stringify(['musicher-web-v3']));
+  assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
+  console.log('PASS: release-scoped caches, complete-install gate, failed-update rollback, isolation and no takeover');
   // Offline reload must serve the cached bilingual shell and content.
   await send('Network.enable');
   await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
