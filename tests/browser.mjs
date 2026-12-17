@@ -335,7 +335,7 @@ try{
   // and the previous working release stays in charge (rollback).
   failPaths.add(prefix+'icon.svg');
   release('v3');
-  await send('Page.reload');
+  await send('Page.navigate',{url});
   await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'boot during failed release');
   await delay(1500);
   assert.equal(await appCaches(),JSON.stringify(['musicher-web-v2']));
