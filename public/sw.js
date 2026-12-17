@@ -177,14 +177,40 @@ async function handleFetch(request) {
     }
   };
 
-  // Navigation: network-first, offline fallback to the cached shell.
+  // Navigation: network-first, offline fallback to the cached shell. The
+  // fresh shell is stored under a plain "./index.html" request — never
+  // under the navigate-mode request — and only after its bytes match the
+  // manifest digest, so the navigation path can never poison the release
+  // cache and never rejects.
   if (request.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("/index.html")) {
+    let response = null;
     try {
-      return await putIfOk(await fetch(request));
+      response = await fetch(request);
     } catch (err) {
-      const cached = await openCache().then((cache) => cache.match("./index.html"));
-      return cached || Response.error();
+      response = null;
     }
+    if (response && response.ok) {
+      try {
+        const digests = releaseDigests || (releaseDigests = await readDigests());
+        const recorded = digests ? digests["./index.html"] : undefined;
+        const bytes = await response.clone().arrayBuffer();
+        if (!(recorded && /^[0-9a-f]{64}$/.test(recorded.sha256)) || await sha256Hex(bytes) === recorded.sha256) {
+          const headers = new Headers();
+          const type = response.headers.get("Content-Type");
+          if (type) headers.set("Content-Type", type);
+          await openCache().then((cache) => cache.put("./index.html", new Response(bytes, {headers})));
+        }
+      } catch (err) {}
+      return response;
+    }
+    const cache = await openCache();
+    let cached = await cache.match("./index.html");
+    if (!cached) {
+      // Defense in depth: the verified staged copy is still a complete
+      // release shell if promotion has not completed yet.
+      cached = await caches.open(STAGE_CACHE).then((stage) => stage.match("./index.html"));
+    }
+    return cached || Response.error();
   }
 
   // Bilingual content and locales: network-first with cached fallback, so
