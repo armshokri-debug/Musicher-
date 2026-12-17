@@ -7,24 +7,28 @@
    immutable constant, so it survives worker termination and restart:
    musicher-web-<releaseDigest>.
 
-   - Installation stages the release into musicher-web-stage-<releaseDigest>
-     and verifies every essential asset's SHA-256 before the release can
-     activate; a missing, interrupted or tampered asset fails the install,
-     the staged cache is deleted, the failed worker is discarded, and the
-     previous working release keeps serving. Installation never opens,
-     deletes or overwrites the active release cache, so even a same-release
-     reinstall cannot delete it.
+   - RELEASE_CACHE holds only what installation verified: installation
+     stages the release into musicher-web-stage-<releaseDigest>, verifies
+     every essential asset's SHA-256 against the manifest, and completes
+     all of them before the release can activate; a missing, interrupted
+     or tampered asset fails the install, the staged cache is deleted, the
+     failed worker is discarded, and the previous working release keeps
+     serving. Nothing else ever writes the release cache, so unverified
+     network responses can never overwrite release-scoped assets, and
+     installation never touches the cache a running release serves from
+     (even a same-release reinstall cannot delete it).
+   - RUNTIME_CACHE (musicher-web-runtime-<releaseDigest>) holds runtime
+     copies of non-install responses (bilingual content, locales, static
+     assets) for offline reuse; it is retired with its release.
    - Activation promotes the verified staged assets on the release's first
-     activation and deletes only this application's own older release
-     caches; caches belonging to other applications are never touched.
-   - Runtime fill refuses to write unverified network responses over
-     release-scoped assets: bytes are accepted into the release cache only
-     when they match the manifest digest recorded for this build.
+     activation, deletes only this application's own older caches, and
+     never touches caches belonging to other applications.
    - A new release never takes over a running page: no controller claim and
      no skip-waiting path of any kind. It applies on the next navigation
      after the previous release has no clients left. */
 const CACHE_PREFIX = "musicher-web-";
 const STAGE_PREFIX = "musicher-web-stage-";
+const RUNTIME_PREFIX = "musicher-web-runtime-";
 const LEGACY_CACHE_PREFIX = "musicher-sw-";
 const MANIFEST_URL = "./release-manifest.json";
 const BUILD_RELEASE_ID = "__RELEASE_ID__";
@@ -32,25 +36,11 @@ const BUILD_RELEASE_ID = "__RELEASE_ID__";
 // termination and restart (no mutable release state).
 const RELEASE_CACHE = CACHE_PREFIX + BUILD_RELEASE_ID;
 const STAGE_CACHE = STAGE_PREFIX + BUILD_RELEASE_ID;
-let releaseDigests = null;
+const RUNTIME_CACHE = RUNTIME_PREFIX + BUILD_RELEASE_ID;
 
 async function sha256Hex(buffer) {
   const digest = await crypto.subtle.digest("SHA-256", buffer);
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-// The manifest is stored inside the release cache at activation, so a
-// restarted worker re-derives its digests even offline.
-async function readDigests() {
-  try {
-    const cache = await caches.open(RELEASE_CACHE);
-    const response = await cache.match(new URL(MANIFEST_URL, self.registration.scope).href);
-    if (!response) return null;
-    const manifest = await response.json();
-    return manifest && manifest.assets ? manifest.assets : null;
-  } catch (err) {
-    return null;
-  }
 }
 
 self.addEventListener("install", (event) => {
@@ -95,8 +85,8 @@ self.addEventListener("install", (event) => {
         // discards a failed worker and the previous release keeps serving.
         if (missing.length > 0) throw new Error("missing-essential-assets");
         if (tampered.length > 0) throw new Error("asset-digest-mismatch");
-        // The manifest itself is staged so a restarted worker can re-derive
-        // its digests even offline.
+        // The manifest itself is staged so the release cache carries its
+        // own verification record once promoted.
         const headers = new Headers();
         headers.set("Content-Type", "application/json");
         await stage.put(new URL(MANIFEST_URL, scope).href, new Response(manifestText, {headers}));
@@ -109,9 +99,9 @@ self.addEventListener("install", (event) => {
         await caches.delete(STAGE_CACHE);
         throw failure;
       }
-      // The active release cache is never opened, deleted or overwritten
-      // here: installation only stages, so even a same-release reinstall
-      // cannot delete the cache the running release serves from.
+      // The active release cache is never opened for writing here:
+      // installation only stages, so even a same-release reinstall cannot
+      // delete or disturb the cache the running release serves from.
     })()
   );
 });
@@ -147,89 +137,48 @@ async function handleFetch(request) {
   if (url.origin !== self.location.origin) return fetch(request);
   const scope = new URL(self.registration.scope);
   if (!url.pathname.startsWith(scope.pathname)) return fetch(request);
-  const openCache = () => caches.open(RELEASE_CACHE);
-  const relPath = () => {
-    const rel = './' + decodeURIComponent(url.pathname.slice(scope.pathname.length));
-    // The navigation fallback key is the release's own index.html.
-    return rel === './' ? './index.html' : rel;
-  };
-  const putIfOk = async (response) => {
-    if (!(response && response.ok)) return response;
-    try {
-      const digests = releaseDigests || (releaseDigests = await readDigests());
-      const recorded = digests ? digests[relPath()] : undefined;
-      if (recorded && /^[0-9a-f]{64}$/.test(recorded.sha256)) {
-        // Release-scoped asset: unverified network bytes must never
-        // overwrite the verified release cache.
-        const bytes = await response.arrayBuffer();
-        if (await sha256Hex(bytes) !== recorded.sha256) return response;
-        const headers = new Headers();
-        const type = response.headers.get("Content-Type");
-        if (type) headers.set("Content-Type", type);
-        await openCache().then((cache) => cache.put(request, new Response(bytes, {headers})));
-        return response;
-      }
-      if (digests && relPath() in digests) return response;
-      await openCache().then((cache) => cache.put(request, response.clone()));
-      return response;
-    } catch (err) {
-      return response;
-    }
-  };
+  const openRelease = () => caches.open(RELEASE_CACHE);
+  const openRuntime = () => caches.open(RUNTIME_CACHE);
 
-  // Navigation: network-first, offline fallback to the cached shell. The
-  // fresh shell is stored under a plain "./index.html" request — never
-  // under the navigate-mode request — and only after its bytes match the
-  // manifest digest, so the navigation path can never poison the release
-  // cache and never rejects.
+  // Navigation: network-first, offline fallback to the verified release
+  // shell, then the verified staged copy. The navigation response is never
+  // cached (the shell is installed and digest-verified with the release).
   if (request.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith("/index.html")) {
-    let response = null;
     try {
-      response = await fetch(request);
+      return await fetch(request);
     } catch (err) {
-      response = null;
+      const cached = await openRelease().then((cache) => cache.match("./index.html"));
+      if (cached) return cached;
+      return await caches.open(STAGE_CACHE).then((stage) => stage.match("./index.html"));
     }
-    if (response && response.ok) {
-      try {
-        const digests = releaseDigests || (releaseDigests = await readDigests());
-        const recorded = digests ? digests["./index.html"] : undefined;
-        const bytes = await response.clone().arrayBuffer();
-        if (!(recorded && /^[0-9a-f]{64}$/.test(recorded.sha256)) || await sha256Hex(bytes) === recorded.sha256) {
-          const headers = new Headers();
-          const type = response.headers.get("Content-Type");
-          if (type) headers.set("Content-Type", type);
-          await openCache().then((cache) => cache.put("./index.html", new Response(bytes, {headers})));
-        }
-      } catch (err) {}
-      return response;
-    }
-    const cache = await openCache();
-    let cached = await cache.match("./index.html");
-    if (!cached) {
-      // Defense in depth: the verified staged copy is still a complete
-      // release shell if promotion has not completed yet.
-      cached = await caches.open(STAGE_CACHE).then((stage) => stage.match("./index.html"));
-    }
-    return cached || Response.error();
   }
 
-  // Bilingual content and locales: network-first with cached fallback, so
-  // content updates are served live while a digest-verified copy still
-  // exists offline.
+  // Bilingual content and locales: network-first with a release-scoped
+  // runtime copy for offline reuse.
   if (url.pathname.includes("/locales/") || url.pathname.includes("/content/")) {
     try {
-      return await putIfOk(await fetch(request));
+      const response = await fetch(request);
+      if (response && response.ok) {
+        await openRuntime().then((cache) => cache.put(request, response.clone()));
+      }
+      return response;
     } catch (err) {
-      return (await openCache().then((cache) => cache.match(request))) || Response.error();
+      return (await openRuntime().then((cache) => cache.match(request))) || Response.error();
     }
   }
 
-  // Hashed static assets, fonts, images and audio: cache-first with
-  // digest-guarded runtime fill.
-  const cached = await openCache().then((cache) => cache.match(request));
-  if (cached) return cached;
+  // Hashed static assets, fonts, images and audio: the verified release
+  // copy first, then the release-scoped runtime copy, then the network.
+  const released = await openRelease().then((cache) => cache.match(request));
+  if (released) return released;
+  const runtimeCopy = await openRuntime().then((cache) => cache.match(request));
+  if (runtimeCopy) return runtimeCopy;
   try {
-    return await putIfOk(await fetch(request));
+    const response = await fetch(request);
+    if (response && response.ok) {
+      await openRuntime().then((cache) => cache.put(request, response.clone()));
+    }
+    return response;
   } catch (err) {
     return Response.error();
   }

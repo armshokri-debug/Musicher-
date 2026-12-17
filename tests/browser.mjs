@@ -31,11 +31,11 @@ const server=createServer(async(req,res)=>{
       return;
     }
     if(failPaths.has(path)){res.writeHead(404).end();return}
-    if(tamperAssets&&path===prefix+'icon.svg'){
-      // Deliberately wrong bytes with HTTP 200: the release install must
-      // reject them by digest (mixed-release prevention at the gate).
-      res.writeHead(200,{'Content-Type':'image/svg+xml','Cache-Control':'no-store'});
-      res.end('<svg xmlns="http://www.w3.org/2000/svg"><!-- tampered --></svg>');
+    if(tamperAssets&&(path===prefix+'icon.svg'||path===prefix+'content/lessons/lesson-01.json')){
+      // Deliberately wrong bytes with HTTP 200: release-scoped caches must
+      // never be overwritten by them.
+      res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
+      res.end('{"tampered":true}');
       return;
     }
     if(swBody!==null&&path===prefix+'sw.js'){
@@ -320,7 +320,7 @@ try{
   // build's release manifest (tools/build-release.mjs).
   await until(()=>evaluate('navigator.serviceWorker.getRegistrations().then((rs)=>rs.length===1)'),'service worker registered',15000);
   await until(()=>evaluate('navigator.serviceWorker.ready.then((r)=>Boolean(r.active&&r.active.state==="activated"))'),'service worker activated',15000);
-  const swCaches=async()=>evaluate('caches.keys().then((ks)=>JSON.stringify(ks.filter((k)=>k.startsWith("musicher-web-")&&!k.startsWith("musicher-web-stage-"))))');
+  const swCaches=async()=>evaluate('caches.keys().then((ks)=>JSON.stringify(ks.filter((k)=>k.startsWith("musicher-web-")&&!k.startsWith("musicher-web-stage-")&&!k.startsWith("musicher-web-runtime-"))))');
   const cachesA=JSON.parse(await swCaches());
   assert.equal(cachesA.length,1);
   const releaseA=cachesA[0];
@@ -334,7 +334,7 @@ try{
   const controllerBefore=await evaluate('navigator.serviceWorker.controller?navigator.serviceWorker.controller.scriptURL:null');
   await delay(400);
   assert.equal(await evaluate('navigator.serviceWorker.controller?(navigator.serviceWorker.controller.scriptURL):null'),controllerBefore);
-  const updateState=()=>evaluate('(async()=>{const rs=await navigator.serviceWorker.getRegistrations();const r=rs[0];const ks=await caches.keys();return JSON.stringify({waiting:Boolean(r&&r.waiting),caches:ks.filter((k)=>k.startsWith("musicher-web-")&&!k.startsWith("musicher-web-stage-"))})})()').then((s)=>JSON.parse(s));
+  const updateState=()=>evaluate('(async()=>{const rs=await navigator.serviceWorker.getRegistrations();const r=rs[0];const ks=await caches.keys();return JSON.stringify({waiting:Boolean(r&&r.waiting),caches:ks.filter((k)=>k.startsWith("musicher-web-")&&!k.startsWith("musicher-web-stage-")&&!k.startsWith("musicher-web-runtime-"))})})()').then((s)=>JSON.parse(s));
   const outsideUrl=url.replace('/Musicher-/','/out-of-scope-release/');
   // A new release activates only when the previous release has no clients,
   // so the test navigates outside the worker scope to drain them.
@@ -370,19 +370,15 @@ try{
     assert.deepEqual(JSON.parse(await swCaches()),[releaseB]);
     assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
     assert.equal(await digestOk(releaseB),'ok');
-    // Unverified network responses must never overwrite release-scoped
-    // assets: remove a verified entry, fetch it from a tampered network,
-    // and assert the release cache refuses the write; verified bytes are
-    // then accepted again.
-    await evaluate(`(async()=>{const c=await caches.open(${JSON.stringify(releaseB)});await c.delete(new URL("./icon.svg",location.href).href)})()`);
+    // Unverified network responses can never overwrite release-scoped
+    // assets: the release cache has no runtime writers at all, so tampered
+    // content is served live into the runtime cache only and the verified
+    // release cache stays digest-exact.
     tamperAssets=true;
-    const tamperedBody=await evaluate('(async()=>{const r=await fetch("./icon.svg",{cache:"no-store"});return r.text()})()');
+    const tamperedBody=await evaluate('(async()=>{const r=await fetch("content/lessons/lesson-01.json",{cache:"no-store"});return r.text()})()');
     assert.ok(tamperedBody.includes('tampered'),'tampered network response served live');
-    assert.equal(await evaluate(`(async()=>{const c=await caches.open(${JSON.stringify(releaseB)});return Boolean(await c.match(new URL("./icon.svg",location.href).href))})()`),false,'unverified bytes must not overwrite release-scoped assets');
+    assert.equal(await digestOk(releaseB),'ok','release cache untouched by unverified network responses');
     tamperAssets=false;
-    await evaluate('fetch("./icon.svg",{cache:"no-store"})');
-    assert.equal(await evaluate(`(async()=>{const c=await caches.open(${JSON.stringify(releaseB)});return Boolean(await c.match(new URL("./icon.svg",location.href).href))})()`),true,'verified bytes are accepted into the release cache');
-    assert.equal(await digestOk(releaseB),'ok');
     // Mixed-release prevention at the gate: tampered essential bytes fail
     // digest verification and the previous working release is preserved.
     await writeFile('public/icon.svg',Buffer.concat([iconOriginal,Buffer.from('\n<!-- release acceptance marker C -->\n')]));
