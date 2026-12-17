@@ -55,7 +55,7 @@ function makeHarness({failPuts = 0, losePromoted = false, prefillStage = true} =
   return {
     caches, store,
     run: (code) => vm.runInContext(code, context),
-    json: (code) => JSON.parse(vm.runInContext('JSON.stringify(' + code + ')', context)),
+    json: async (code) => JSON.parse(JSON.stringify(await vm.runInContext(code, context))),
     puts: () => puts
   };
 }
