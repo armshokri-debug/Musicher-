@@ -304,7 +304,20 @@ try{
   const outsideUrl=url.replace('/Musicher-/','/out-of-scope-release/');
   // A new release activates only when the previous release has no clients,
   // so the test navigates outside the worker scope to drain them.
-  const drainAndActivate=async(prev,next)=>{await send('Page.navigate',{url:outsideUrl});await until(async()=>{const s=await updateState();return s[next]&&!s[prev]},next+' activated and '+prev+' retired',30000);};
+  const drainAndActivate=async(prev,next)=>{
+    await send('Page.navigate',{url:outsideUrl});
+    try{
+      await until(async()=>{const s=await updateState();return s[next]&&!s[prev]},next+' activated and '+prev+' retired',30000);
+    }catch(err){
+      try{
+        console.log('DRAIN STATE:',await updateState(),
+          'URL:',await evaluate('location.href'),
+          'controlled:',await evaluate('Boolean(navigator.serviceWorker.controller)'),
+          'registration:',await evaluate('navigator.serviceWorker.getRegistrations().then((rs)=>JSON.stringify(rs.map((r)=>({active:r.active&&r.active.state,waiting:!!r.waiting,installing:!!r.installing,scope:r.scope}))))'));
+      }catch(ignored){}
+      throw err;
+    }
+  };
   // Release v2: installs at the next navigation.
   release('v2');
   await send('Page.reload');
