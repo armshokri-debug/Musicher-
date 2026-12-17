@@ -6,10 +6,12 @@ import {join,resolve,extname,sep} from 'node:path';
 import {tmpdir} from 'node:os';
 
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const servedLog=[];
 async function until(fn,label,ms=20000){
   const end=Date.now()+ms;
   do{try{const x=await fn();if(x)return x}catch{}await delay(100)}while(Date.now()<end);
   if(errors.length)console.log('BROWSER ERRORS:',errors.join('\n---\n'));
+  console.log('SERVED REQUESTS:',servedLog.slice(-60).join(' | '));
   throw Error('Timeout: '+label);
 }
 const dir=resolve('dist');
@@ -19,6 +21,8 @@ let swBody=null;const failPaths=new Set();let tamperAssets=false;
 const server=createServer(async(req,res)=>{
   try{
     const path=new URL(req.url,'http://localhost').pathname;
+    servedLog.push(path+(tamperAssets&&path===prefix+'icon.svg'?'(TAMPERED)':'')+(failPaths.has(path)?'(BLOCKED)':''));
+    if(servedLog.length>500)servedLog.splice(0,servedLog.length-500);
     if(!path.startsWith(prefix)){
       // A real same-origin document: an opaque error page would not expose
       // the Cache Storage API needed to observe release activation.
