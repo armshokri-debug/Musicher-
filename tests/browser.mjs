@@ -107,7 +107,13 @@ try{
     await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&COURSE_LESSONS.ear.length===10'),'reload');
   }catch(err){
     try{
-      console.log('RELOAD STATE:',await evaluate('JSON.stringify({screen:typeof ui!=="undefined"&&ui.screen,earCount:typeof COURSE_LESSONS!=="undefined"&&COURSE_LESSONS.ear&&COURSE_LESSONS.ear.length,localeStatus:await fetch("locales/en.json").then((r)=>r.status).catch((e)=>String(e)),contentStatus:await fetch("content/courses/ear/lesson-01.json").then((r)=>r.status).catch((e)=>String(e)),controlled:Boolean(navigator.serviceWorker.controller)})'));
+      console.log('RELOAD STATE:',await evaluate('JSON.stringify({screen:ui.screen,earCount:COURSE_LESSONS.ear.length,pianoCount:COURSE_LESSONS.piano.length,controlled:Boolean(navigator.serviceWorker.controller)})'));
+      const probe=(rel)=>evaluate(`Promise.race([fetch(${JSON.stringify(rel)},{cache:"no-store"}).then((r)=>"http"+r.status),new Promise((resolve)=>setTimeout(()=>resolve("TIMEOUT"),3000))])`);
+      console.log('FETCH PROBES:',JSON.stringify({
+        locale:await probe('locales/en.json'),
+        lesson:await probe('content/lessons/lesson-01.json'),
+        earLesson:await probe('content/courses/ear/lesson-01.json')
+      }));
     }catch(ignored){}
     throw err;
   }
