@@ -62,7 +62,7 @@ function makeHarness({failPuts = 0, losePromoted = false, prefillStage = true} =
 
 test('promotion copies and verifies every essential asset and the manifest', async () => {
   const h = makeHarness();
-  const result = h.json('promoteStagedRelease()');
+  const result = await h.json('promoteStagedRelease()');
   assert.deepEqual(result, {releaseId: BUILD_RELEASE_ID, essential: 2});
   const release = h.store(RELEASE_CACHE);
   assert.equal(release.size, 3);
@@ -79,7 +79,7 @@ test('a same-release reinstall keeps the existing verified cache untouched', asy
   release.set('https://app.test/locales/en.json', {existing: true});
   release.set('https://app.test/release-manifest.json', {existing: true});
   const putsBefore = h.puts();
-  const result = h.json('promoteStagedRelease()');
+  const result = await h.json('promoteStagedRelease()');
   assert.deepEqual(result, {releaseId: BUILD_RELEASE_ID, essential: 2});
   assert.equal(h.puts(), putsBefore);
   assert.equal(release.get('https://app.test/index.html').existing, true);
@@ -94,7 +94,7 @@ test('a quota failure fails activation and keeps the staging cache for a retry',
   assert.equal(h.store(STAGE_CACHE).size, 3);
   assert.equal(h.store(RELEASE_CACHE).size, 0);
   // Retry after quota recovers completes the promotion.
-  const result = h.json('promoteStagedRelease()');
+  const result = await h.json('promoteStagedRelease()');
   assert.deepEqual(result, {releaseId: BUILD_RELEASE_ID, essential: 2});
   assert.equal(h.store(RELEASE_CACHE).size, 3);
 });
@@ -104,7 +104,7 @@ test('a lost promoted entry is re-copied on retry, not treated as verified', asy
   await assert.rejects(() => h.run('promoteStagedRelease()'), /release-promotion-incomplete/);
   assert.equal(h.store(RELEASE_CACHE).size, 0);
   const retry = makeHarness();
-  const result = retry.json('promoteStagedRelease()');
+  const result = await retry.json('promoteStagedRelease()');
   assert.deepEqual(result, {releaseId: BUILD_RELEASE_ID, essential: 2});
 });
 
