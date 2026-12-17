@@ -348,6 +348,8 @@ try{
     await send('Page.reload');
     await until(async()=>{const s=await updateState();return s.waiting||(s.caches.length===2&&s.caches.includes(releaseB))},'build B installed at navigation',30000);
     await drainAndActivate(releaseA,releaseB);
+    await send('Page.navigate',{url});
+    await boot();
     assert.deepEqual(JSON.parse(await swCaches()),[releaseB]);
     assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
     assert.equal(await digestOk(releaseB),'ok');
@@ -369,6 +371,8 @@ try{
     await send('Page.reload');
     await until(async()=>{const s=await updateState();return s.waiting||(s.caches.length===2&&s.caches.includes(releaseC))},'build C installed after recovery',30000);
     await drainAndActivate(releaseB,releaseC);
+    await send('Page.navigate',{url});
+    await boot();
     assert.deepEqual(JSON.parse(await swCaches()),[releaseC]);
     assert.equal(await digestOk(releaseC),'ok');
     // Missing essential asset: installation fails, previous release stays.
