@@ -282,9 +282,12 @@ try{
   // Offline-first candidate: the service worker installs and activates.
   await until(()=>evaluate('navigator.serviceWorker.getRegistrations().then((rs)=>rs.length===1)'),'service worker registered',15000);
   await until(()=>evaluate('navigator.serviceWorker.ready.then((r)=>Boolean(r.active&&r.active.state==="activated"))'),'service worker activated',15000);
-  // Release safety: no mid-session controller swap — the first page stays
-  // uncontrolled until the next navigation; the update applies on reload.
-  assert.equal(await evaluate('navigator.serviceWorker.controller===null'),true);
+  // Release safety: no mid-session controller swap — the page's controller
+  // (or its absence) stays the same within the running session; updates
+  // apply on the next navigation, never under live code.
+  const controllerBefore=await evaluate('navigator.serviceWorker.controller?navigator.serviceWorker.controller.scriptURL:null');
+  await delay(400);
+  assert.equal(await evaluate('navigator.serviceWorker.controller?(navigator.serviceWorker.controller.scriptURL):null'),controllerBefore);
   // Offline reload must serve the cached bilingual shell and content.
   await send('Network.enable');
   await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});

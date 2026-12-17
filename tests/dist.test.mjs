@@ -22,4 +22,7 @@ test('offline shell manifest, icon and service worker are packaged and linked',(
   const html=readFileSync('dist/index.html','utf8');
   assert.ok(html.includes('manifest.webmanifest'),'manifest link');
   assert.ok(html.includes('serviceWorker.register'),'registration');
+  // Release safety: the worker must never claim an already-running page
+  // mid-session (mixed asset versions); updates apply on the next navigation.
+  assert.ok(!readFileSync('dist/sw.js','utf8').includes('clients.claim'),'no clients.claim');
 });
