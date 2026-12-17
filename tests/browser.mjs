@@ -300,9 +300,13 @@ try{
   await delay(400);
   assert.equal(await evaluate('navigator.serviceWorker.controller?(navigator.serviceWorker.controller.scriptURL):null'),controllerBefore);
   const release=(r)=>{swBody=swSource.replace('const RELEASE = "v1";',`const RELEASE = "${r}";`);};
-  // Release v2: installs at the next navigation and activates once the v1
-  // release has no clients left (no claim, no skip-waiting takeover).
+  const updateState=()=>evaluate('(async()=>{const rs=await navigator.serviceWorker.getRegistrations();const r=rs[0];const ks=await caches.keys();return JSON.stringify({waiting:Boolean(r&&r.waiting),v2:ks.includes("musicher-web-v2"),v1:ks.includes("musicher-web-v1"),v3:ks.includes("musicher-web-v3")})})()').then((s)=>JSON.parse(s));
+  // Release v2: installs at the next navigation; activation happens once the
+  // v1 release has no clients left (no claim, no skip-waiting takeover), so
+  // a further navigation completes the update.
   release('v2');
+  await send('Page.reload');
+  await until(async()=>{const s=await updateState();return s.waiting||(s.v2&&!s.v1)},'v2 installed after first navigation',30000);
   await send('Page.reload');
   await until(()=>evaluate('caches.keys().then((ks)=>ks.includes("musicher-web-v2")&&!ks.includes("musicher-web-v1"))'),'v2 release activated and v1 retired',30000);
   assert.equal(await appCaches(),JSON.stringify(['musicher-web-v2']));
@@ -318,6 +322,8 @@ try{
   assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
   // Recovery: the essential asset returns and v3 completes safely.
   failPaths.clear();
+  await send('Page.reload');
+  await until(async()=>{const s=await updateState();return s.waiting||(s.v3&&!s.v2)},'v3 installed after recovery navigation',30000);
   await send('Page.reload');
   await until(()=>evaluate('caches.keys().then((ks)=>ks.includes("musicher-web-v3")&&!ks.includes("musicher-web-v2"))'),'v3 release activated and v2 retired',30000);
   assert.equal(await appCaches(),JSON.stringify(['musicher-web-v3']));
