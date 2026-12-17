@@ -19,7 +19,13 @@ let swBody=null;const failPaths=new Set();
 const server=createServer(async(req,res)=>{
   try{
     const path=new URL(req.url,'http://localhost').pathname;
-    if(!path.startsWith(prefix)){res.writeHead(404).end();return}
+    if(!path.startsWith(prefix)){
+      // A real same-origin document: an opaque error page would not expose
+      // the Cache Storage API needed to observe release activation.
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+      res.end('<!doctype html><title>outside</title>');
+      return;
+    }
     if(failPaths.has(path)){res.writeHead(404).end();return}
     if(swBody!==null&&path===prefix+'sw.js'){
       res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
