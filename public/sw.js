@@ -28,7 +28,7 @@ self.addEventListener("activate", (event) => {
     (async () => {
       const keys = await caches.keys();
       await Promise.all(keys.filter((key) => key !== VERSION).map((key) => caches.delete(key)));
-      // No clients.claim(): an activated but unclaimed update must never
+      // No controller claim: an activated but unclaimed update must never
       // swap the controller under a running session (mixed asset versions).
       // The new version takes effect on the next navigation or reload.
     })()
