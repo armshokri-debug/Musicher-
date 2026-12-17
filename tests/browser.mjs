@@ -99,7 +99,14 @@ try{
   assert.equal(await evaluate('isLessonPracticeCompleted({id:1})'),false);
   assert.equal(await evaluate('state.completedLessons.includes(1)'),true);
   await send('Page.reload');
-  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&COURSE_LESSONS.ear.length===10'),'reload');
+  try{
+    await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&COURSE_LESSONS.ear.length===10'),'reload');
+  }catch(err){
+    try{
+      console.log('RELOAD STATE:',await evaluate('JSON.stringify({screen:typeof ui!=="undefined"&&ui.screen,earCount:typeof COURSE_LESSONS!=="undefined"&&COURSE_LESSONS.ear&&COURSE_LESSONS.ear.length,localeStatus:await fetch("locales/en.json").then((r)=>r.status).catch((e)=>String(e)),contentStatus:await fetch("content/courses/ear/lesson-01.json").then((r)=>r.status).catch((e)=>String(e)),controlled:Boolean(navigator.serviceWorker.controller)})'));
+    }catch(ignored){}
+    throw err;
+  }
   assert.equal(await evaluate('state.courseProgress.rhythm.completedLessons.includes(2)&&state.courseProgress.piano.completedLessons.includes(1)'),true);
   console.log('PASS: 59 lessons, RTL/LTR, course switch, persisted course isolation');
   // Reserve the same missed day twice and complete after that rest day.
