@@ -40,32 +40,46 @@ self.addEventListener("install", (event) => {
         throw new Error("invalid-release-manifest");
       }
       const version = CACHE_PREFIX + manifest.releaseId;
+      // A previous failed attempt of this same release must not leave a
+      // partial cache behind: every attempt starts clean.
+      await caches.delete(version);
       const cache = await caches.open(version);
       const scope = new URL(self.registration.scope);
       const missing = [];
       const tampered = [];
-      for (const rel of manifest.essential) {
-        const asset = manifest.assets[rel];
-        if (!asset || !/^[0-9a-f]{64}$/.test(asset.sha256)) { missing.push(rel); continue; }
-        try {
-          const assetUrl = new URL(rel, scope).href;
-          const response = await fetch(assetUrl, {cache: "no-store"});
-          if (!response.ok) { missing.push(rel); continue; }
-          const bytes = await response.arrayBuffer();
-          const hex = await sha256Hex(bytes);
-          if (hex !== asset.sha256) { tampered.push(rel); continue; }
-          const headers = new Headers();
-          const type = response.headers.get("Content-Type");
-          if (type) headers.set("Content-Type", type);
-          await cache.put(assetUrl, new Response(bytes, {headers}));
-        } catch (err) {
-          missing.push(rel);
+      let failure = null;
+      try {
+        for (const rel of manifest.essential) {
+          const asset = manifest.assets[rel];
+          if (!asset || !/^[0-9a-f]{64}$/.test(asset.sha256)) { missing.push(rel); continue; }
+          try {
+            const assetUrl = new URL(rel, scope).href;
+            const response = await fetch(assetUrl, {cache: "no-store"});
+            if (!response.ok) { missing.push(rel); continue; }
+            const bytes = await response.arrayBuffer();
+            const hex = await sha256Hex(bytes);
+            if (hex !== asset.sha256) { tampered.push(rel); continue; }
+            const headers = new Headers();
+            const type = response.headers.get("Content-Type");
+            if (type) headers.set("Content-Type", type);
+            await cache.put(assetUrl, new Response(bytes, {headers}));
+          } catch (err) {
+            missing.push(rel);
+          }
         }
+        // Complete, verified installation or fail the release: the browser
+        // discards a failed worker and the previous release keeps serving.
+        if (missing.length > 0) throw new Error("missing-essential-assets");
+        if (tampered.length > 0) throw new Error("asset-digest-mismatch");
+      } catch (err) {
+        // Never leave a partial release cache behind after a failed or
+        // interrupted install.
+        failure = err;
       }
-      // Complete, verified installation or fail the release: the browser
-      // discards a failed worker and the previous release keeps serving.
-      if (missing.length > 0) throw new Error("missing-essential-assets");
-      if (tampered.length > 0) throw new Error("asset-digest-mismatch");
+      if (failure) {
+        await caches.delete(version);
+        throw failure;
+      }
       releaseId = manifest.releaseId;
     })()
   );
