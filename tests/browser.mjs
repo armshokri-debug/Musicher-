@@ -303,7 +303,7 @@ try{
   // build's release manifest (tools/build-release.mjs).
   await until(()=>evaluate('navigator.serviceWorker.getRegistrations().then((rs)=>rs.length===1)'),'service worker registered',15000);
   await until(()=>evaluate('navigator.serviceWorker.ready.then((r)=>Boolean(r.active&&r.active.state==="activated"))'),'service worker activated',15000);
-  const swCaches=async()=>evaluate('caches.keys().then((ks)=>JSON.stringify(ks.filter((k)=>k.startsWith("musicher-web-"))))');
+  const swCaches=async()=>evaluate('caches.keys().then((ks)=>JSON.stringify(ks.filter((k)=>k.startsWith("musicher-web-")&&!k.startsWith("musicher-web-stage-"))))');
   const cachesA=JSON.parse(await swCaches());
   assert.equal(cachesA.length,1);
   const releaseA=cachesA[0];
@@ -317,7 +317,7 @@ try{
   const controllerBefore=await evaluate('navigator.serviceWorker.controller?navigator.serviceWorker.controller.scriptURL:null');
   await delay(400);
   assert.equal(await evaluate('navigator.serviceWorker.controller?(navigator.serviceWorker.controller.scriptURL):null'),controllerBefore);
-  const updateState=()=>evaluate('(async()=>{const rs=await navigator.serviceWorker.getRegistrations();const r=rs[0];const ks=await caches.keys();return JSON.stringify({waiting:Boolean(r&&r.waiting),caches:ks.filter((k)=>k.startsWith("musicher-web-"))})})()').then((s)=>JSON.parse(s));
+  const updateState=()=>evaluate('(async()=>{const rs=await navigator.serviceWorker.getRegistrations();const r=rs[0];const ks=await caches.keys();return JSON.stringify({waiting:Boolean(r&&r.waiting),caches:ks.filter((k)=>k.startsWith("musicher-web-")&&!k.startsWith("musicher-web-stage-"))})})()').then((s)=>JSON.parse(s));
   const outsideUrl=url.replace('/Musicher-/','/out-of-scope-release/');
   // A new release activates only when the previous release has no clients,
   // so the test navigates outside the worker scope to drain them.
@@ -352,6 +352,19 @@ try{
     await boot();
     assert.deepEqual(JSON.parse(await swCaches()),[releaseB]);
     assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
+    assert.equal(await digestOk(releaseB),'ok');
+    // Unverified network responses must never overwrite release-scoped
+    // assets: remove a verified entry, fetch it from a tampered network,
+    // and assert the release cache refuses the write; verified bytes are
+    // then accepted again.
+    await evaluate(`(async()=>{const c=await caches.open(${JSON.stringify(releaseB)});await c.delete(new URL("./icon.svg",location.href).href)})()`);
+    tamperAssets=true;
+    const tamperedBody=await evaluate('(async()=>{const r=await fetch("./icon.svg",{cache:"no-store"});return r.text()})()');
+    assert.ok(tamperedBody.includes('tampered'),'tampered network response served live');
+    assert.equal(await evaluate(`(async()=>{const c=await caches.open(${JSON.stringify(releaseB)});return Boolean(await c.match(new URL("./icon.svg",location.href).href))})()`),false,'unverified bytes must not overwrite release-scoped assets');
+    tamperAssets=false;
+    await evaluate('fetch("./icon.svg",{cache:"no-store"})');
+    assert.equal(await evaluate(`(async()=>{const c=await caches.open(${JSON.stringify(releaseB)});return Boolean(await c.match(new URL("./icon.svg",location.href).href))})()`),true,'verified bytes are accepted into the release cache');
     assert.equal(await digestOk(releaseB),'ok');
     // Mixed-release prevention at the gate: tampered essential bytes fail
     // digest verification and the previous working release is preserved.
@@ -390,13 +403,18 @@ try{
   }finally{
     await writeFile('public/icon.svg',iconOriginal);
   }
-  // Offline reload must serve the cached bilingual shell and content.
+  // Offline reload must serve the cached bilingual shell and content —
+  // including after the browser terminates the idle worker: the release
+  // cache identity comes from the immutable BUILD_RELEASE_ID, so a
+  // restarted worker serves the same release.
+  await send('ServiceWorker.enable');
+  await send('ServiceWorker.stopAllWorkers');
   await send('Network.enable');
   await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
   await send('Page.reload');
-  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="welcome"&&COURSE_LESSONS.ear.length===10'),'offline boot from cache',20000);
+  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="welcome"&&COURSE_LESSONS.ear.length===10'),'offline boot from cache after worker restart',20000);
   await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
-  console.log('PASS: offline reload serves the cached bilingual shell and content');
+  console.log('PASS: offline reload serves the cached bilingual shell and content after worker restart');
   assert.deepEqual(errors,[]);
   console.log('PASS: backup data, conflict protection and corrupt record preservation in actual browser');
 }finally{
