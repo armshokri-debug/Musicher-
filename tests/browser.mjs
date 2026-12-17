@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn,spawnSync} from 'node:child_process';
 import {createServer} from 'node:http';
-import {mkdtemp,readFile,rm,stat} from 'node:fs/promises';
+import {mkdtemp,readFile,rm,stat,writeFile} from 'node:fs/promises';
 import {join,resolve,extname,sep} from 'node:path';
 import {tmpdir} from 'node:os';
 
@@ -15,7 +15,7 @@ async function until(fn,label,ms=20000){
 const dir=resolve('dist');
 const prefix='/Musicher-/';
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.jpeg':'image/jpeg','.png':'image/png','.ttf':'font/ttf','.musicxml':'application/xml'};
-let swBody=null;const failPaths=new Set();
+let swBody=null;const failPaths=new Set();let tamperAssets=false;
 const server=createServer(async(req,res)=>{
   try{
     const path=new URL(req.url,'http://localhost').pathname;
@@ -27,6 +27,13 @@ const server=createServer(async(req,res)=>{
       return;
     }
     if(failPaths.has(path)){res.writeHead(404).end();return}
+    if(tamperAssets&&path===prefix+'icon.svg'){
+      // Deliberately wrong bytes with HTTP 200: the release install must
+      // reject them by digest (mixed-release prevention at the gate).
+      res.writeHead(200,{'Content-Type':'image/svg+xml','Cache-Control':'no-store'});
+      res.end('<svg xmlns="http://www.w3.org/2000/svg"><!-- tampered --></svg>');
+      return;
+    }
     if(swBody!==null&&path===prefix+'sw.js'){
       res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
       res.end(swBody);return;
@@ -291,13 +298,18 @@ try{
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="welcome"&&Boolean(document.querySelector("[role=alert]"))'),'corrupt recovery');
   assert.equal(await evaluate('localStorage.getItem(STORAGE_KEY)'),'{corrupt');
   assert.equal(await evaluate('localStorage.getItem(HABIT_STORAGE_KEY)'),'[bad');
-  // Offline-first release model: release-scoped caches, complete essential
-  // installation before activation, previous release preserved on failure.
+  // Offline-first release model bound to the actual build artifact: the
+  // release cache identity and every essential-asset digest come from the
+  // build's release manifest (tools/build-release.mjs).
   await until(()=>evaluate('navigator.serviceWorker.getRegistrations().then((rs)=>rs.length===1)'),'service worker registered',15000);
   await until(()=>evaluate('navigator.serviceWorker.ready.then((r)=>Boolean(r.active&&r.active.state==="activated"))'),'service worker activated',15000);
-  const swSource=await readFile('public/sw.js','utf8');
-  const appCaches=async()=>evaluate('caches.keys().then((ks)=>JSON.stringify(ks.filter((k)=>k.startsWith("musicher-web-")||k.startsWith("musicher-sw-"))))');
-  assert.equal(await appCaches(),JSON.stringify(['musicher-web-v1']));
+  const swCaches=async()=>evaluate('caches.keys().then((ks)=>JSON.stringify(ks.filter((k)=>k.startsWith("musicher-web-"))))');
+  const cachesA=JSON.parse(await swCaches());
+  assert.equal(cachesA.length,1);
+  const releaseA=cachesA[0];
+  // Digest verification: every cached essential asset matches the manifest.
+  const digestOk=async(cacheName)=>evaluate(`(async()=>{const c=await caches.open(${JSON.stringify(cacheName)});const m=await (await fetch("./release-manifest.json",{cache:"no-store"})).json();for(const rel of m.essential){const r=await c.match(new URL(rel,location.href).href);if(!r)return "missing:"+rel;const hex=[...new Uint8Array(await crypto.subtle.digest("SHA-256",await r.arrayBuffer()))].map((b)=>b.toString(16).padStart(2,"0")).join("");if(hex!==m.assets[rel].sha256)return "mismatch:"+rel}return "ok"})()`);
+  assert.equal(await digestOk(releaseA),'ok');
   // Cache isolation: a cache belonging to another application must survive.
   await evaluate('caches.open("other-product-cache-v9").then((c)=>c.put("/unrelated",new Response("keep")))');
   // No mid-session controller swap: the controller (or its absence) is
@@ -305,15 +317,14 @@ try{
   const controllerBefore=await evaluate('navigator.serviceWorker.controller?navigator.serviceWorker.controller.scriptURL:null');
   await delay(400);
   assert.equal(await evaluate('navigator.serviceWorker.controller?(navigator.serviceWorker.controller.scriptURL):null'),controllerBefore);
-  const release=(r)=>{swBody=swSource.replace('const RELEASE = "v1";',`const RELEASE = "${r}";`);};
-  const updateState=()=>evaluate('(async()=>{const rs=await navigator.serviceWorker.getRegistrations();const r=rs[0];const ks=await caches.keys();return JSON.stringify({waiting:Boolean(r&&r.waiting),v1:ks.includes("musicher-web-v1"),v2:ks.includes("musicher-web-v2"),v3:ks.includes("musicher-web-v3")})})()').then((s)=>JSON.parse(s));
+  const updateState=()=>evaluate('(async()=>{const rs=await navigator.serviceWorker.getRegistrations();const r=rs[0];const ks=await caches.keys();return JSON.stringify({waiting:Boolean(r&&r.waiting),caches:ks.filter((k)=>k.startsWith("musicher-web-"))})})()').then((s)=>JSON.parse(s));
   const outsideUrl=url.replace('/Musicher-/','/out-of-scope-release/');
   // A new release activates only when the previous release has no clients,
   // so the test navigates outside the worker scope to drain them.
-  const drainAndActivate=async(prev,next)=>{
+  const drainAndActivate=async(prevName,nextName)=>{
     await send('Page.navigate',{url:outsideUrl});
     try{
-      await until(async()=>{const s=await updateState();return s[next]&&!s[prev]},next+' activated and '+prev+' retired',30000);
+      await until(async()=>{const c=JSON.parse(await swCaches());return c.length===1&&c[0]===nextName},nextName+' activated and '+prevName+' retired',30000);
     }catch(err){
       try{
         console.log('DRAIN STATE:',await updateState(),
@@ -324,32 +335,57 @@ try{
       throw err;
     }
   };
-  // Release v2: installs at the next navigation.
-  release('v2');
-  await send('Page.reload');
-  await until(async()=>{const s=await updateState();return s.waiting||(s.v2&&!s.v1)},'v2 installed after first navigation',30000);
-  await drainAndActivate('v1','v2');
-  assert.equal(await appCaches(),JSON.stringify(['musicher-web-v2']));
-  assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
-  // Failed release v3: an essential asset is missing, installation fails
-  // and the previous working release stays in charge (rollback).
-  failPaths.add(prefix+'icon.svg');
-  release('v3');
-  await send('Page.navigate',{url});
-  await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'boot during failed release');
-  await delay(1500);
-  assert.equal(await appCaches(),JSON.stringify(['musicher-web-v2']));
-  assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
-  // Recovery: the essential asset returns and v3 completes safely.
-  failPaths.clear();
-  await send('Page.reload');
-  await until(async()=>{const s=await updateState();return s.waiting||(s.v3&&!s.v2)},'v3 installed after recovery navigation',30000);
-  await drainAndActivate('v2','v3');
-  await send('Page.navigate',{url});
-  await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'app back after v3 update');
-  assert.equal(await appCaches(),JSON.stringify(['musicher-web-v3']));
-  assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
-  console.log('PASS: release-scoped caches, complete-install gate, failed-update rollback, isolation and no takeover');
+  const boot=()=>until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'app boot',20000);
+  const iconOriginal=await readFile('public/icon.svg');
+  try{
+    // Upgrade to a genuinely different production build: change a build
+    // input, rebuild, and verify the release identity follows the artifact.
+    await writeFile('public/icon.svg',Buffer.concat([iconOriginal,Buffer.from('\n<!-- release acceptance marker B -->\n')]));
+    assert.equal(spawnSync('npm',['run','build'],{stdio:'ignore'}).status,0);
+    const manifestB=JSON.parse(await readFile('dist/release-manifest.json','utf8'));
+    const releaseB='musicher-web-'+manifestB.releaseId;
+    assert.notEqual(manifestB.releaseId,releaseA.slice('musicher-web-'.length));
+    await send('Page.reload');
+    await until(async()=>{const s=await updateState();return s.waiting||(s.caches.length===2&&s.caches.includes(releaseB))},'build B installed at navigation',30000);
+    await drainAndActivate(releaseA,releaseB);
+    assert.deepEqual(JSON.parse(await swCaches()),[releaseB]);
+    assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
+    assert.equal(await digestOk(releaseB),'ok');
+    // Mixed-release prevention at the gate: tampered essential bytes fail
+    // digest verification and the previous working release is preserved.
+    await writeFile('public/icon.svg',Buffer.concat([iconOriginal,Buffer.from('\n<!-- release acceptance marker C -->\n')]));
+    assert.equal(spawnSync('npm',['run','build'],{stdio:'ignore'}).status,0);
+    const manifestC=JSON.parse(await readFile('dist/release-manifest.json','utf8'));
+    const releaseC='musicher-web-'+manifestC.releaseId;
+    assert.notEqual(manifestC.releaseId,manifestB.releaseId);
+    tamperAssets=true;
+    await send('Page.navigate',{url});
+    await boot();
+    await delay(1500);
+    assert.deepEqual(JSON.parse(await swCaches()),[releaseB]);
+    assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
+    // Recovery: untampered bytes verify and build C completes safely.
+    tamperAssets=false;
+    await send('Page.reload');
+    await until(async()=>{const s=await updateState();return s.waiting||(s.caches.length===2&&s.caches.includes(releaseC))},'build C installed after recovery',30000);
+    await drainAndActivate(releaseB,releaseC);
+    assert.deepEqual(JSON.parse(await swCaches()),[releaseC]);
+    assert.equal(await digestOk(releaseC),'ok');
+    // Missing essential asset: installation fails, previous release stays.
+    failPaths.add(prefix+'icon.svg');
+    await send('Page.navigate',{url});
+    await boot();
+    await delay(1500);
+    assert.deepEqual(JSON.parse(await swCaches()),[releaseC]);
+    assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
+    failPaths.clear();
+    await send('Page.navigate',{url});
+    await boot();
+    assert.deepEqual(JSON.parse(await swCaches()),[releaseC]);
+    console.log('PASS: artifact-bound release identity, digest-verified installs, tamper and missing-asset rollback, two genuine builds, isolation and no takeover');
+  }finally{
+    await writeFile('public/icon.svg',iconOriginal);
+  }
   // Offline reload must serve the cached bilingual shell and content.
   await send('Network.enable');
   await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
