@@ -142,17 +142,23 @@ function applyServer() {
   render();
 }
 
-function signOut() {
+async function signOut() {
   const idTokenHint = session && session.idToken;
   session = null;
   assignments = [];
   saveAssignments();
   saveSession();
-  (async () => {
-    const url = metadata ? endSessionUrl(metadata, {idTokenHint, postLogoutRedirectUri: redirectUri()}) : null;
-    if (url) window.location.assign(url);
-    else render();
-  })();
+  // End the identity-provider session when discovery is reachable; offline
+  // or unreachable, the local sign-out above is the whole effect.
+  let url = null;
+  try {
+    metadata = metadata || await discover(config.issuer);
+    url = endSessionUrl(metadata, {idTokenHint, postLogoutRedirectUri: redirectUri()});
+  } catch (err) {
+    metadata = null;
+  }
+  if (url) window.location.assign(url);
+  else render();
 }
 
 export function fillDashboard(el) {

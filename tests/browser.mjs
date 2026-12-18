@@ -504,6 +504,7 @@ try{
   await setPlatformClaims({sub:'teacher-1',roles:['teacher','studio-admin'],org:'studio-1',name:'Teacher One'});
   await evaluate('document.querySelector("[data-action=platform-signout]").click()');
   await until(()=>issuerLog.some((l)=>l.startsWith('logout')),'logout redirect reached the issuer',30000);
+  await delay(1200);
   await send('Page.reload');
   await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'post-signout boot');
   await until(()=>evaluate('window.__platformHasSession===false'),'sign out cleared on reload');
@@ -534,6 +535,7 @@ try{
   console.log('PASS: OIDC redirect sign-in, sync, tenant isolation and educator dashboard in actual browser');
   await evaluate('document.querySelector("[data-action=platform-signout]").click()');
   await until(()=>issuerLog.filter((l)=>l.startsWith('logout')).length>=2,'final logout redirect reached the issuer',30000);
+  await delay(1200);
   await send('Page.reload');
   await until(()=>evaluate('typeof ui!=="undefined"&&window.__platformHasSession===false'),'final sign out cleared on reload');
   await testIssuer.server.close();testIssuer=null;
