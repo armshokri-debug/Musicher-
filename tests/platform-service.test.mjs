@@ -2,7 +2,7 @@
 // the test-only OIDC issuer stub plus the in-memory ledger service, driven
 // through the real sync client with in-memory storage shims. No real
 // identity provider, no real user data, no network beyond 127.0.0.1.
-import {test} from 'node:test';
+import {test, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {startTestIssuer} from '../public/platform/issuer.js';
 import {startPlatformService} from '../public/platform/service.js';
@@ -239,7 +239,7 @@ test('assignment flow: educator creates, learner receives automatically', async 
   assert.ok(assignment && assignment.data.lessonId === 5);
   const incoming = deviceB.client.applyAssignments();
   assert.equal(incoming.length, 1);
-  assert.equal(incoming[0].lessonId, 5);
+  assert.equal(incoming[0].data.lessonId, 5);
   // Applying server records must not duplicate the assignment (kept pending removed).
   const after = deviceB.client.pendingServer();
   assert.ok(after.every((r) => r.family !== 'assignment'));
@@ -269,4 +269,12 @@ test('assignment writes are rejected from non-educator tokens on the ledger', as
   const body = await response.json();
   assert.equal(body.results[0].status, 'rejected');
   assert.equal(body.results[0].reason, 'assignment-write-requires-educator');
+});
+
+// Release the test servers so the test process can exit.
+after(async () => {
+  await Promise.all([
+    new Promise((resolve) => issuer.server.close(resolve)),
+    new Promise((resolve) => service.server.close(resolve))
+  ]);
 });

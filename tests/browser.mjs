@@ -52,6 +52,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port+prefix;
+let testIssuer=null,platformService=null;
 const profile=await mkdtemp(join(tmpdir(),'musicher-browser-'));
 let chrome,ws;const pending=new Map();let sequence=0;const errors=[];
 try{
@@ -433,8 +434,8 @@ try{
   // Stage 6C platform integration, exercised in the real browser against
   // the isolated test infrastructure (test-only OIDC issuer stub +
   // in-memory ledger). No real identity provider, no real users.
-  const testIssuer=await startTestIssuer({port:0});
-  const platformService=await startPlatformService({issuer:testIssuer.issuer,audience:'musicher-test',port:0,log:(...a)=>console.log('[platform]',...a)});
+  testIssuer=await startTestIssuer({port:0});
+  platformService=await startPlatformService({issuer:testIssuer.issuer,audience:'musicher-test',port:0,log:(...a)=>console.log('[platform]',...a)});
   const setPlatformClaims=async(claims)=>{const r=await fetch(testIssuer.issuer.replace(/\/platform-test\/oidc$/,'')+'/platform-test/__config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(claims)});assert.equal(r.status,200)};
   await evaluate('ui.screen="profile";render()');
   // Without an owner configuration the install renders no platform section.
@@ -484,13 +485,15 @@ try{
   console.log('PASS: OIDC redirect sign-in, sync, tenant isolation and educator dashboard in actual browser');
   await evaluate('document.querySelector("[data-action=platform-signout]").click()');
   await until(()=>evaluate('sessionStorage.getItem("musicher_platform_session")===null'),'final sign out');
-  await testIssuer.server.close();
-  await platformService.server.close();
+  await testIssuer.server.close();testIssuer=null;
+  await platformService.server.close();platformService=null;
   assert.deepEqual(errors,[]);
   console.log('PASS: backup data, conflict protection and corrupt record preservation in actual browser');
 }finally{
   if(ws)ws.close();
   if(chrome){chrome.kill();await delay(500)}
   await new Promise(r=>server.close(r));
+  if(testIssuer)await testIssuer.server.close();
+  if(platformService)await platformService.server.close();
   await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
 }
