@@ -12,6 +12,7 @@
     <meta name="theme-color" content="#FBF7F0" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <script type="module" src="./src/score-bundle.ts"></script>
+    <script type="module" src="./platform/main.js"></script>
     <style>
       /* ==========================================================================
          MUSICHER — BRAND DESIGN TOKENS & TYPOGRAPHY
@@ -15043,6 +15044,8 @@
                   </button>
                 </div>
 
+                ${window.MusicherPlatform ? window.MusicherPlatform.profileHtml() : ""}
+
                 <div class="m-card" style="margin-bottom:16px;display:flex;flex-direction:column;gap:14px;">
                   <h2 class="serif-heading" style="font-size:1.2rem;">${escapeHtml(t("profile.myChoicesTitle"))}</h2>
 
@@ -15242,6 +15245,10 @@
             break;
           case "profile":
             screenHtml = renderProfileScreen();
+            break;
+          case "platform-dashboard":
+            screenHtml = (window.MusicherPlatform && window.MusicherPlatform.dashboardHtml()) || "";
+            if (window.MusicherPlatform) requestAnimationFrame(() => window.MusicherPlatform.fillDashboard());
             break;
           default:
             screenHtml = renderHomeScreen();

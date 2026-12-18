@@ -49,6 +49,10 @@ jobs:
         run: node --test tests/rhythm-assessment.test.mjs
       - name: Verify draft placement plan and scoring
         run: node --test tests/placement.test.mjs
+      - name: Verify platform merge policies
+        run: node --test tests/platform-merge.test.mjs
+      - name: Verify platform sync, OIDC and tenant isolation on test infrastructure
+        run: node --test tests/platform-service.test.mjs
       - name: Verify scheduled score voice lifecycle
         run: node --test tests/score-voice-lifecycle.test.mjs
       - name: Build application

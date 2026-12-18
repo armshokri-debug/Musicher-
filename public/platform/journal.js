@@ -1,0 +1,114 @@
+// Reads the documented local progress stores and represents them as
+// per-record families for synchronization. The local stores and their
+// guards stay untouched: this module only reads, and applyRecords() writes
+// through the same JSON shapes the app already persists.
+import {mergeFamilies} from "./merge.js";
+
+const STORE_KEYS = {
+  state: "musicher_app_state_v3",
+  habit: "musicher_habit",
+  score: "musicher_score_progress"
+};
+
+export function createJournal(storage, deviceIdOrFactory) {
+  const deviceIdOf = typeof deviceIdOrFactory === "function" ? deviceIdOrFactory : () => deviceIdOrFactory;
+  const readJson = (name) => {
+    try {
+      const raw = storage.getItem(name);
+      return raw ? JSON.parse(raw) : {};
+    } catch (err) {
+      return {};
+    }
+  };
+
+  const localRecords = (now) => {
+    const state = readJson(STORE_KEYS.state);
+    const habit = readJson(STORE_KEYS.habit);
+    const score = readJson(STORE_KEYS.score);
+    const records = {};
+    const deviceId = deviceIdOf();
+    const add = (key, family, data, deleted = false) => {
+      records[key] = {key, family, rev: {updatedAt: now, deviceId}, data, deleted};
+    };
+    const progress = state.courseProgress || {};
+    for (const course of Object.keys(progress)) {
+      for (const lesson of progress[course] && progress[course].completedLessons || []) {
+        add(`completed:${course}:${lesson}`, "completed", {done: true});
+      }
+    }
+    for (const [courseKey, review] of Object.entries(habit.reviews || {})) {
+      if (!review || typeof review !== "object") continue;
+      add(`review:${courseKey}`, "review", {
+        lastReviewed: review.lastReviewed ?? null,
+        intervalIdx: Number.isInteger(review.intervalIdx) ? review.intervalIdx : 0,
+        lastOutcome: review.lastOutcome ?? null,
+        questionIndex: Number.isInteger(review.questionIndex) ? review.questionIndex : null,
+        lastAssessmentPct: review.lastAssessment && Number.isFinite(review.lastAssessment.pct) ? review.lastAssessment.pct : null
+      });
+    }
+    for (const [lessonId, entry] of Object.entries(score)) {
+      if (!entry || typeof entry !== "object") continue;
+      add(`score:${lessonId}`, "score", {
+        bestTest: Number(entry.bestTest) || 0,
+        stepsDone: Array.isArray(entry.stepsDone) ? entry.stepsDone : [],
+        lastPlayed: entry.lastPlayed ?? ""
+      });
+    }
+    for (const field of ["lang", "theme", "dailyGoal", "userName", "reminderTime"]) {
+      if (state[field] !== undefined && state[field] !== null) {
+        add(`setting:${field}`, "setting", {value: state[field]});
+      }
+    }
+    return records;
+  };
+
+  return {
+    deviceId: deviceIdOf,
+    localRecords,
+    // Merges server records into the local stores with the deterministic
+    // policies, then persists through the same JSON shapes. Settings are
+    // device preferences: the local device wins at apply time.
+    applyRecords(records, now) {
+      const merged = mergeFamilies(localRecords(now), records || {});
+      const state = readJson(STORE_KEYS.state);
+      const habit = readJson(STORE_KEYS.habit);
+      const score = readJson(STORE_KEYS.score);
+      state.courseProgress = state.courseProgress || {};
+      state.completedLessons = Array.isArray(state.completedLessons) ? state.completedLessons : [];
+      habit.reviews = habit.reviews || {};
+      for (const [key, record] of Object.entries(merged)) {
+        const separator = key.indexOf(":");
+        const family = key.slice(0, separator);
+        const tail = key.slice(separator + 1);
+        if (family === "completed") {
+          const courseSeparator = tail.indexOf(":");
+          const course = tail.slice(0, courseSeparator);
+          const lesson = Number(tail.slice(courseSeparator + 1));
+          const courseEntry = state.courseProgress[course] = state.courseProgress[course] || {completedLessons: []};
+          courseEntry.completedLessons = (courseEntry.completedLessons || []).filter((id) => id !== lesson);
+          if (!record.deleted) courseEntry.completedLessons.push(lesson);
+          if (course === "piano") {
+            state.completedLessons = state.completedLessons.filter((id) => id !== lesson);
+            if (!record.deleted) state.completedLessons.push(lesson);
+          }
+        } else if (family === "review") {
+          if (record.deleted) delete habit.reviews[tail];
+          else habit.reviews[tail] = {...(habit.reviews[tail] || {}), ...(record.data || {})};
+        } else if (family === "score") {
+          if (record.deleted) delete score[tail];
+          else score[tail] = {
+            bestTest: (record.data || {}).bestTest || 0,
+            stepsDone: (record.data || {}).stepsDone || [],
+            lastPlayed: (record.data || {}).lastPlayed || ""
+          };
+        } else if (family === "setting") {
+          state[tail] = (record.data || {}).value;
+        }
+      }
+      storage.setItem(STORE_KEYS.state, JSON.stringify(state));
+      storage.setItem(STORE_KEYS.habit, JSON.stringify(habit));
+      storage.setItem(STORE_KEYS.score, JSON.stringify(score));
+      return merged;
+    }
+  };
+}
