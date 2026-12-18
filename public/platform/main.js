@@ -61,16 +61,28 @@ const render = () => {
   if (typeof window.render === "function") window.render();
 };
 
+// Diagnosable stages for the isolated test infrastructure; the trace is
+// only written when something reads it.
+const trace = (event, detail) => {
+  try {
+    (window.__platformTrace = window.__platformTrace || []).push(detail ? event + ":" + detail : event);
+  } catch (err) {}
+};
+
 const redirectUri = () => window.location.origin + window.location.pathname;
 
 export async function login() {
   if (!config) return;
+  trace("login-start");
   metadata = await discover(config.issuer);
+  trace("login-metadata");
   const {verifier, challenge} = await pkcePair();
   const state = randomToken();
   const nonce = randomToken();
   window.sessionStorage.setItem(FLOW_KEY, JSON.stringify({verifier, state, nonce, redirectUri: redirectUri(), at: Date.now()}));
-  window.location.assign(buildAuthorizeUrl(metadata, {clientId: config.clientId, redirectUri: redirectUri(), state, nonce, codeChallenge: challenge}));
+  const authorizeUrl = buildAuthorizeUrl(metadata, {clientId: config.clientId, redirectUri: redirectUri(), state, nonce, codeChallenge: challenge});
+  trace("login-redirect", authorizeUrl);
+  window.location.assign(authorizeUrl);
 }
 
 export async function completeRedirectIfAny() {
@@ -79,15 +91,23 @@ export async function completeRedirectIfAny() {
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   if (!code || !state) return false;
+  trace("redirect-detected");
   const flow = readJson(window.sessionStorage, FLOW_KEY);
   window.sessionStorage.removeItem(FLOW_KEY);
   window.history.replaceState(null, "", window.location.pathname);
-  if (!flow || flow.state !== state || Date.now() - (flow.at || 0) > 600000) return false;
+  if (!flow || flow.state !== state || Date.now() - (flow.at || 0) > 600000) {
+    trace("redirect-flow-missing", flow ? "state-mismatch" : "no-flow");
+    return false;
+  }
+  trace("redirect-flow-ok");
   metadata = await discover(config.issuer);
   const tokens = await exchangeCode(metadata, {clientId: config.clientId, redirectUri: flow.redirectUri, code, codeVerifier: flow.verifier});
+  trace("redirect-token-exchanged");
   const claims = await validateIdToken(tokens.id_token, {metadata, clientId: config.clientId, jwks: await getJwks(metadata), nonce: flow.nonce});
+  trace("redirect-token-validated");
   session = {claims, accessToken: tokens.access_token, idToken: tokens.id_token, expiresAt: Date.now() + (Number(tokens.expires_in) || 3600) * 1000 - 60000};
   saveSession();
+  trace("redirect-session-stored", claims.sub);
   ensureClient();
   syncNow().catch(() => {});
   render();
@@ -165,6 +185,7 @@ export function fillDashboard(el) {
 }
 
 if (config) {
+  trace("module-loaded");
   document.addEventListener("click", (e) => {
     const btn = e.target && e.target.closest && e.target.closest('[data-action^="platform-"]');
     if (!btn) return;
@@ -209,6 +230,8 @@ if (config) {
   completeRedirectIfAny().then((completed) => {
     ensureClient();
     if (!completed && signedIn()) syncNow().catch(() => {});
+  }).catch((err) => {
+    trace("redirect-error", String((err && err.message) || err));
   });
 }
 

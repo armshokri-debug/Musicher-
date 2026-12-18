@@ -452,7 +452,12 @@ try{
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-signin]"))'),true);
   // Full redirect dance through the issuer stub back to the app.
   await evaluate('document.querySelector("[data-action=platform-signin]").click()');
-  await until(()=>evaluate('JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")?.sub')==='learner-1','learner session via OIDC redirect',20000);
+  try{
+    await until(()=>evaluate('JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")?.sub')==='learner-1','learner session via OIDC redirect',20000);
+  }catch(err){
+    try{console.log('PLATFORM TRACE:',await evaluate('JSON.stringify(window.__platformTrace||null)'),'URL:',await evaluate('location.href'))}catch(ignored){}
+    throw err;
+  }
   assert.equal(await evaluate('location.search'),'','redirect cleaned from the address');
   await evaluate('ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-signout]"))'),true);
