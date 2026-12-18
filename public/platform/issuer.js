@@ -107,12 +107,14 @@ export async function startTestIssuer({port = 0, log = () => {}} = {}) {
         const header = {alg: "RS256", kid: jwk.kid, typ: "JWT"};
         const idToken = jwtEncode(header, {...payload, nonce: code.nonce}, privateKey);
         const accessToken = jwtEncode(header, payload, privateKey);
+        log("token-issued", payload.sub);
         return sendJson(200, {access_token: accessToken, id_token: idToken, token_type: "Bearer", expires_in: 3600});
       }
 
       if (path === "/platform-test/oidc/jwks") return sendJson(200, {keys: [jwk]});
 
       if (path === "/platform-test/oidc/logout") {
+        log("logout", url.searchParams.get("id_token_hint") ? "with-hint" : "without-hint");
         const target = url.searchParams.get("post_logout_redirect_uri");
         res.writeHead(target ? 302 : 204, target ? {Location: target} : {});
         return res.end();

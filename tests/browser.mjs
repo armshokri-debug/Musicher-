@@ -11,9 +11,11 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const servedLog=[];
 async function until(fn,label,ms=20000){
   const end=Date.now()+ms;
-  do{try{const x=await fn();if(x)return x}catch{}await delay(100)}while(Date.now()<end);
+  let lastErr=null;
+  do{try{const x=await fn();if(x)return x}catch(err){lastErr=err}await delay(100)}while(Date.now()<end);
   if(errors.length)console.log('BROWSER ERRORS:',errors.join('\n---\n'));
   console.log('SERVED REQUESTS:',servedLog.slice(-60).join(' | '));
+  if(lastErr)console.log('LAST POLL ERROR:',lastErr&&lastErr.stack?lastErr.stack:String(lastErr));
   throw Error('Timeout: '+label);
 }
 const dir=resolve('dist');
@@ -53,6 +55,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port+prefix;
 let testIssuer=null,platformService=null;
+const issuerLog=[];
 const profile=await mkdtemp(join(tmpdir(),'musicher-browser-'));
 let chrome,ws;const pending=new Map();let sequence=0;const errors=[];
 try{
@@ -434,9 +437,29 @@ try{
   // Stage 6C platform integration, exercised in the real browser against
   // the isolated test infrastructure (test-only OIDC issuer stub +
   // in-memory ledger). No real identity provider, no real users.
-  testIssuer=await startTestIssuer({port:0});
+  testIssuer=await startTestIssuer({port:0,log:(...a)=>issuerLog.push(a.join(' '))});
   platformService=await startPlatformService({issuer:testIssuer.issuer,audience:'musicher-test',port:0,log:(...a)=>console.log('[platform]',...a)});
   const setPlatformClaims=async(claims)=>{const r=await fetch(testIssuer.issuer.replace(/\/platform-test\/oidc$/,'')+'/platform-test/__config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(claims)});assert.equal(r.status,200)};
+  // Node-side probes of the dance: the in-process issuer/ledger are the
+  // observers, so no CDP evaluate runs while the page navigates.
+  const {createHash}=await import('node:crypto');
+  const nodeTokens=async(sub,roles,org)=>{
+    await setPlatformClaims({sub,roles,org,name:sub==='learner-1'?'Learner One':sub});
+    const verifier='node-verifier-'+sub;
+    const redirectUri='http://127.0.0.1/node';
+    const redirect=await fetch(testIssuer.issuer+'/authorize?'+new URLSearchParams({response_type:'code',client_id:'musicher-test',redirect_uri:redirectUri,scope:'openid profile',state:'node-'+sub,nonce:'node-'+sub,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256'}),{redirect:'manual'});
+    assert.equal(redirect.status,302);
+    const code=new URL(redirect.headers.get('location')).searchParams.get('code');
+    const tokens=await (await fetch(testIssuer.issuer+'/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:redirectUri,client_id:'musicher-test',code_verifier:verifier})})).json();
+    assert.ok(tokens.access_token);
+    return tokens.access_token;
+  };
+  const tokenIssued=(sub)=>until(()=>issuerLog.some((l)=>l==='token-issued '+sub),'token issued for '+sub,30000);
+  const ledgerHasLearnerProgress=()=>until(async()=>{
+    const tokens=await nodeTokens('learner-1',['student'],'studio-1');
+    const body=await (await fetch(platformService.endpoint+'/sync/pull?since=0',{headers:{Authorization:'Bearer '+tokens}})).json();
+    return Array.isArray(body.records)&&body.records.some((r)=>r.family==='completed');
+  },'learner progress reached the ledger',30000);
   await evaluate('ui.screen="profile";render()');
   // Without an owner configuration the install renders no platform section.
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action^=platform-]"))'),false);
@@ -450,22 +473,24 @@ try{
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&COURSE_LESSONS.ear.length===10'),'platform boot');
   await evaluate('ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-signin]"))'),true);
-  // Full redirect dance through the issuer stub back to the app. The dance
-  // is two cross-origin navigations; no CDP evaluate is sent while the page
-  // is in flight (an evaluate issued mid-navigation stalls the session).
+  // Full redirect dance through the issuer stub back to the app, observed
+  // from the node side (in-process issuer log + ledger contents): no CDP
+  // evaluate runs while the page is in flight through the two cross-origin
+  // navigations, and reaching the ledger proves token issuance, session
+  // storage and the automatic first sync in one signal.
   await evaluate('document.querySelector("[data-action=platform-signin]").click()');
-  await delay(2500);
+  await ledgerHasLearnerProgress();
   try{
-    await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub')==='learner-1','learner session via OIDC redirect',30000);
+    await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub')==='learner-1','learner session visible');
   }catch(err){
-    try{console.log('PLATFORM TRACE:',await evaluate('JSON.stringify(window.__platformTrace||null)'),'SESSION:',await evaluate('sessionStorage.getItem("musicher_platform_session")'),'FLAG:',await evaluate('window.__platformHasSession'),'URL:',await evaluate('location.href'))}catch(ignored){}
+    try{console.log('PLATFORM TRACE:',await evaluate('JSON.stringify(window.__platformTrace||null)'),'URL:',await evaluate('location.href'))}catch(ignored){}
     throw err;
   }
   assert.equal(await evaluate('location.search'),'','redirect cleaned from the address');
   await evaluate('ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-signout]"))'),true);
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-dashboard]"))'),false,'student sees no dashboard link');
-  // Push local progress (recordLessonCompletion wrote piano 1 and 2 earlier).
+  // Push local progress: the repaired state holds piano 1 and 2.
   await evaluate('document.querySelector("[data-action=platform-sync-now]").click()');
   await until(()=>evaluate('JSON.parse(localStorage.getItem("musicher_sync_state")).lastSyncAt!==null'),'learner push');
   await until(()=>evaluate('JSON.parse(localStorage.getItem("musicher_sync_state")).pendingServer.length===0'),'learner pull empty');
@@ -473,14 +498,19 @@ try{
   // Educator: reconfigure the stub claims, sign out, sign in as a teacher.
   await setPlatformClaims({sub:'teacher-1',roles:['teacher','studio-admin'],org:'studio-1',name:'Teacher One'});
   await evaluate('document.querySelector("[data-action=platform-signout]").click()');
-  await delay(2500);
+  await until(()=>issuerLog.some((l)=>l.startsWith('logout')),'logout redirect reached the issuer',30000);
   await until(()=>evaluate('window.__platformHasSession===false'),'sign out clears session');
   await send('Page.navigate',{url});
   await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'post-signout boot');
   await evaluate('ui.screen="profile";render()');
   await evaluate('document.querySelector("[data-action=platform-signin]").click()');
-  await delay(2500);
-  await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub')==='teacher-1','teacher session',30000);
+  await tokenIssued('teacher-1');
+  try{
+    await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub')==='teacher-1','teacher session visible');
+  }catch(err){
+    try{console.log('PLATFORM TRACE:',await evaluate('JSON.stringify(window.__platformTrace||null)'),'URL:',await evaluate('location.href'))}catch(ignored){}
+    throw err;
+  }
   await evaluate('state.lang="en";ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-dashboard]"))'),true);
   await evaluate('document.querySelector("[data-action=platform-dashboard]").click()');
@@ -494,7 +524,7 @@ try{
   await until(()=>evaluate('document.querySelector("#musicher-dashboard-body").textContent.includes("Lesson 3")'),'assignment listed');
   console.log('PASS: OIDC redirect sign-in, sync, tenant isolation and educator dashboard in actual browser');
   await evaluate('document.querySelector("[data-action=platform-signout]").click()');
-  await delay(2500);
+  await until(()=>issuerLog.filter((l)=>l.startsWith('logout')).length>=2,'final logout redirect reached the issuer',30000);
   await until(()=>evaluate('window.__platformHasSession===false'),'final sign out');
   await testIssuer.server.close();testIssuer=null;
   await platformService.server.close();platformService=null;
