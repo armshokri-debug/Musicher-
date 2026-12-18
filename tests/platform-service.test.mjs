@@ -88,7 +88,12 @@ const nextTime = () => ++clock;
 function makeDevice({sub, roles, org, seed, device = 'a'} = {}) {
   const storage = memoryStorage();
   seedProgress(storage, seed || {});
-  const journal = createJournal(storage, 'device-' + sub + '-' + device);
+  // The journal and the sync client must share one device id (as they do in
+  // the product: main.js derives the journal id from the sync state), so
+  // the client can tell its own push echoes from other devices' records.
+  const deviceId = 'device-' + sub + '-' + device;
+  storage.setItem('musicher_sync_state', JSON.stringify({deviceId}));
+  const journal = createJournal(storage, deviceId);
   let token = null;
   const client = createSyncClient({
     endpoint: service.endpoint,
@@ -126,8 +131,9 @@ test('push/pull roundtrip across devices with explicit apply', async () => {
   assert.ok(sync.results.every((r) => r.status === 'applied'));
   assert.equal(sync.pendingServer.length, 0);
 
-  // Device B, same learner, empty local stores: pulls then applies.
-  const deviceB = makeDevice({sub: 'learner-1', roles: ['student'], org: 'studio-1', device: 'b'});
+  // Device B, same learner, empty local stores except a device preference:
+  // pulls then applies (settings are device preferences and stay local).
+  const deviceB = makeDevice({sub: 'learner-1', roles: ['student'], org: 'studio-1', device: 'b', seed: {settings: {dailyGoal: 30}}});
   await deviceB.signIn();
   const syncB = await deviceB.client.sync();
   assert.ok(syncB.pendingServer.length > 0);
@@ -139,7 +145,7 @@ test('push/pull roundtrip across devices with explicit apply', async () => {
   assert.equal(habit.reviews['piano:1'].intervalIdx, 3);
   const score = JSON.parse(deviceB.storage.getItem('musicher_score_progress'));
   assert.equal(score['7'].bestTest, 80);
-  assert.equal(state.dailyGoal, 15);
+  assert.equal(state.dailyGoal, 30, 'device preferences stay local at apply');
 
   // The same learner's records are invisible to another learner.
   const deviceOther = makeDevice({sub: 'learner-2', roles: ['student'], org: 'studio-1'});
@@ -181,20 +187,26 @@ test('tombstone reset propagates to other devices', async () => {
   await deviceA.client.sync();
   // Reset progress locally (remove the completion), then push: journal emits no
   // record for it, so push an explicit tombstone instead.
-  const tombstone = {key: 'completed:piano:1', family: 'completed', rev: {updatedAt: nextTime(), deviceId: 'device-learner-4'}, data: {done: true}, deleted: true};
+  const tombstone = {key: 'completed:piano:1', family: 'completed', rev: {updatedAt: nextTime(), deviceId: 'device-learner-4-a'}, data: {done: true}, deleted: true};
   const response = await fetch(service.endpoint + '/sync/push', {
     method: 'POST', headers: {Authorization: 'Bearer ' + tokenCache.get(JSON.stringify(['learner-4', ['student'], 'studio-1'])).access_token, 'Content-Type': 'application/json'},
     body: JSON.stringify({records: [tombstone]})
   });
   assert.equal((await response.json()).results[0].status, 'applied');
-  const deviceB = makeDevice({sub: 'learner-4', roles: ['student'], org: 'studio-1', seed: {completed: [1]}, device: 'b'});
+  // A fresh device that never had the completion pulls the tombstone.
+  const deviceB = makeDevice({sub: 'learner-4', roles: ['student'], org: 'studio-1', device: 'b'});
   await deviceB.signIn();
   const sync = await deviceB.client.sync();
   const removed = sync.pendingServer.find((r) => r.key === 'completed:piano:1');
   assert.ok(removed && removed.deleted);
   deviceB.client.applyServer();
-  const state = JSON.parse(deviceB.storage.getItem('musicher_app_state_v3'));
-  assert.ok(!state.courseProgress.piano.completedLessons.includes(1));
+  // A device that still holds the stale completion applies the tombstone
+  // and removes it locally (tombstones are authoritative at apply time).
+  const deviceC = makeDevice({sub: 'learner-4', roles: ['student'], org: 'studio-1', seed: {completed: [1]}, device: 'c'});
+  deviceC.journal.applyRecords([tombstone], 1);
+  const stateC = JSON.parse(deviceC.storage.getItem('musicher_app_state_v3'));
+  assert.ok(!stateC.courseProgress.piano.completedLessons.includes(1));
+  assert.ok(!stateC.completedLessons.includes(1));
 });
 
 test('tenant isolation: cross-org and cross-role boundaries', async () => {

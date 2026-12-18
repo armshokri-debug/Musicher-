@@ -2,8 +2,6 @@
 // per-record families for synchronization. The local stores and their
 // guards stay untouched: this module only reads, and applyRecords() writes
 // through the same JSON shapes the app already persists.
-import {mergeFamilies} from "./merge.js";
-
 const STORE_KEYS = {
   state: "musicher_app_state_v3",
   habit: "musicher_habit",
@@ -65,21 +63,26 @@ export function createJournal(storage, deviceIdOrFactory) {
   return {
     deviceId: deviceIdOf,
     localRecords,
-    // Merges server records into the local stores with the deterministic
-    // policies, then persists through the same JSON shapes. Settings are
-    // device preferences: the local device wins at apply time.
+    // Applies pulled server records into the local stores. Pulled records
+    // are authoritative (the ledger already resolved them with the family
+    // policies, and sync() pushes local changes before pulling), except
+    // settings, which are device preferences: the local device wins.
+    // Tombstones remove entries.
     applyRecords(records, now) {
-      const merged = mergeFamilies(localRecords(now), records || {});
       const state = readJson(STORE_KEYS.state);
       const habit = readJson(STORE_KEYS.habit);
       const score = readJson(STORE_KEYS.score);
       state.courseProgress = state.courseProgress || {};
       state.completedLessons = Array.isArray(state.completedLessons) ? state.completedLessons : [];
       habit.reviews = habit.reviews || {};
-      for (const [key, record] of Object.entries(merged)) {
-        const separator = key.indexOf(":");
-        const family = key.slice(0, separator);
-        const tail = key.slice(separator + 1);
+      let applied = 0;
+      for (const record of Object.values(records || {})) {
+        if (!record || typeof record !== "object" || !record.key || !record.family) continue;
+        const separator = record.key.indexOf(":");
+        const family = record.family;
+        const tail = record.key.slice(separator + 1);
+        if (family === "setting") continue; // device preference: local wins
+        applied += 1;
         if (family === "completed") {
           const courseSeparator = tail.indexOf(":");
           const course = tail.slice(0, courseSeparator);
@@ -101,14 +104,12 @@ export function createJournal(storage, deviceIdOrFactory) {
             stepsDone: (record.data || {}).stepsDone || [],
             lastPlayed: (record.data || {}).lastPlayed || ""
           };
-        } else if (family === "setting") {
-          state[tail] = (record.data || {}).value;
         }
       }
       storage.setItem(STORE_KEYS.state, JSON.stringify(state));
       storage.setItem(STORE_KEYS.habit, JSON.stringify(habit));
       storage.setItem(STORE_KEYS.score, JSON.stringify(score));
-      return merged;
+      return {applied};
     }
   };
 }
