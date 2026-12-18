@@ -533,6 +533,7 @@ try{
   await evaluate('document.querySelector("[data-action=platform-assign]").click()');
   await until(()=>evaluate('document.querySelector("#musicher-dashboard-body").textContent.includes("Lesson 3")'),'assignment listed');
   console.log('PASS: OIDC redirect sign-in, sync, tenant isolation and educator dashboard in actual browser');
+  await evaluate('ui.screen="profile";render()');
   await evaluate('document.querySelector("[data-action=platform-signout]").click()');
   await until(()=>issuerLog.filter((l)=>l.startsWith('logout')).length>=2,'final logout redirect reached the issuer',30000);
   await delay(1200);
