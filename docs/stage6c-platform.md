@@ -34,7 +34,7 @@ Branch: `product/stage-6c-platform`, cut from verified main `741a165` (the merge
 | `public/platform/issuer.js` | **Test-only** OIDC issuer stub (RSA in-memory keys) — never used at runtime |
 | `public/platform/ui.js`, `public/platform/main.js` | Browser presentation + glue; inactive without configuration |
 | `locales/en.json`, `locales/fa.json` | Bilingual `platform.*` copy |
-| `index.html` | Three additive hooks: module script, profile card injection, `platform-dashboard` render case |
+| `index.html` | Three additive hooks: a conditional platform-module loader (nothing is fetched without an owner configuration), the profile card injection, and the `platform-dashboard` render case |
 | `tests/platform-merge.test.mjs` | Merge-policy fixtures (union, latest-review/same-day interval, best-score, LWW, tombstones, idempotency) |
 | `tests/platform-service.test.mjs` | End-to-end on test infrastructure: unauthenticated 401, tampered-token 401, cross-device roundtrip with explicit apply, conflict → policy resolution, tombstone propagation, tenant isolation matrix, assignment flow, interrupted-push replay idempotency |
 | `tests/browser.mjs` (extended) | Real Chromium: no-config renders nothing; full OIDC redirect sign-in; push with local progress untouched; student sees no dashboard; teacher dashboard lists own-studio learner with competency badges; assignment creation; sign-out clears the session |

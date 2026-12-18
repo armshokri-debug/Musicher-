@@ -12,7 +12,16 @@
     <meta name="theme-color" content="#FBF7F0" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <script type="module" src="./src/score-bundle.ts"></script>
-    <script type="module" src="./platform/main.js"></script>
+    <script>
+      // Stage 6C platform: loaded only when an owner configuration exists,
+      // so an unconfigured install never fetches or runs platform code.
+      if (localStorage.getItem("musicher_platform_config")) {
+        var platformScript = document.createElement("script");
+        platformScript.type = "module";
+        platformScript.src = "./platform/main.js";
+        document.head.appendChild(platformScript);
+      }
+    </script>
     <style>
       /* ==========================================================================
          MUSICHER — BRAND DESIGN TOKENS & TYPOGRAPHY
