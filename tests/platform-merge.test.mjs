@@ -38,8 +38,9 @@ test('score family keeps the higher best test, tie by later play',()=>{
 test('setting family is last-writer-wins by revision',()=>{
   const local={ 'setting:theme':rec('setting:theme','setting',100,'a',{value:'light'}) };
   const server={ 'setting:theme':rec('setting:theme','setting',200,'b',{value:'dark'}) };
+  // Argument order cannot matter: the newer revision always wins.
   assert.equal(mergeFamilies(local,server)['setting:theme'].data.value,'dark');
-  assert.equal(mergeFamilies(server,local)['setting:theme'].data.value,'light');
+  assert.equal(mergeFamilies(server,local)['setting:theme'].data.value,'dark');
 });
 
 test('assignment family is server-authoritative',()=>{
@@ -52,6 +53,13 @@ test('unknown families and malformed records are ignored',()=>{
   const local={ 'ghost:x':rec('ghost:x','ghost',100,'a',{v:1}),
                 'bad:x':{key:'bad:x'} };
   assert.deepEqual(mergeFamilies(local,{}),{});
+});
+
+test('two tombstones stay deleted',()=>{
+  const a={ 'completed:piano:1':rec('completed:piano:1','completed',100,'a',{done:true},true) };
+  const b={ 'completed:piano:1':rec('completed:piano:1','completed',50,'b',{done:true},true) };
+  assert.equal(mergeFamilies(a,b)['completed:piano:1'].deleted,true);
+  assert.equal(mergeFamilies(b,a)['completed:piano:1'].deleted,true);
 });
 
 test('merging is idempotent',()=>{

@@ -46,7 +46,7 @@ const mergeCompleted = (local, server) => {
   return {
     ...winner,
     data: {done: true},
-    deleted: false
+    deleted: !!(local.deleted && server.deleted)
   };
 };
 
@@ -67,7 +67,7 @@ const mergeReview = (local, server) => {
   return {
     ...winner,
     data: {...(loser && loser.data || {}), ...winner.data},
-    deleted: false
+    deleted: !!(local.deleted && server.deleted)
   };
 };
 
@@ -86,11 +86,11 @@ const mergeScore = (local, server) => {
   return {
     ...winner,
     data: {...(loser && loser.data || {}), ...winner.data},
-    deleted: false
+    deleted: !!(local.deleted && server.deleted)
   };
 };
 
-const mergeSetting = (local, server) => ({...newer(local, server), deleted: false});
+const mergeSetting = (local, server) => ({...newer(local, server), deleted: !!(local.deleted && server.deleted)});
 
 const mergeAssignment = (local, server) => server;
 
