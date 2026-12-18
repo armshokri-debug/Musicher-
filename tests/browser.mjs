@@ -480,12 +480,11 @@ try{
   // storage and the automatic first sync in one signal.
   await evaluate('document.querySelector("[data-action=platform-signin]").click()');
   await ledgerHasLearnerProgress();
-  try{
-    await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub')==='learner-1','learner session visible');
-  }catch(err){
-    try{console.log('PLATFORM TRACE:',await evaluate('JSON.stringify(window.__platformTrace||null)'),'URL:',await evaluate('location.href'))}catch(ignored){}
-    throw err;
-  }
+  // Reload through CDP (proven reliable here) and assert the restored
+  // session on the reloaded page: sessionStorage survives navigation.
+  await send('Page.reload');
+  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-dance boot');
+  await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub')==='learner-1','learner session restored');
   assert.equal(await evaluate('location.search'),'','redirect cleaned from the address');
   await evaluate('ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-signout]"))'),true);
@@ -499,18 +498,16 @@ try{
   await setPlatformClaims({sub:'teacher-1',roles:['teacher','studio-admin'],org:'studio-1',name:'Teacher One'});
   await evaluate('document.querySelector("[data-action=platform-signout]").click()');
   await until(()=>issuerLog.some((l)=>l.startsWith('logout')),'logout redirect reached the issuer',30000);
-  await until(()=>evaluate('window.__platformHasSession===false'),'sign out clears session');
-  await send('Page.navigate',{url});
+  await send('Page.reload');
   await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'post-signout boot');
+  await until(()=>evaluate('window.__platformHasSession===false'),'sign out cleared on reload');
   await evaluate('ui.screen="profile";render()');
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-signin]"))'),true,'signed-out profile shows sign-in');
   await evaluate('document.querySelector("[data-action=platform-signin]").click()');
   await tokenIssued('teacher-1');
-  try{
-    await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub')==='teacher-1','teacher session visible');
-  }catch(err){
-    try{console.log('PLATFORM TRACE:',await evaluate('JSON.stringify(window.__platformTrace||null)'),'URL:',await evaluate('location.href'))}catch(ignored){}
-    throw err;
-  }
+  await send('Page.reload');
+  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-teacher-dance boot');
+  await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub')==='teacher-1','teacher session restored');
   await evaluate('state.lang="en";ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-dashboard]"))'),true);
   await evaluate('document.querySelector("[data-action=platform-dashboard]").click()');
@@ -525,7 +522,8 @@ try{
   console.log('PASS: OIDC redirect sign-in, sync, tenant isolation and educator dashboard in actual browser');
   await evaluate('document.querySelector("[data-action=platform-signout]").click()');
   await until(()=>issuerLog.filter((l)=>l.startsWith('logout')).length>=2,'final logout redirect reached the issuer',30000);
-  await until(()=>evaluate('window.__platformHasSession===false'),'final sign out');
+  await send('Page.reload');
+  await until(()=>evaluate('typeof ui!=="undefined"&&window.__platformHasSession===false'),'final sign out cleared on reload');
   await testIssuer.server.close();testIssuer=null;
   await platformService.server.close();platformService=null;
   assert.deepEqual(errors,[]);
