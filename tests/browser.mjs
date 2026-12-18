@@ -1,23 +1,47 @@
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn,spawnSync} from 'node:child_process';
 import {createServer} from 'node:http';
-import {mkdtemp,readFile,rm,stat} from 'node:fs/promises';
+import {mkdtemp,readFile,rm,stat,writeFile} from 'node:fs/promises';
 import {join,resolve,extname,sep} from 'node:path';
 import {tmpdir} from 'node:os';
 
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
+const servedLog=[];
 async function until(fn,label,ms=20000){
   const end=Date.now()+ms;
   do{try{const x=await fn();if(x)return x}catch{}await delay(100)}while(Date.now()<end);
+  if(errors.length)console.log('BROWSER ERRORS:',errors.join('\n---\n'));
+  console.log('SERVED REQUESTS:',servedLog.slice(-60).join(' | '));
   throw Error('Timeout: '+label);
 }
 const dir=resolve('dist');
 const prefix='/Musicher-/';
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.jpeg':'image/jpeg','.png':'image/png','.ttf':'font/ttf','.musicxml':'application/xml'};
+let swBody=null;const failPaths=new Set();let tamperAssets=false;
 const server=createServer(async(req,res)=>{
   try{
     const path=new URL(req.url,'http://localhost').pathname;
-    if(!path.startsWith(prefix)){res.writeHead(404).end();return}
+    servedLog.push(path+(tamperAssets&&path===prefix+'icon.svg'?'(TAMPERED)':'')+(failPaths.has(path)?'(BLOCKED)':''));
+    if(servedLog.length>500)servedLog.splice(0,servedLog.length-500);
+    if(!path.startsWith(prefix)){
+      // A real same-origin document: an opaque error page would not expose
+      // the Cache Storage API needed to observe release activation.
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+      res.end('<!doctype html><title>outside</title>');
+      return;
+    }
+    if(failPaths.has(path)){res.writeHead(404).end();return}
+    if(tamperAssets&&(path===prefix+'icon.svg'||path===prefix+'content/lessons/lesson-01.json')){
+      // Deliberately wrong bytes with HTTP 200: release-scoped caches must
+      // never be overwritten by them.
+      res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
+      res.end('{"tampered":true}');
+      return;
+    }
+    if(swBody!==null&&path===prefix+'sw.js'){
+      res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
+      res.end(swBody);return;
+    }
     const file=resolve(dir,decodeURIComponent(path.slice(prefix.length))||'index.html');
     if(!file.startsWith(dir+sep)||!(await stat(file)).isFile()){res.writeHead(404).end();return}
     res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'no-store'});
@@ -79,7 +103,20 @@ try{
   assert.equal(await evaluate('isLessonPracticeCompleted({id:1})'),false);
   assert.equal(await evaluate('state.completedLessons.includes(1)'),true);
   await send('Page.reload');
-  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&COURSE_LESSONS.ear.length===10'),'reload');
+  try{
+    await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&COURSE_LESSONS.ear.length===10'),'reload');
+  }catch(err){
+    try{
+      console.log('RELOAD STATE:',await evaluate('JSON.stringify({screen:ui.screen,earCount:COURSE_LESSONS.ear.length,pianoCount:COURSE_LESSONS.piano.length,controlled:Boolean(navigator.serviceWorker.controller)})'));
+      const probe=(rel)=>evaluate(`Promise.race([fetch(${JSON.stringify(rel)},{cache:"no-store"}).then((r)=>"http"+r.status),new Promise((resolve)=>setTimeout(()=>resolve("TIMEOUT"),3000))])`);
+      console.log('FETCH PROBES:',JSON.stringify({
+        locale:await probe('locales/en.json'),
+        lesson:await probe('content/lessons/lesson-01.json'),
+        earLesson:await probe('content/courses/ear/lesson-01.json')
+      }));
+    }catch(ignored){}
+    throw err;
+  }
   assert.equal(await evaluate('state.courseProgress.rhythm.completedLessons.includes(2)&&state.courseProgress.piano.completedLessons.includes(1)'),true);
   console.log('PASS: 59 lessons, RTL/LTR, course switch, persisted course isolation');
   // Reserve the same missed day twice and complete after that rest day.
@@ -224,6 +261,17 @@ try{
   await evaluate('document.querySelector("[data-action=toggle-mastery-mode]").click()');
   assert.equal(await evaluate('Boolean(state.masteryMode)'),false);
   console.log('PASS: skill path recommendation, optional mastery gating and course-scoped graph');
+  // Draft placement flow reusing authored questions; results open exact lessons.
+  await evaluate('setActiveCourse("piano");ui.screen="path";render()');
+  await evaluate('document.querySelector("[data-action=open-placement]").click()');
+  assert.equal(await evaluate('ui.screen==="placement"&&Boolean(document.querySelector("[data-action=answer-placement]"))'),true);
+  await evaluate(`(async()=>{for(let i=0;i<60&&!ui.placement.finished;i++){const btns=[...document.querySelectorAll("[data-action=answer-placement]")];if(btns.length)btns[0].click();else document.querySelector("[data-action=skip-placement]")?.click();await new Promise(r=>setTimeout(r,25))}})()`);
+  await until(()=>evaluate('Boolean(ui.placement&&ui.placement.finished)'),'placement finished');
+  assert.equal(await evaluate('ui.placement.plan.tracks.length>=3'),true);
+  await until(()=>evaluate('Boolean(document.querySelector("[data-action=open-course-lesson]"))'),'placement results rendered');
+  await evaluate('document.querySelector("[data-action=close-placement]").click()');
+  assert.equal(await evaluate('ui.screen==="path"&&ui.placement===null'),true);
+  console.log('PASS: draft placement probes, results and explicit reset');
   // Hidden page must stop score playback (same policy as rhythm/ear) and stay resumable.
   await evaluate('setActiveCourse("piano");ui.screen="lesson";ui.activeLessonId=37;ui.lessonStepIndex=0;ui.scorePlayer.lessonKey=null;render()');
   await until(()=>evaluate('ui.scorePlayer.osmdReady'),'score mounted');
@@ -267,16 +315,119 @@ try{
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="welcome"&&Boolean(document.querySelector("[role=alert]"))'),'corrupt recovery');
   assert.equal(await evaluate('localStorage.getItem(STORAGE_KEY)'),'{corrupt');
   assert.equal(await evaluate('localStorage.getItem(HABIT_STORAGE_KEY)'),'[bad');
-  // Offline-first candidate: the service worker installs and activates.
+  // Offline-first release model bound to the actual build artifact: the
+  // release cache identity and every essential-asset digest come from the
+  // build's release manifest (tools/build-release.mjs).
   await until(()=>evaluate('navigator.serviceWorker.getRegistrations().then((rs)=>rs.length===1)'),'service worker registered',15000);
   await until(()=>evaluate('navigator.serviceWorker.ready.then((r)=>Boolean(r.active&&r.active.state==="activated"))'),'service worker activated',15000);
-  // Offline reload must serve the cached bilingual shell and content.
+  const swCaches=async()=>evaluate('caches.keys().then((ks)=>JSON.stringify(ks.filter((k)=>k.startsWith("musicher-web-")&&!k.startsWith("musicher-web-stage-")&&!k.startsWith("musicher-web-runtime-"))))');
+  const cachesA=JSON.parse(await swCaches());
+  assert.equal(cachesA.length,1);
+  const releaseA=cachesA[0];
+  // Digest verification: every cached essential asset matches the manifest.
+  const digestOk=async(cacheName)=>evaluate(`(async()=>{const c=await caches.open(${JSON.stringify(cacheName)});const m=await (await c.match(new URL("./release-manifest.json",location.href).href)).json();for(const rel of m.essential){const r=await c.match(new URL(rel,location.href).href);if(!r)return "missing:"+rel;const hex=[...new Uint8Array(await crypto.subtle.digest("SHA-256",await r.arrayBuffer()))].map((b)=>b.toString(16).padStart(2,"0")).join("");if(hex!==m.assets[rel].sha256)return "mismatch:"+rel}return "ok"})()`);
+  assert.equal(await digestOk(releaseA),'ok');
+  // Cache isolation: a cache belonging to another application must survive.
+  await evaluate('caches.open("other-product-cache-v9").then((c)=>c.put("/unrelated",new Response("keep")))');
+  // No mid-session controller swap: the controller (or its absence) is
+  // stable within the running session.
+  const controllerBefore=await evaluate('navigator.serviceWorker.controller?navigator.serviceWorker.controller.scriptURL:null');
+  await delay(400);
+  assert.equal(await evaluate('navigator.serviceWorker.controller?(navigator.serviceWorker.controller.scriptURL):null'),controllerBefore);
+  const updateState=()=>evaluate('(async()=>{const rs=await navigator.serviceWorker.getRegistrations();const r=rs[0];const ks=await caches.keys();return JSON.stringify({waiting:Boolean(r&&r.waiting),caches:ks.filter((k)=>k.startsWith("musicher-web-")&&!k.startsWith("musicher-web-stage-")&&!k.startsWith("musicher-web-runtime-"))})})()').then((s)=>JSON.parse(s));
+  const outsideUrl=url.replace('/Musicher-/','/out-of-scope-release/');
+  // A new release activates only when the previous release has no clients,
+  // so the test navigates outside the worker scope to drain them.
+  const drainAndActivate=async(prevName,nextName)=>{
+    await send('Page.navigate',{url:outsideUrl});
+    try{
+      await until(async()=>{const c=JSON.parse(await swCaches());return c.length===1&&c[0]===nextName},nextName+' activated and '+prevName+' retired',30000);
+    }catch(err){
+      try{
+        console.log('DRAIN STATE:',await updateState(),
+          'URL:',await evaluate('location.href'),
+          'controlled:',await evaluate('Boolean(navigator.serviceWorker.controller)'),
+          'registration:',await evaluate('navigator.serviceWorker.getRegistrations().then((rs)=>JSON.stringify(rs.map((r)=>({active:r.active&&r.active.state,waiting:!!r.waiting,installing:!!r.installing,scope:r.scope}))))'));
+      }catch(ignored){}
+      throw err;
+    }
+  };
+  const boot=()=>until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'app boot',20000);
+  const iconOriginal=await readFile('public/icon.svg');
+  try{
+    // Upgrade to a genuinely different production build: change a build
+    // input, rebuild, and verify the release identity follows the artifact.
+    await writeFile('public/icon.svg',Buffer.concat([iconOriginal,Buffer.from('\n<!-- release acceptance marker B -->\n')]));
+    assert.equal(spawnSync('npm',['run','build'],{stdio:'ignore'}).status,0);
+    const manifestB=JSON.parse(await readFile('dist/release-manifest.json','utf8'));
+    const releaseB='musicher-web-'+manifestB.releaseId;
+    assert.notEqual(manifestB.releaseId,releaseA.slice('musicher-web-'.length));
+    await send('Page.reload');
+    await until(async()=>{const s=await updateState();return s.waiting||(s.caches.length===2&&s.caches.includes(releaseB))},'build B installed at navigation',30000);
+    await drainAndActivate(releaseA,releaseB);
+    await send('Page.navigate',{url});
+    await boot();
+    assert.deepEqual(JSON.parse(await swCaches()),[releaseB]);
+    assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
+    assert.equal(await digestOk(releaseB),'ok');
+    // Unverified network responses can never overwrite release-scoped
+    // assets: the release cache has no runtime writers at all, so tampered
+    // content is served live into the runtime cache only and the verified
+    // release cache stays digest-exact.
+    tamperAssets=true;
+    const tamperedBody=await evaluate('(async()=>{const r=await fetch("content/lessons/lesson-01.json",{cache:"no-store"});return r.text()})()');
+    assert.ok(tamperedBody.includes('tampered'),'tampered network response served live');
+    assert.equal(await digestOk(releaseB),'ok','release cache untouched by unverified network responses');
+    tamperAssets=false;
+    // Mixed-release prevention at the gate: tampered essential bytes fail
+    // digest verification and the previous working release is preserved.
+    await writeFile('public/icon.svg',Buffer.concat([iconOriginal,Buffer.from('\n<!-- release acceptance marker C -->\n')]));
+    assert.equal(spawnSync('npm',['run','build'],{stdio:'ignore'}).status,0);
+    const manifestC=JSON.parse(await readFile('dist/release-manifest.json','utf8'));
+    const releaseC='musicher-web-'+manifestC.releaseId;
+    assert.notEqual(manifestC.releaseId,manifestB.releaseId);
+    tamperAssets=true;
+    await send('Page.navigate',{url});
+    await boot();
+    await delay(1500);
+    assert.deepEqual(JSON.parse(await swCaches()),[releaseB]);
+    assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
+    // Recovery: untampered bytes verify and build C completes safely.
+    tamperAssets=false;
+    await send('Page.reload');
+    await until(async()=>{const s=await updateState();return s.waiting||(s.caches.length===2&&s.caches.includes(releaseC))},'build C installed after recovery',30000);
+    await drainAndActivate(releaseB,releaseC);
+    await send('Page.navigate',{url});
+    await boot();
+    assert.deepEqual(JSON.parse(await swCaches()),[releaseC]);
+    assert.equal(await digestOk(releaseC),'ok');
+    // Missing essential asset: installation fails, previous release stays.
+    failPaths.add(prefix+'icon.svg');
+    await send('Page.navigate',{url});
+    await boot();
+    await delay(1500);
+    assert.deepEqual(JSON.parse(await swCaches()),[releaseC]);
+    assert.equal(await evaluate('caches.keys().then((ks)=>ks.includes("other-product-cache-v9"))'),true);
+    failPaths.clear();
+    await send('Page.navigate',{url});
+    await boot();
+    assert.deepEqual(JSON.parse(await swCaches()),[releaseC]);
+    console.log('PASS: artifact-bound release identity, digest-verified installs, tamper and missing-asset rollback, two genuine builds, isolation and no takeover');
+  }finally{
+    await writeFile('public/icon.svg',iconOriginal);
+  }
+  // Offline reload must serve the cached bilingual shell and content —
+  // including after the browser terminates the idle worker: the release
+  // cache identity comes from the immutable BUILD_RELEASE_ID, so a
+  // restarted worker serves the same release.
+  await send('ServiceWorker.enable');
+  await send('ServiceWorker.stopAllWorkers');
   await send('Network.enable');
   await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1});
   await send('Page.reload');
-  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="welcome"&&COURSE_LESSONS.ear.length===10'),'offline boot from cache',20000);
+  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="welcome"&&COURSE_LESSONS.ear.length===10'),'offline boot from cache after worker restart',20000);
   await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
-  console.log('PASS: offline reload serves the cached bilingual shell and content');
+  console.log('PASS: offline reload serves the cached bilingual shell and content after worker restart');
   assert.deepEqual(errors,[]);
   console.log('PASS: backup data, conflict protection and corrupt record preservation in actual browser');
 }finally{

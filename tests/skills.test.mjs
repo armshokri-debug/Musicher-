@@ -88,3 +88,40 @@ test('optional mastery gating blocks only later chapters of the same course', ()
   // Unknown lessons and first chapters are never blocked.
   assert.equal(run('masteryBlocksLesson(windowGraph, {}, "piano", 9999)'), false);
 });
+
+// Competency levels reuse the adaptive-review evidence helpers.
+const adaptiveSlice = html.split('/* MUSICHER_ADAPTIVE_REVIEW_START */')[1].split('/* MUSICHER_ADAPTIVE_REVIEW_END */')[0];
+const competencySlice = html.split('/* MUSICHER_COMPETENCY_START */')[1].split('/* MUSICHER_COMPETENCY_END */')[0];
+const competencyContext = vm.createContext({
+  validProgressDate: (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d),
+  progressRecord: (o) => Boolean(o) && typeof o === 'object' && !Array.isArray(o),
+  courses,
+  lessonsByCourse
+});
+vm.runInContext(slice + adaptiveSlice + competencySlice, competencyContext);
+const comp = (code) => vm.runInContext(code, competencyContext);
+comp('competencyGraph = buildSkillGraph(courses, lessonsByCourse)');
+const levelOf = (graphRef, progressRef, reviewsRef, skillId) =>
+  JSON.parse(comp(`JSON.stringify(skillCompetency(${graphRef}, ${progressRef}, ${reviewsRef}, "2026-12-12"))`))
+    .find((entry) => entry.skillId === skillId).level;
+
+test('competency levels derive deterministically from lessons and assessment evidence', () => {
+  assert.equal(levelOf('competencyGraph', '{}', '{}', 'piano-skill-1'), 'none');
+  const pianoSkill1 = JSON.parse(comp('JSON.stringify(competencyGraph.skills.find(s=>s.id==="piano-skill-1").lessonIds)'));
+  const rhythmSkill1 = JSON.parse(comp('JSON.stringify(competencyGraph.skills.find(s=>s.id==="rhythm-skill-1").lessonIds)'));
+  comp(`partialProgress = {piano:{completedLessons:[${pianoSkill1[0]}]}}`);
+  assert.equal(levelOf('competencyGraph', 'partialProgress', '{}', 'piano-skill-1'), 'emerging');
+  comp(`fullProgress = {piano:{completedLessons:[${pianoSkill1.join(',')}]}}`);
+  assert.equal(levelOf('competencyGraph', 'fullProgress', '{}', 'piano-skill-1'), 'developing');
+  comp(`rr = {rhythm:{completedLessons:[${rhythmSkill1.join(',')}]}}`);
+  // Piano has no assessment evidence source, so a complete chapter stays developing.
+  assert.equal(levelOf('competencyGraph', 'fullProgress', '{}', 'piano-skill-1'), 'developing');
+  comp(`revRecent = {"rhythm:${rhythmSkill1[0]}":{lastAssessment:{version:1,day:"2026-12-10",source:"rhythm-estimated",pct:90}}}`);
+  assert.equal(levelOf('competencyGraph', 'rr', 'revRecent', 'rhythm-skill-1'), 'secure');
+  comp(`revStale = {"rhythm:${rhythmSkill1[0]}":{lastAssessment:{version:1,day:"2026-10-01",source:"rhythm-estimated",pct:90}}}`);
+  assert.equal(levelOf('competencyGraph', 'rr', 'revStale', 'rhythm-skill-1'), 'developing');
+  comp(`revLow = {"rhythm:${rhythmSkill1[0]}":{lastAssessment:{version:1,day:"2026-12-10",source:"rhythm-estimated",pct:60}}}`);
+  assert.equal(levelOf('competencyGraph', 'rr', 'revLow', 'rhythm-skill-1'), 'developing');
+  // Cross-course evidence cannot make a piano skill secure.
+  assert.equal(levelOf('competencyGraph', 'rr', 'revRecent', 'rhythm-skill-2'), 'none');
+});
