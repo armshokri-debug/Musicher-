@@ -486,7 +486,7 @@ try{
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-dance boot');
   try{
     await until(()=>evaluate('window.__platformHasSession===true'),'platform session flag after reload');
-    assert.equal(await evaluate('(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub'),'learner-1');
+    assert.equal(await evaluate('(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub'),'learner-1');
   }catch(err){
     try{console.log('DUMP:',await evaluate('JSON.stringify({flag:window.__platformHasSession===true,session:sessionStorage.getItem("musicher_platform_session"),module:Boolean(window.MusicherPlatform),trace:window.__platformTrace||null,href:location.href,storage:localStorage.getItem("musicher_platform_config")!==null})'))}catch(ignored){}
     throw err;
@@ -515,7 +515,7 @@ try{
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-teacher-dance boot');
   try{
     await until(()=>evaluate('window.__platformHasSession===true'),'teacher session flag after reload');
-    assert.equal(await evaluate('(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub'),'teacher-1');
+    assert.equal(await evaluate('(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub'),'teacher-1');
   }catch(err){
     try{console.log('DUMP:',await evaluate('JSON.stringify({flag:window.__platformHasSession===true,session:sessionStorage.getItem("musicher_platform_session"),module:Boolean(window.MusicherPlatform),trace:window.__platformTrace||null,href:location.href,storage:localStorage.getItem("musicher_platform_config")!==null})'))}catch(ignored){}
     throw err;
