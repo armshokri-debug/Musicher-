@@ -484,7 +484,13 @@ try{
   // session on the reloaded page: sessionStorage survives navigation.
   await send('Page.reload');
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-dance boot');
-  await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub')==='learner-1','learner session restored');
+  try{
+    await until(()=>evaluate('window.__platformHasSession===true'),'platform session flag after reload');
+    assert.equal(await evaluate('(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub'),'learner-1');
+  }catch(err){
+    try{console.log('DUMP:',await evaluate('JSON.stringify({flag:window.__platformHasSession===true,session:sessionStorage.getItem("musicher_platform_session"),module:Boolean(window.MusicherPlatform),trace:window.__platformTrace||null,href:location.href,storage:localStorage.getItem("musicher_platform_config")!==null})'))}catch(ignored){}
+    throw err;
+  }
   assert.equal(await evaluate('location.search'),'','redirect cleaned from the address');
   await evaluate('ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-signout]"))'),true);
@@ -507,7 +513,13 @@ try{
   await tokenIssued('teacher-1');
   await send('Page.reload');
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-teacher-dance boot');
-  await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub')==='teacher-1','teacher session restored');
+  try{
+    await until(()=>evaluate('window.__platformHasSession===true'),'teacher session flag after reload');
+    assert.equal(await evaluate('(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub'),'teacher-1');
+  }catch(err){
+    try{console.log('DUMP:',await evaluate('JSON.stringify({flag:window.__platformHasSession===true,session:sessionStorage.getItem("musicher_platform_session"),module:Boolean(window.MusicherPlatform),trace:window.__platformTrace||null,href:location.href,storage:localStorage.getItem("musicher_platform_config")!==null})'))}catch(ignored){}
+    throw err;
+  }
   await evaluate('state.lang="en";ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-dashboard]"))'),true);
   await evaluate('document.querySelector("[data-action=platform-dashboard]").click()');
