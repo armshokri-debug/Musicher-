@@ -39,6 +39,7 @@ const isEducator = () => {
 const saveSession = () => {
   if (session) window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
   else window.sessionStorage.removeItem(SESSION_KEY);
+  window.__platformHasSession = signedIn();
 };
 const saveAssignments = () => window.localStorage.setItem(ASSIGNMENTS_KEY, JSON.stringify(assignments));
 
@@ -235,6 +236,7 @@ if (config) {
   });
 }
 
+window.__platformHasSession = signedIn();
 window.MusicherPlatform = {
   profileHtml: () => profileHtml({
     configured: Boolean(config),

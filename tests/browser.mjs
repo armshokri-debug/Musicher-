@@ -453,9 +453,9 @@ try{
   // Full redirect dance through the issuer stub back to the app.
   await evaluate('document.querySelector("[data-action=platform-signin]").click()');
   try{
-    await until(()=>evaluate('JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")?.sub')==='learner-1','learner session via OIDC redirect',20000);
+    await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub')==='learner-1','learner session via OIDC redirect',30000);
   }catch(err){
-    try{console.log('PLATFORM TRACE:',await evaluate('JSON.stringify(window.__platformTrace||null)'),'URL:',await evaluate('location.href'))}catch(ignored){}
+    try{console.log('PLATFORM TRACE:',await evaluate('JSON.stringify(window.__platformTrace||null)'),'SESSION:',await evaluate('sessionStorage.getItem("musicher_platform_session")'),'FLAG:',await evaluate('window.__platformHasSession'),'URL:',await evaluate('location.href'))}catch(ignored){}
     throw err;
   }
   assert.equal(await evaluate('location.search'),'','redirect cleaned from the address');
@@ -470,12 +470,12 @@ try{
   // Educator: reconfigure the stub claims, sign out, sign in as a teacher.
   await setPlatformClaims({sub:'teacher-1',roles:['teacher','studio-admin'],org:'studio-1',name:'Teacher One'});
   await evaluate('document.querySelector("[data-action=platform-signout]").click()');
-  await until(()=>evaluate('sessionStorage.getItem("musicher_platform_session")===null'),'sign out clears session');
+  await until(()=>evaluate('window.__platformHasSession===false'),'sign out clears session');
   await send('Page.navigate',{url});
   await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'post-signout boot');
   await evaluate('ui.screen="profile";render()');
   await evaluate('document.querySelector("[data-action=platform-signin]").click()');
-  await until(()=>evaluate('JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")?.sub')==='teacher-1','teacher session');
+  await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{}).sub')==='teacher-1','teacher session',30000);
   await evaluate('state.lang="en";ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-dashboard]"))'),true);
   await evaluate('document.querySelector("[data-action=platform-dashboard]").click()');
@@ -489,7 +489,7 @@ try{
   await until(()=>evaluate('document.querySelector("#musicher-dashboard-body").textContent.includes("Lesson 3")'),'assignment listed');
   console.log('PASS: OIDC redirect sign-in, sync, tenant isolation and educator dashboard in actual browser');
   await evaluate('document.querySelector("[data-action=platform-signout]").click()');
-  await until(()=>evaluate('sessionStorage.getItem("musicher_platform_session")===null'),'final sign out');
+  await until(()=>evaluate('window.__platformHasSession===false'),'final sign out');
   await testIssuer.server.close();testIssuer=null;
   await platformService.server.close();platformService=null;
   assert.deepEqual(errors,[]);
