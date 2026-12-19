@@ -76,14 +76,14 @@ if (hasPostgres) {
     const map = new Map();
     return {getItem: (k) => (map.has(k) ? map.get(k) : null), setItem: (k, v) => { map.set(k, String(v)); }, removeItem: (k) => { map.delete(k); }};
   };
-  const seed = (storage, seedSpec = {}) => {
+  const seedStores = (storage, seedSpec = {}) => {
     storage.setItem('musicher_app_state_v3', JSON.stringify({courseProgress: {piano: {completedLessons: seedSpec.completed || []}}, completedLessons: seedSpec.completed || [], ...seedSpec.settings}));
     storage.setItem('musicher_habit', JSON.stringify({reviews: seedSpec.reviews || {}}));
     storage.setItem('musicher_score_progress', JSON.stringify(seedSpec.scores || {}));
   };
-  function device({sub, device = 'a', seed}) {
+  function device({sub, device = 'a', seed: seedSpec}) {
     const storage = memoryStorage();
-    seed(storage, seed);
+    seedStores(storage, seedSpec || {});
     const deviceId = 'device-' + sub + '-' + device;
     storage.setItem('musicher_sync_state:' + sub, JSON.stringify({deviceId}));
     storage.setItem('musicher_platform_active_scope', sub);
