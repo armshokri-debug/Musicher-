@@ -48,7 +48,8 @@ jobs:
         run: |
           node --test --test-reporter=tap tests/backend.test.mjs > backend-test.log 2>&1
           status=$?
-          grep -nE "not ok|Error|expected:|actual:" backend-test.log | head -60 || true
+          echo "--- backend gate status: $status ---"
+          tail -80 backend-test.log
           exit $status
       - name: Verify account-scoped local progress and consent
         run: node --test --test-reporter=dot tests/platform-scope.test.mjs
