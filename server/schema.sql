@@ -8,7 +8,7 @@
 -- sets app.school_id / app.sub / app.role per request (set_config(..., true))
 -- and every policy below keys on those request-scoped settings. Tenant and
 -- user isolation therefore hold even against a bug in application code.
-CREATE SCHEMA musicher;
+CREATE SCHEMA IF NOT EXISTS musicher;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE SEQUENCE musicher.sync_record_seq;
