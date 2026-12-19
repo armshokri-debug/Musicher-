@@ -425,10 +425,10 @@ test('the ledger survives a restart on its durable store, and refuses tampered f
   const frame = JSON.parse(await readFile(ledgerFile, 'utf8'));
   frame.data.seq = 999999;
   await writeFile(ledgerFile, JSON.stringify(frame));
-  await assert.rejects(() => createStore({file: ledgerFile}), /store-integrity-failure/);
+  assert.throws(() => createStore({file: ledgerFile}), /store-integrity-failure/);
   // An unsupported future version fails closed as well.
   await writeFile(ledgerFile, JSON.stringify({...frame, schemaVersion: STORE_SCHEMA_VERSION + 5}));
-  await assert.rejects(() => createStore({file: ledgerFile}), /store-version-unsupported/);
+  assert.throws(() => createStore({file: ledgerFile}), /store-version-unsupported/);
   await rm(ledgerFile, {force: true});
 });
 
