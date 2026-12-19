@@ -11,9 +11,9 @@ const SCOPE_KEY = "musicher_platform_active_scope";
 const PREFIX = "musicher_platform_scope:";
 
 const STORES = [
-  ["app", "musicher_app_state_v3", "{}"],
-  ["habit", "musicher_habit", "{}"],
-  ["score", "musicher_score_progress", "{}"]
+  {name: "app", live: "musicher_app_state_v3", empty: "{}"},
+  {name: "habit", live: "musicher_habit", empty: "{}"},
+  {name: "score", live: "musicher_score_progress", empty: "{}"}
 ];
 
 export const GUEST_SCOPE = "guest";
@@ -22,11 +22,12 @@ export function currentScope(storage) {
   return storage.getItem(SCOPE_KEY) || GUEST_SCOPE;
 }
 
-const scopeStoreKey = (scope, store) => `${PREFIX}${scope}:${store}`;
-const liveStoreKey = (store) => STORES.find(([name]) => name === store)[1];
+// Snapshot keys carry the live store's full key name, so a scope's content
+// is always readable back into the same key it came from.
+const scopeStoreKey = (scope, liveKey) => `${PREFIX}${scope}:${liveKey}`;
 
 export function scopeExists(storage, scope) {
-  return storage.getItem(scopeStoreKey(scope, "app")) !== null;
+  return storage.getItem(scopeStoreKey(scope, STORES[0].live)) !== null;
 }
 
 // What the platform must do for this account before sync may run:
@@ -54,30 +55,29 @@ export function activateScope(storage, {target, importGuest = false} = {}) {
   if (from === target) return false;
 
   // Snapshot the live stores into the current scope first: nothing is lost.
-  for (const [name] of STORES) {
-    const key = liveStoreKey(name);
-    const live = storage.getItem(key);
-    if (live === null) storage.setItem(key, STORES.find(([storeName]) => storeName === name)[2]);
-    storage.setItem(scopeStoreKey(from, name), storage.getItem(key));
+  for (const store of STORES) {
+    const live = storage.getItem(store.live);
+    if (live === null) storage.setItem(store.live, store.empty);
+    storage.setItem(scopeStoreKey(from, store.live), storage.getItem(store.live));
   }
 
   const existed = scopeExists(storage, target);
   if (existed) {
-    for (const [name] of STORES) {
-      storage.setItem(liveStoreKey(name), storage.getItem(scopeStoreKey(target, name)));
+    for (const store of STORES) {
+      storage.setItem(store.live, storage.getItem(scopeStoreKey(target, store.live)));
     }
   } else if (importGuest) {
     // The live stores already hold the guest content; snapshot it into the
     // new account scope as-is.
-    for (const [name] of STORES) {
-      storage.setItem(scopeStoreKey(target, name), storage.getItem(liveStoreKey(name)));
+    for (const store of STORES) {
+      storage.setItem(scopeStoreKey(target, store.live), storage.getItem(store.live));
     }
   } else {
     // Fresh start: empty the live stores; the guest content remains in the
     // guest scope only. This account must never sync it.
-    for (const [name, , empty] of STORES) {
-      storage.setItem(liveStoreKey(name), empty);
-      storage.setItem(scopeStoreKey(target, name), empty);
+    for (const store of STORES) {
+      storage.setItem(store.live, store.empty);
+      storage.setItem(scopeStoreKey(target, store.live), store.empty);
     }
   }
   storage.setItem(SCOPE_KEY, target);

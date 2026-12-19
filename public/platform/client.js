@@ -60,6 +60,7 @@ export function createSyncClient({endpoint, storage, journal, getAccessToken, sc
     storage.setItem(SEQ_PREFIX + scope, JSON.stringify(seqs));
     storage.setItem(SEQ_PREFIX + scope + ":pushed", JSON.stringify(lastPushed));
   };
+  persist();
   persistDurable();
   const ack = (key, record) => {
     lastPushed[key] = record && !record.deleted ? contentOf(record) : TOMBSTONE_CONTENT;
