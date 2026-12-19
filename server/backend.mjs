@@ -293,11 +293,19 @@ export async function startBackend(config, overrides = {}) {
           if (!body.schoolId || !body.sub || !["student", "teacher", "studio-admin"].includes(body.role)) {
             return sendJson(res, 400, {error: "invalid-request"});
           }
-          const others = (await owner.query(
-            "select count(*) from musicher.memberships where school_id = " + lit(body.schoolId) + "::uuid and role = 'studio-admin' and sub <> " + lit(body.sub)
+          // The last-active-admin invariant only constrains REMOVING or
+          // demoting an existing administrator — a school may be created
+          // before its first administrator joins.
+          const existing = (await owner.query(
+            "select role from musicher.memberships where school_id = " + lit(body.schoolId) + "::uuid and sub = " + lit(body.sub)
           )).rows;
-          if (body.role !== "studio-admin" && Number(others[0][0]) === 0) {
-            return sendJson(res, 403, {error: "forbidden", reason: "last-active-admin"});
+          if (existing.length > 0 && existing[0][0] === "studio-admin" && body.role !== "studio-admin") {
+            const others = (await owner.query(
+              "select count(*) from musicher.memberships where school_id = " + lit(body.schoolId) + "::uuid and role = 'studio-admin' and sub <> " + lit(body.sub)
+            )).rows;
+            if (Number(others[0][0]) === 0) {
+              return sendJson(res, 403, {error: "forbidden", reason: "last-active-admin"});
+            }
           }
           await owner.query(
             "insert into musicher.memberships (school_id, sub, role) values (" + lit(body.schoolId) + "::uuid, " + lit(body.sub) + ", " + lit(body.role) + ") " +
