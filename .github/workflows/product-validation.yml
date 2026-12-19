@@ -12,7 +12,22 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: musicher_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d musicher_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/musicher_test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -29,6 +44,8 @@ jobs:
         run: npm run lint
       - name: Verify platform sync, OIDC and tenant isolation on test infrastructure
         run: node --test --test-reporter=spec tests/platform-service.test.mjs
+      - name: Verify the production backend against real PostgreSQL
+        run: node --test --test-reporter=spec tests/backend.test.mjs
       - name: Verify account-scoped local progress and consent
         run: node --test tests/platform-scope.test.mjs
       - name: Verify platform merge policies
