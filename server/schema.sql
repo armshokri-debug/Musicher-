@@ -14,7 +14,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE SEQUENCE musicher.sync_record_seq;
 CREATE SEQUENCE musicher.audit_seq;
 
-CREATE TABLE musicher.migrations (
+CREATE TABLE IF NOT EXISTS musicher.migrations (
   name       text PRIMARY KEY,
   digest     text NOT NULL,
   applied_at timestamptz NOT NULL DEFAULT now()

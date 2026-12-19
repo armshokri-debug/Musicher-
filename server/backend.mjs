@@ -85,6 +85,11 @@ function splitStatements(sql) {
 // SHA-256; an edited, tampered or downgraded definition is refused.
 export async function runMigrations(owner) {
   await owner.query("create schema if not exists musicher");
+  // The migration bookkeeping table exists before the first migration and
+  // is (re)created idempotently here.
+  await owner.query(
+    "create table if not exists musicher.migrations (name text primary key, digest text not null, applied_at timestamptz not null default now())"
+  );
   const applied = new Map();
   for (const row of (await owner.query("select name, digest from musicher.migrations")).rows) {
     applied.set(row[0], row[1]);
