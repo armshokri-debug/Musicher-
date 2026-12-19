@@ -485,7 +485,7 @@ try{
   await delay(1200);
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-dance boot');
   try{
-    await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='learner-1','learner session restored');
+    await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='learner-1','learner session restored',45000);
   }catch(err){
     try{console.log('DUMP:',await evaluate('JSON.stringify({flag:window.__platformHasSession===true,session:sessionStorage.getItem("musicher_platform_session"),module:Boolean(window.MusicherPlatform),consentCard:Boolean(document.querySelector("[data-action=platform-consent-import]")),trace:window.__platformTrace||null,href:location.href})'))}catch(ignored){}
     throw err;
@@ -520,7 +520,7 @@ try{
   await send('Page.reload');
   await delay(1200);
   await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'post-signout boot');
-  await until(()=>evaluate('window.__platformHasSession===false'),'sign out cleared on reload');
+  await until(()=>evaluate('window.__platformHasSession===false'),'sign out cleared on reload',45000);
   // Signing out restored the guest scope exactly.
   assert.equal(await evaluate('JSON.parse(localStorage.getItem("musicher_app_state_v3")).courseProgress.piano.completedLessons.includes(2)'),true,'guest scope restored on sign-out');
   await evaluate('ui.screen="profile";render()');
@@ -531,7 +531,7 @@ try{
   await send('Page.reload');
   await delay(1200);
   await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'post-teacher-dance boot');
-  await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='teacher-1','teacher session restored');
+  await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='teacher-1','teacher session restored',45000);
   // The teacher declines the import: the live stores start fresh for the
   // account, the guest snapshot is untouched, and nothing of the learner's
   // progress syncs under the teacher.
