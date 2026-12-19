@@ -26,6 +26,8 @@ const seedGuest = (storage, {completed = [1, 2], dailyGoal = 15} = {}) => {
 const liveState = (storage) => JSON.parse(storage.getItem('musicher_app_state_v3'));
 const guestState = (storage) => JSON.parse(storage.getItem('musicher_platform_scope:guest:musicher_app_state_v3'));
 const accountState = (storage, sub) => JSON.parse(storage.getItem(`musicher_platform_scope:${sub}:musicher_app_state_v3`));
+// A fresh scope's stores are empty objects: course progress is absent.
+const progressOf = (state) => state.courseProgress || {};
 
 test('without a platform account everything lives in the guest scope', () => {
   const storage = memoryStorage();
@@ -60,10 +62,10 @@ test('declining consent empties the live stores for the account and keeps the gu
   seedGuest(storage);
   assert.equal(activateScope(storage, {target: 'learner-2', importGuest: false}), true);
   assert.equal(currentScope(storage), 'learner-2');
-  assert.deepEqual(liveState(storage).courseProgress, {});
-  assert.deepEqual(accountState(storage, 'learner-2').courseProgress, {});
+  assert.deepEqual(progressOf(liveState(storage)), {});
+  assert.deepEqual(progressOf(accountState(storage, 'learner-2')), {});
   // The guest data is intact in its own scope and was not copied into the account.
-  assert.deepEqual(guestState(storage).courseProgress.piano.completedLessons, [1, 2]);
+  assert.deepEqual(progressOf(guestState(storage)).piano.completedLessons, [1, 2]);
 });
 
 test('a guest account can never leak into a fresh account through the journal', () => {
@@ -72,7 +74,7 @@ test('a guest account can never leak into a fresh account through the journal', 
   activateScope(storage, {target: 'learner-2', importGuest: false});
   // The journal reads the live stores; under the fresh account they hold
   // nothing that belongs to the guest or to another account.
-  assert.equal(liveState(storage).courseProgress.piano, undefined);
+  assert.ok(!progressOf(liveState(storage)).piano);
   assert.equal(liveState(storage).dailyGoal, undefined);
 });
 
@@ -86,7 +88,7 @@ test('switching accounts snapshots each account and never mixes content', () => 
   storage.setItem('musicher_app_state_v3', JSON.stringify(state));
   // Switch to a second account: fresh (declined import), then back.
   activateScope(storage, {target: 'learner-2', importGuest: false});
-  assert.deepEqual(liveState(storage).courseProgress, {});
+  assert.deepEqual(progressOf(liveState(storage)), {});
   // The first account's extra lesson is safe in its own scope.
   assert.deepEqual(accountState(storage, 'learner-1').courseProgress.piano.completedLessons, [1, 2, 3]);
   // An existing account needs no consent: switching is enough.
