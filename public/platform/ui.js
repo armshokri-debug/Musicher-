@@ -23,6 +23,15 @@ const assignmentItem = (assignment) => {
 
 export function profileHtml(ctx) {
   if (!ctx.configured) return "";
+  if (ctx.switchPending) {
+    return `
+      <div class="m-card" style="margin-bottom:16px;display:flex;flex-direction:column;gap:10px;">
+        <h2 class="serif-heading" style="font-size:1.2rem;">${esc(loc("platform.switchTitle"))}</h2>
+        <p style="font-size:0.85rem;color:var(--muted);margin:0;">${esc(loc("platform.switchPrompt", {name: (ctx.claims && ctx.claims.name) || (ctx.claims && ctx.claims.sub) || ""}))}</p>
+        <button type="button" class="btn-pill btn-surface" style="min-height:44px;" data-action="platform-switch-here">${esc(loc("platform.switchActivate"))}</button>
+      </div>
+    `;
+  }
   if (ctx.consentPending) {
     return `
       <div class="m-card" style="margin-bottom:16px;display:flex;flex-direction:column;gap:10px;">

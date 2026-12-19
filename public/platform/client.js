@@ -14,6 +14,7 @@
 // server-authoritative family and apply automatically.
 import {mergeFamilies} from "./merge.js";
 import {randomToken} from "./oidc.js";
+import {currentScope} from "./scope.js";
 
 const SYNC_STATE_PREFIX = "musicher_sync_state:";
 const SEQ_PREFIX = "musicher_sync_seqs:";
@@ -86,6 +87,10 @@ export function createSyncClient({endpoint, storage, journal, getAccessToken, sc
     async sync() {
       const token = await getAccessToken();
       if (!token) throw new Error("session-expired");
+      // Another tab may have moved the live scope since this client was
+      // created; syncing then would push another account's local content
+      // under this scope. Hard stop before any network call.
+      if (currentScope(storage) !== scope) throw new Error("scope-not-active");
 
       const live = {...journal.localRecords(now())};
       // Durable tombstones: keys this device acked that no longer exist
@@ -159,7 +164,16 @@ export function createSyncClient({endpoint, storage, journal, getAccessToken, sc
       if (!pullResponse.ok) throw new Error("sync-pull-failed");
       const pullBody = await pullResponse.json();
       state.cursor = Math.max(Number(state.cursor) || 0, Number(pullBody.cursor) || 0);
-      state.pendingServer = pendingOf(pullBody.records);
+      // The pending queue is persistent: a new pull merges into it instead
+      // of replacing it, so previously pulled-but-unapplied changes are
+      // never discarded. A newer revision of the same key supersedes the
+      // queued one.
+      const merged = new Map((state.pendingServer || []).map((record) => [record.key, record]));
+      for (const record of pendingOf(pullBody.records)) {
+        const existing = merged.get(record.key);
+        if (!existing || ((record.seq ?? Infinity) >= (existing.seq ?? -Infinity))) merged.set(record.key, record);
+      }
+      state.pendingServer = [...merged.values()].sort((a, b) => (a.seq || 0) - (b.seq || 0));
       state.lastSyncAt = now();
       persist();
       return {results, pendingServer: state.pendingServer.slice()};
@@ -168,7 +182,8 @@ export function createSyncClient({endpoint, storage, journal, getAccessToken, sc
     // local stores (authoritative; settings are device preferences) and
     // acks their revisions durably. Returns the applied count.
     applyServer() {
-      const pending = state.pendingServer || [];
+      if (currentScope(storage) !== scope) return {applied: 0, changed: false, blocked: true};
+      const pending = (state.pendingServer || []).slice().sort((a, b) => (a.seq || 0) - (b.seq || 0));
       if (pending.length === 0) return {applied: 0, changed: false};
       const before = JSON.stringify(pending.map((r) => [r.key, r.data, !!r.deleted]));
       journal.applyRecords(pending, now());

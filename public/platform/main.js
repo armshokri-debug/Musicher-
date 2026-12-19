@@ -13,7 +13,7 @@ import {discover, randomToken, pkcePair, buildAuthorizeUrl, getJwks, validateIdT
 import {createJournal} from "./journal.js";
 import {createSyncClient} from "./client.js";
 import {profileHtml, dashboardHtml, fillDashboardBody} from "./ui.js";
-import {currentScope, scopeStatusFor, activateScope, GUEST_SCOPE} from "./scope.js";
+import {currentScope, scopeStatusFor, activateScope, recoverSwitch, signOutRestoresGuest, SCOPE_KEY, GUEST_SCOPE} from "./scope.js";
 
 const CONFIG_KEY = "musicher_platform_config";
 const SESSION_KEY = "musicher_platform_session";
@@ -36,6 +36,7 @@ let journal = null;
 let metadata = null;
 let lastSyncError = null;
 let consentPending = false;
+let switchPending = false;
 let activeSub = null;
 let assignments = [];
 
@@ -58,22 +59,26 @@ const saveAssignments = () => window.localStorage.setItem(assignmentsKey(activeS
 // syncs. Returns true when the caller may create the sync client.
 function ensureScope() {
   if (!config) return false;
+  // Complete a scope switch that a closed tab interrupted mid-swap.
+  if (recoverSwitch(window.localStorage)) {
+    window.location.reload();
+    return false;
+  }
   const sub = signedIn() ? session.claims.sub : null;
   consentPending = false;
+  switchPending = false;
   if (!sub) {
-    if (currentScope(window.localStorage) !== GUEST_SCOPE) {
-      activateScope(window.localStorage, {target: GUEST_SCOPE});
-      window.location.reload();
-      return false;
-    }
+    // The live stores belong to whatever scope is active — possibly another
+    // account in another tab; a signed-out tab never rewrites them.
     activeSub = null;
     assignments = [];
     return false;
   }
   const status = scopeStatusFor(window.localStorage, sub);
   if (status.state === "switch") {
-    activateScope(window.localStorage, {target: sub, importGuest: false});
-    window.location.reload();
+    // Never automatic: another tab may own the live scope right now. The
+    // profile shows an explicit activation button instead.
+    switchPending = true;
     return false;
   }
   if (status.state === "consent") {
@@ -184,12 +189,14 @@ function applyServer() {
 
 async function signOut() {
   const idTokenHint = session && session.idToken;
+  const ownedScope = session && signOutRestoresGuest(window.localStorage, session.claims.sub);
   session = null;
   assignments = [];
   saveSession();
-  // Restore the guest scope before leaving: the app must never keep an
-  // account's stores live without that account's session.
-  if (currentScope(window.localStorage) !== GUEST_SCOPE) {
+  // Hand the live stores back to the guest scope — but only when this tab
+  // owns them; another account's live content (another tab's scope) must
+  // not be rewritten or lost from under its tab.
+  if (ownedScope && currentScope(window.localStorage) !== GUEST_SCOPE) {
     activateScope(window.localStorage, {target: GUEST_SCOPE});
   }
   // End the identity-provider session when discovery is reachable; offline
@@ -252,6 +259,13 @@ if (config) {
         trace("consent", action === "platform-consent-import" ? "import" : "fresh");
         activateScope(window.localStorage, {target: sub, importGuest: action === "platform-consent-import"});
         window.location.reload();
+      } else if (action === "platform-switch-here") {
+        // Explicit re-activation of an existing account snapshot: another
+        // tab may own the live scope; activation is never automatic.
+        if (!signedIn()) return;
+        trace("scope-switch-here");
+        activateScope(window.localStorage, {target: session.claims.sub, importGuest: false});
+        window.location.reload();
       } else if (action === "platform-dashboard") {
         // ui is the app's top-level binding (global lexical environment);
         // the render() switch maps "platform-dashboard" to the dashboard.
@@ -280,8 +294,18 @@ if (config) {
   window.addEventListener("online", () => {
     syncNow().catch(() => {});
   });
+  // Another tab moved the live scope (or finished an interrupted switch):
+  // re-evaluate this tab once. The reload is safe from ping-pongs — a tab
+  // whose account is not the live scope never activates automatically, it
+  // shows the explicit activation card instead.
+  window.addEventListener("storage", (e) => {
+    if (e.key !== SCOPE_KEY && e.key !== null) return;
+    if (signedIn() && currentScope(window.localStorage) !== session.claims.sub) {
+      window.location.reload();
+    }
+  });
   setInterval(() => {
-    if (signedIn() && !consentPending) syncNow().catch(() => {});
+    if (signedIn() && !consentPending && !switchPending) syncNow().catch(() => {});
   }, 90000);
 
   completeRedirectIfAny().then((completed) => {
@@ -303,13 +327,14 @@ window.MusicherPlatform = {
     configured: Boolean(config),
     signedIn: signedIn(),
     consentPending,
+    switchPending,
     claims: session ? session.claims : null,
     pendingServer: client ? client.pendingServer() : [],
     lastSyncAt: client ? client.lastSyncAt() : null,
     syncError: lastSyncError,
     assignments
   }),
-  dashboardHtml: () => (config && signedIn() && !consentPending && isEducator() ? dashboardHtml() : ""),
+  dashboardHtml: () => (config && signedIn() && !consentPending && !switchPending && isEducator() ? dashboardHtml() : ""),
   fillDashboard,
   hasRole: (role) => Boolean(signedIn() && ((session.claims.roles || []).includes(role) || (role === "teacher" && isEducator())))
 };

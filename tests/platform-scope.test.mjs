@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {currentScope, scopeStatusFor, activateScope, GUEST_SCOPE} from '../public/platform/scope.js';
+import {currentScope, scopeStatusFor, activateScope, recoverSwitch, signOutRestoresGuest, GUEST_SCOPE} from '../public/platform/scope.js';
 import {createSyncClient} from '../public/platform/client.js';
 
 const memoryStorage = () => {
@@ -127,4 +127,80 @@ test('sync state, acked revisions and assignments are keyed per account', () => 
   assert.notEqual(storage.getItem('musicher_sync_state:learner-1'), storage.getItem('musicher_sync_state:learner-2'));
   assert.equal(storage.getItem('musicher_sync_seqs:learner-1'), '{}');
   assert.equal(storage.getItem('musicher_sync_seqs:learner-2'), '{}');
+});
+
+test('an interrupted activation is recovered deterministically (import intent)', () => {
+  const storage = memoryStorage();
+  seedGuest(storage, {completed: [7], dailyGoal: 20});
+  // A tab died after journalling the intent but before finishing.
+  storage.setItem('musicher_platform_switch', JSON.stringify({from: GUEST_SCOPE, to: 'learner-1', importGuest: true}));
+  assert.equal(recoverSwitch(storage), true);
+  assert.equal(currentScope(storage), 'learner-1');
+  assert.deepEqual(progressOf(liveState(storage)).piano.completedLessons, [7], 'the guest content was imported');
+  assert.deepEqual(progressOf(accountState(storage, 'learner-1')).piano.completedLessons, [7]);
+  assert.deepEqual(progressOf(guestState(storage)).piano.completedLessons, [7]);
+  assert.equal(storage.getItem('musicher_platform_switch'), null, 'the intent marker is cleared');
+});
+
+test('an interrupted activation is recovered deterministically (fresh intent)', () => {
+  const storage = memoryStorage();
+  seedGuest(storage, {completed: [8]});
+  storage.setItem('musicher_platform_switch', JSON.stringify({from: GUEST_SCOPE, to: 'learner-2', importGuest: false}));
+  assert.equal(recoverSwitch(storage), true);
+  assert.equal(currentScope(storage), 'learner-2');
+  assert.deepEqual(progressOf(liveState(storage)), {}, 'the fresh account starts empty');
+  assert.deepEqual(progressOf(guestState(storage)).piano.completedLessons, [8], 'the guest data stayed in its own scope');
+  assert.equal(storage.getItem('musicher_platform_switch'), null);
+});
+
+test('recovery with the scope already half-applied stays consistent', () => {
+  const storage = memoryStorage();
+  seedGuest(storage, {completed: [5]});
+  activateScope(storage, {target: 'learner-1', importGuest: true});
+  // Simulate a crash between writing the scope key and clearing the
+  // intent marker (the marker survives).
+  storage.setItem('musicher_platform_switch', JSON.stringify({from: GUEST_SCOPE, to: 'learner-1', importGuest: true}));
+  assert.equal(recoverSwitch(storage), true);
+  assert.equal(currentScope(storage), 'learner-1');
+  assert.deepEqual(progressOf(liveState(storage)).piano.completedLessons, [1, 2]);
+  assert.deepEqual(progressOf(accountState(storage, 'learner-1')).piano.completedLessons, [1, 2]);
+  assert.equal(storage.getItem('musicher_platform_switch'), null);
+});
+
+test('recoverSwitch does nothing without an intent marker', () => {
+  const storage = memoryStorage();
+  seedGuest(storage);
+  assert.equal(recoverSwitch(storage), false);
+  assert.equal(currentScope(storage), GUEST_SCOPE);
+  assert.deepEqual(progressOf(liveState(storage)).piano.completedLessons, [1, 2]);
+});
+
+test('consent import always sources the guest snapshot, never another account\u2019s live stores', () => {
+  const storage = memoryStorage();
+  seedGuest(storage, {completed: [1, 2]});
+  activateScope(storage, {target: 'learner-1', importGuest: true});
+  // The learner completes a third lesson under their account.
+  const state = liveState(storage);
+  state.courseProgress.piano.completedLessons.push(3);
+  storage.setItem('musicher_app_state_v3', JSON.stringify(state));
+  // A second account signs in on this device and consents to import.
+  activateScope(storage, {target: 'learner-2', importGuest: true});
+  assert.deepEqual(progressOf(liveState(storage)).piano.completedLessons, [1, 2], 'the import carried the guest snapshot, not the other account\u2019s live stores');
+  assert.deepEqual(progressOf(accountState(storage, 'learner-2')).piano.completedLessons, [1, 2]);
+  assert.deepEqual(progressOf(accountState(storage, 'learner-1')).piano.completedLessons, [1, 2, 3], 'the first account kept its own extra lesson');
+  assert.deepEqual(progressOf(guestState(storage)).piano.completedLessons, [1, 2]);
+});
+
+test('a tab may only hand the live scope back to the guest when it owns it', () => {
+  const storage = memoryStorage();
+  seedGuest(storage, {completed: [9]});
+  activateScope(storage, {target: 'learner-1', importGuest: true});
+  // Another tab's session (different account, or signed out) must leave
+  // the live stores alone on sign-out.
+  assert.equal(signOutRestoresGuest(storage, 'learner-1'), true);
+  assert.equal(signOutRestoresGuest(storage, 'learner-2'), false);
+  assert.equal(signOutRestoresGuest(storage, null), false);
+  // After the owning tab signs out, the guest scope is live again.
+  activateScope(storage, {target: GUEST_SCOPE});
+  assert.equal(signOutRestoresGuest(storage, 'learner-2'), false, 'guest is live: no account owns it');
 });

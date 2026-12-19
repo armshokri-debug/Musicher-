@@ -109,6 +109,8 @@ function makeDevice({sub, roles, org, seed, device = 'a', clientId, endpoint} = 
   // state), so the client can tell its own push echoes apart.
   const deviceId = 'device-' + sub + '-' + device;
   storage.setItem('musicher_sync_state:' + sub, JSON.stringify({deviceId}));
+  // The account's scope is active, as it is after consent/activation.
+  storage.setItem('musicher_platform_active_scope', sub);
   const journal = createJournal(storage, deviceId);
   let token = null;
   const client = createSyncClient({
@@ -378,6 +380,68 @@ test('assignment flow: educator creates, learner receives automatically', async 
   // Assignments are never tombstoned by the learner's device.
   const later = (await deviceB.client.sync()).results.filter((r) => String(r.key).startsWith('assignment:'));
   assert.deepEqual(later, []);
+});
+
+test('a moved live scope hard-stops sync and apply before any write', async () => {
+  const device = makeDevice({sub: 'learner-2', roles: ['student'], org: 'studio-1', seed: {completed: [6]}, device: 'guard'});
+  await device.signIn();
+  // Another tab moved the live scope away from this account.
+  device.storage.setItem('musicher_platform_active_scope', 'someone-else');
+  await assert.rejects(() => device.client.sync(), /scope-not-active/, 'sync refuses before any network call');
+  const applied = device.client.applyServer();
+  assert.equal(applied.blocked, true);
+  assert.equal(applied.applied, 0);
+  // Nothing was pushed under either account.
+  const ledgerRecords = await (async () => {
+    const tokens = tokenCache.get(JSON.stringify(['learner-2', ['student'], 'studio-1', 'musicher-test']));
+    return (await (await fetch(service.endpoint + '/sync/pull?since=0', {headers: {Authorization: 'Bearer ' + tokens.access_token}})).json()).records;
+  })();
+  assert.deepEqual(ledgerRecords.filter((r) => r.family === 'completed'), [], 'no cross-scope writes reached the ledger');
+  // Restoring the scope unblocks the client.
+  device.storage.setItem('musicher_platform_active_scope', 'learner-2');
+  const sync = await device.client.sync();
+  assert.ok(sync.results.some((r) => r.status === 'applied'));
+});
+
+test('the pending queue persists across syncs: new pulls never discard unapplied changes', async () => {
+  const deviceA = makeDevice({sub: 'learner-5', roles: ['student'], org: 'studio-1', seed: {completed: [1, 2], reviews: {'piano:1': {lastReviewed: '2026-03-01', intervalIdx: 2}}}, device: 'p'});
+  await deviceA.signIn();
+  await deviceA.client.sync();
+
+  // Device B pulls A's records but does not apply them yet.
+  const deviceB = makeDevice({sub: 'learner-5', roles: ['student'], org: 'studio-1', device: 'q'});
+  await deviceB.signIn();
+  const first = await deviceB.client.sync();
+  const queuedFirst = first.pendingServer.length;
+  assert.ok(queuedFirst > 0);
+  assert.equal(JSON.parse(deviceB.storage.getItem('musicher_sync_state:learner-5')).pendingServer.length, queuedFirst, 'the queue is durable');
+
+  // Meanwhile device A records more progress and pushes it.
+  const state = JSON.parse(deviceA.storage.getItem('musicher_app_state_v3'));
+  state.courseProgress.piano.completedLessons.push(3);
+  deviceA.storage.setItem('musicher_app_state_v3', JSON.stringify(state));
+  const habit = JSON.parse(deviceA.storage.getItem('musicher_habit'));
+  habit.reviews['piano:1'].intervalIdx = 4;
+  deviceA.storage.setItem('musicher_habit', JSON.stringify(habit));
+  const second = await deviceA.client.sync();
+  assert.ok(second.results.some((r) => r.status === 'applied'));
+
+  // Device B syncs again: the queue must hold the earlier unapplied
+  // records AND the new ones (the newer revision of the same key wins).
+  const again = await deviceB.client.sync();
+  assert.ok(again.pendingServer.length >= queuedFirst + 1, 'nothing was discarded: ' + JSON.stringify(again.pendingServer.map((r) => r.key)));
+  assert.ok(again.pendingServer.some((r) => r.key === 'completed:piano:3'));
+  const reviewEntries = again.pendingServer.filter((r) => r.key === 'review:piano:1');
+  assert.equal(reviewEntries.length, 1, 'one entry per key');
+  assert.equal(reviewEntries[0].data.intervalIdx, 4, 'the newer revision superseded the queued one');
+
+  // Applying the whole queue lands the newest value of every key.
+  const applied = deviceB.client.applyServer();
+  assert.ok(applied.applied > 0);
+  const habitB = JSON.parse(deviceB.storage.getItem('musicher_habit'));
+  assert.equal(habitB.reviews['piano:1'].intervalIdx, 4);
+  const stateB = JSON.parse(deviceB.storage.getItem('musicher_app_state_v3'));
+  assert.deepEqual([...stateB.courseProgress.piano.completedLessons].sort(), [1, 2, 3]);
 });
 
 test('assignment writes are rejected from non-educator tokens on the ledger', async () => {
