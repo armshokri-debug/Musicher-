@@ -45,7 +45,11 @@ jobs:
       - name: Verify platform sync, OIDC and tenant isolation on test infrastructure
         run: node --test --test-reporter=dot tests/platform-service.test.mjs
       - name: Verify the production backend against real PostgreSQL
-        run: node --test --test-reporter=spec tests/backend.test.mjs
+        run: |
+          node --test --test-reporter=spec tests/backend.test.mjs 2>&1 | tee backend-test.log
+          exit ${PIPESTATUS[0]}
+      - name: Summarize backend failures
+        run: grep -E "^✖|Error:|AssertionError|expected:|actual:" backend-test.log | head -80 || true
       - name: Verify account-scoped local progress and consent
         run: node --test --test-reporter=dot tests/platform-scope.test.mjs
       - name: Verify platform merge policies
