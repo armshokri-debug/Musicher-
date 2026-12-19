@@ -162,8 +162,8 @@ test('recovery with the scope already half-applied stays consistent', () => {
   storage.setItem('musicher_platform_switch', JSON.stringify({from: GUEST_SCOPE, to: 'learner-1', importGuest: true}));
   assert.equal(recoverSwitch(storage), true);
   assert.equal(currentScope(storage), 'learner-1');
-  assert.deepEqual(progressOf(liveState(storage)).piano.completedLessons, [1, 2]);
-  assert.deepEqual(progressOf(accountState(storage, 'learner-1')).piano.completedLessons, [1, 2]);
+  assert.deepEqual(progressOf(liveState(storage)).piano.completedLessons, [5]);
+  assert.deepEqual(progressOf(accountState(storage, 'learner-1')).piano.completedLessons, [5]);
   assert.equal(storage.getItem('musicher_platform_switch'), null);
 });
 
