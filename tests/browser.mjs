@@ -472,6 +472,7 @@ try{
   await evaluate(`localStorage.setItem("musicher_platform_config",JSON.stringify({issuer:${JSON.stringify(testIssuer.issuer)},clientId:"musicher-test",syncEndpoint:${JSON.stringify(platformService.endpoint)}}))`);
   await setPlatformClaims({sub:'learner-1',roles:['student'],org:'studio-1',name:'Learner One'});
   await send('Page.reload');
+  await delay(1200);
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"&&COURSE_LESSONS.ear.length===10'),'platform boot');
   await evaluate('ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-signin]"))'),true);
@@ -481,6 +482,7 @@ try{
   await tokenIssued('learner-1');
   await delay(1200);
   await send('Page.reload');
+  await delay(1200);
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-dance boot');
   await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='learner-1','learner session restored');
   assert.equal(await evaluate('location.search'),'','redirect cleaned from the address');
@@ -494,6 +496,7 @@ try{
   // sync then pushes the imported guest progress into the ledger.
   await until(async()=>(await nodePull('learner-1',['student'],'studio-1')).some((r)=>r.family==='completed'),'learner progress reached the ledger after consent',30000);
   await send('Page.reload');
+  await delay(1200);
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-consent boot');
   await evaluate('ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-consent-import]"))'),false,'consent resolved');
@@ -510,6 +513,7 @@ try{
   await until(()=>issuerLog.some((l)=>l.startsWith('logout')),'logout redirect reached the issuer',30000);
   await delay(1200);
   await send('Page.reload');
+  await delay(1200);
   await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'post-signout boot');
   await until(()=>evaluate('window.__platformHasSession===false'),'sign out cleared on reload');
   // Signing out restored the guest scope exactly.
@@ -520,6 +524,7 @@ try{
   await tokenIssued('teacher-1');
   await delay(1200);
   await send('Page.reload');
+  await delay(1200);
   await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'post-teacher-dance boot');
   await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='teacher-1','teacher session restored');
   // The teacher declines the import: the live stores start fresh for the
@@ -530,6 +535,7 @@ try{
   await evaluate('document.querySelector("[data-action=platform-consent-fresh]").click()');
   await delay(1500);
   await send('Page.reload');
+  await delay(1200);
   await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'post-teacher-consent boot');
   assert.equal(await evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='teacher-1',true);
   assert.equal(await evaluate('JSON.parse(localStorage.getItem("musicher_app_state_v3")).courseProgress.piano===undefined||JSON.parse(localStorage.getItem("musicher_app_state_v3")).courseProgress.piano.completedLessons.length===0'),true,'teacher account starts fresh');
@@ -553,6 +559,7 @@ try{
   await until(()=>issuerLog.filter((l)=>l.startsWith('logout')).length>=2,'final logout redirect reached the issuer',30000);
   await delay(1200);
   await send('Page.reload');
+  await delay(1200);
   await until(()=>evaluate('typeof ui!=="undefined"&&window.__platformHasSession===false'),'final sign out cleared on reload');
   assert.equal(await evaluate('JSON.parse(localStorage.getItem("musicher_app_state_v3")).courseProgress.piano.completedLessons.includes(2)'),true,'guest scope restored again');
   await testIssuer.server.close();testIssuer=null;
