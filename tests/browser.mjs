@@ -488,9 +488,20 @@ try{
   await send('Page.reload');
   await delay(1200);
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-dance boot');
+  const pollResults=[];
   try{
-    await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='learner-1','learner session restored',45000);
+    await until(async()=>{
+      let entry;
+      try{
+        const flag=await evaluate('window.__platformHasSession');
+        const sub=await evaluate('(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub');
+        entry=[String(flag),String(sub)];
+      }catch(err){entry=['ERR',String(err&&err.message).slice(0,90)]}
+      pollResults.push(entry.join('|'));
+      return entry[0]==='true'&&entry[1]==='learner-1';
+    },'learner session restored',45000);
   }catch(err){
+    try{console.log('POLL RESULTS:',pollResults.slice(-12).join(' ; '))}catch(ignored){}
     try{console.log('DUMP:',await evaluate('JSON.stringify({flag:window.__platformHasSession===true,session:sessionStorage.getItem("musicher_platform_session"),module:Boolean(window.MusicherPlatform),consentCard:Boolean(document.querySelector("[data-action=platform-consent-import]")),trace:window.__platformTrace||null,href:location.href})'))}catch(ignored){}
     throw err;
   }
