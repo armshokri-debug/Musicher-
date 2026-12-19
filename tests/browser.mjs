@@ -484,7 +484,12 @@ try{
   await send('Page.reload');
   await delay(1200);
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-dance boot');
-  await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='learner-1','learner session restored');
+  try{
+    await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='learner-1','learner session restored');
+  }catch(err){
+    try{console.log('DUMP:',await evaluate('JSON.stringify({flag:window.__platformHasSession===true,session:sessionStorage.getItem("musicher_platform_session"),module:Boolean(window.MusicherPlatform),consentCard:Boolean(document.querySelector("[data-action=platform-consent-import]")),trace:window.__platformTrace||null,href:location.href})'))}catch(ignored){}
+    throw err;
+  }
   assert.equal(await evaluate('location.search'),'','redirect cleaned from the address');
   // A brand-new account cannot sync until the learner consents.
   await evaluate('ui.screen="profile";render()');
