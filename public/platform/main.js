@@ -2,18 +2,22 @@
 // the educator dashboard entry points. Inactive by default: nothing here
 // runs until the owner has configured an identity provider in
 // localStorage["musicher_platform_config"] = {issuer, clientId, syncEndpoint}.
-// The local progress stores remain authoritative; sync never writes them
-// without the learner's explicit "Apply" (assignments excepted, being a
-// server-authoritative family with no local data to overwrite).
+// Local progress is isolated per authenticated account (scope.js): the app's
+// three stores always hold the active scope's content, a new account is
+// activated only after the learner consents to import guest progress or
+// start fresh, and sync never runs for an account whose scope is not
+// active. Sync never writes the local stores without the learner's
+// explicit "Apply" (assignments excepted, being a server-authoritative
+// family with no local data to overwrite).
 import {discover, randomToken, pkcePair, buildAuthorizeUrl, getJwks, validateIdToken, exchangeCode, endSessionUrl} from "./oidc.js";
 import {createJournal} from "./journal.js";
 import {createSyncClient} from "./client.js";
 import {profileHtml, dashboardHtml, fillDashboardBody} from "./ui.js";
+import {currentScope, scopeStatusFor, activateScope, GUEST_SCOPE} from "./scope.js";
 
 const CONFIG_KEY = "musicher_platform_config";
 const SESSION_KEY = "musicher_platform_session";
 const FLOW_KEY = "musicher_platform_flow";
-const ASSIGNMENTS_KEY = "musicher_platform_assignments";
 
 const readJson = (storage, key) => {
   try {
@@ -23,13 +27,17 @@ const readJson = (storage, key) => {
   }
 };
 
+const assignmentsKey = (sub) => `musicher_platform_assignments:${sub || GUEST_SCOPE}`;
+
 const config = readJson(window.localStorage, CONFIG_KEY);
 let session = readJson(window.sessionStorage, SESSION_KEY);
 let client = null;
 let journal = null;
 let metadata = null;
 let lastSyncError = null;
-let assignments = readJson(window.localStorage, ASSIGNMENTS_KEY) || [];
+let consentPending = false;
+let activeSub = null;
+let assignments = [];
 
 const signedIn = () => Boolean(session && session.claims && session.expiresAt > Date.now());
 const isEducator = () => {
@@ -41,12 +49,46 @@ const saveSession = () => {
   else window.sessionStorage.removeItem(SESSION_KEY);
   window.__platformHasSession = signedIn();
 };
-const saveAssignments = () => window.localStorage.setItem(ASSIGNMENTS_KEY, JSON.stringify(assignments));
+const loadAssignments = (sub) => {
+  assignments = readJson(window.localStorage, assignmentsKey(sub)) || [];
+};
+const saveAssignments = () => window.localStorage.setItem(assignmentsKey(activeSub), JSON.stringify(assignments));
+
+// Ensures the live stores belong to the signed-in account before anything
+// syncs. Returns true when the caller may create the sync client.
+function ensureScope() {
+  if (!config) return false;
+  const sub = signedIn() ? session.claims.sub : null;
+  consentPending = false;
+  if (!sub) {
+    if (currentScope(window.localStorage) !== GUEST_SCOPE) {
+      activateScope(window.localStorage, {target: GUEST_SCOPE});
+      window.location.reload();
+      return false;
+    }
+    activeSub = null;
+    assignments = [];
+    return false;
+  }
+  const status = scopeStatusFor(window.localStorage, sub);
+  if (status.state === "switch") {
+    activateScope(window.localStorage, {target: sub, importGuest: false});
+    window.location.reload();
+    return false;
+  }
+  if (status.state === "consent") {
+    consentPending = true;
+    return false;
+  }
+  activeSub = sub;
+  loadAssignments(sub);
+  return true;
+}
 
 const ensureClient = () => {
-  if (!config || client) return;
+  if (!config || client || !activeSub) return;
   journal = createJournal(window.localStorage, () => {
-    const syncState = readJson(window.localStorage, "musicher_sync_state");
+    const syncState = readJson(window.localStorage, `musicher_sync_state:${activeSub}`);
     return (syncState && syncState.deviceId) || "local";
   });
   client = createSyncClient({
@@ -54,6 +96,7 @@ const ensureClient = () => {
     storage: window.localStorage,
     journal,
     getAccessToken: () => getAccessToken(),
+    scope: activeSub,
     now: () => Date.now()
   });
 };
@@ -109,9 +152,6 @@ export async function completeRedirectIfAny() {
   session = {claims, accessToken: tokens.access_token, idToken: tokens.id_token, expiresAt: Date.now() + (Number(tokens.expires_in) || 3600) * 1000 - 60000};
   saveSession();
   trace("redirect-session-stored", claims.sub);
-  ensureClient();
-  syncNow().catch(() => {});
-  render();
   return true;
 }
 
@@ -146,8 +186,12 @@ async function signOut() {
   const idTokenHint = session && session.idToken;
   session = null;
   assignments = [];
-  saveAssignments();
   saveSession();
+  // Restore the guest scope before leaving: the app must never keep an
+  // account's stores live without that account's session.
+  if (currentScope(window.localStorage) !== GUEST_SCOPE) {
+    activateScope(window.localStorage, {target: GUEST_SCOPE});
+  }
   // End the identity-provider session when discovery is reachable; offline
   // or unreachable, the local sign-out above is the whole effect.
   let url = null;
@@ -158,7 +202,7 @@ async function signOut() {
     metadata = null;
   }
   if (url) window.location.assign(url);
-  else render();
+  else window.location.reload();
 }
 
 export function fillDashboard(el) {
@@ -199,10 +243,16 @@ if (config) {
     const action = btn.getAttribute("data-action");
     (async () => {
       if (action === "platform-signin") await login();
-      else if (action === "platform-signout") signOut();
+      else if (action === "platform-signout") await signOut();
       else if (action === "platform-sync-now") await syncNow();
       else if (action === "platform-apply") applyServer();
-      else if (action === "platform-dashboard") {
+      else if (action === "platform-consent-import" || action === "platform-consent-fresh") {
+        if (!signedIn()) return;
+        const sub = session.claims.sub;
+        trace("consent", action === "platform-consent-import" ? "import" : "fresh");
+        activateScope(window.localStorage, {target: sub, importGuest: action === "platform-consent-import"});
+        window.location.reload();
+      } else if (action === "platform-dashboard") {
         // ui is the app's top-level binding (global lexical environment);
         // the render() switch maps "platform-dashboard" to the dashboard.
         ui.screen = "platform-dashboard";
@@ -231,15 +281,20 @@ if (config) {
     syncNow().catch(() => {});
   });
   setInterval(() => {
-    if (signedIn()) syncNow().catch(() => {});
+    if (signedIn() && !consentPending) syncNow().catch(() => {});
   }, 90000);
 
   completeRedirectIfAny().then((completed) => {
+    // The account's scope must be active before anything syncs; a needed
+    // switch or consent reloads the page and the boot path continues.
+    if (!ensureScope()) return;
     ensureClient();
-    if (!completed && signedIn()) syncNow().catch(() => {});
+    if (signedIn() && !consentPending) syncNow().catch(() => {});
   }).catch((err) => {
     trace("redirect-error", String((err && err.message) || err));
   });
+} else {
+  ensureScope();
 }
 
 window.__platformHasSession = signedIn();
@@ -247,13 +302,14 @@ window.MusicherPlatform = {
   profileHtml: () => profileHtml({
     configured: Boolean(config),
     signedIn: signedIn(),
+    consentPending,
     claims: session ? session.claims : null,
     pendingServer: client ? client.pendingServer() : [],
     lastSyncAt: client ? client.lastSyncAt() : null,
     syncError: lastSyncError,
     assignments
   }),
-  dashboardHtml: () => (config && signedIn() && isEducator() ? dashboardHtml() : ""),
+  dashboardHtml: () => (config && signedIn() && !consentPending && isEducator() ? dashboardHtml() : ""),
   fillDashboard,
   hasRole: (role) => Boolean(signedIn() && ((session.claims.roles || []).includes(role) || (role === "teacher" && isEducator())))
 };

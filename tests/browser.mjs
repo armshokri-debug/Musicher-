@@ -4,8 +4,8 @@ import {createServer} from 'node:http';
 import {mkdtemp,readFile,rm,stat,writeFile} from 'node:fs/promises';
 import {join,resolve,extname,sep} from 'node:path';
 import {tmpdir} from 'node:os';
-import {startTestIssuer} from '../public/platform/issuer.js';
-import {startPlatformService} from '../public/platform/service.js';
+import {startTestIssuer} from './platform/issuer.js';
+import {startPlatformService} from './platform/service.js';
 
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const servedLog=[];
@@ -435,10 +435,13 @@ try{
   await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
   console.log('PASS: offline reload serves the cached bilingual shell and content after worker restart');
   // Stage 6C platform integration, exercised in the real browser against
-  // the isolated test infrastructure (test-only OIDC issuer stub +
-  // in-memory ledger). No real identity provider, no real users.
+  // the isolated test infrastructure (test-only OIDC issuer stub + durable
+  // ledger). No real identity provider, no real users. Test infrastructure
+  // lives under tests/platform/ and must never ship (dist gate).
   testIssuer=await startTestIssuer({port:0,log:(...a)=>issuerLog.push(a.join(' '))});
-  platformService=await startPlatformService({issuer:testIssuer.issuer,audience:'musicher-test',port:0,log:(...a)=>console.log('[platform]',...a)});
+  platformService=await startPlatformService({issuer:testIssuer.issuer,audience:'musicher-test',port:0,adminToken:'browser-admin',log:(...a)=>console.log('[platform]',...a)});
+  const adminFetch=(path,body)=>fetch(platformService.endpoint+path,{method:'POST',headers:{'Content-Type':'application/json','X-Admin-Token':'browser-admin'},body:JSON.stringify(body)}).then((r)=>{assert.equal(r.status,200);return r});
+  await adminFetch('/platform-test/__memberships',{memberships:[{tenant:'studio-1',sub:'learner-1',role:'student'},{tenant:'studio-1',sub:'teacher-1',role:'teacher'}],profiles:[{sub:'learner-1',name:'Learner One'},{sub:'teacher-1',name:'Teacher One'}]});
   const setPlatformClaims=async(claims)=>{const r=await fetch(testIssuer.issuer.replace(/\/platform-test\/oidc$/,'')+'/platform-test/__config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(claims)});assert.equal(r.status,200)};
   // Node-side probes of the dance: the in-process issuer/ledger are the
   // observers, so no CDP evaluate runs while the page navigates.
@@ -455,11 +458,10 @@ try{
     return tokens.access_token;
   };
   const tokenIssued=(sub)=>until(()=>issuerLog.some((l)=>l==='token-issued '+sub),'token issued for '+sub,30000);
-  const ledgerHasLearnerProgress=()=>until(async()=>{
-    const tokens=await nodeTokens('learner-1',['student'],'studio-1');
-    const body=await (await fetch(platformService.endpoint+'/sync/pull?since=0',{headers:{Authorization:'Bearer '+tokens}})).json();
-    return Array.isArray(body.records)&&body.records.some((r)=>r.family==='completed');
-  },'learner progress reached the ledger',30000);
+  const nodePull=async(sub,roles,org)=>{
+    const tokens=await nodeTokens(sub,roles,org);
+    return (await (await fetch(platformService.endpoint+'/sync/pull?since=0',{headers:{Authorization:'Bearer '+tokens}})).json()).records||[];
+  };
   await evaluate('ui.screen="profile";render()');
   // Without an owner configuration the install renders no platform section.
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action^=platform-]"))'),false);
@@ -474,31 +476,33 @@ try{
   await evaluate('ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-signin]"))'),true);
   // Full redirect dance through the issuer stub back to the app, observed
-  // from the node side (in-process issuer log + ledger contents): no CDP
-  // evaluate runs while the page is in flight through the two cross-origin
-  // navigations, and reaching the ledger proves token issuance, session
-  // storage and the automatic first sync in one signal.
+  // from the node side; the session is then asserted on a CDP reloaded page.
   await evaluate('document.querySelector("[data-action=platform-signin]").click()');
-  await ledgerHasLearnerProgress();
-  // Reload through CDP (proven reliable here) and assert the restored
-  // session on the reloaded page: sessionStorage survives navigation.
+  await tokenIssued('learner-1');
+  await delay(1200);
   await send('Page.reload');
   await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-dance boot');
-  try{
-    await until(()=>evaluate('window.__platformHasSession===true'),'platform session flag after reload');
-    assert.equal(await evaluate('(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub'),'learner-1');
-  }catch(err){
-    try{console.log('DUMP:',await evaluate('JSON.stringify({flag:window.__platformHasSession===true,session:sessionStorage.getItem("musicher_platform_session"),module:Boolean(window.MusicherPlatform),trace:window.__platformTrace||null,href:location.href,storage:localStorage.getItem("musicher_platform_config")!==null})'))}catch(ignored){}
-    throw err;
-  }
+  await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='learner-1','learner session restored');
   assert.equal(await evaluate('location.search'),'','redirect cleaned from the address');
+  // A brand-new account cannot sync until the learner consents.
   await evaluate('ui.screen="profile";render()');
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-consent-import]"))'),true,'consent card for a new account');
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-signout]"))'),false,'no sync actions before consent');
+  assert.equal(await evaluate('localStorage.getItem("musicher_sync_state:learner-1")===null'),true,'no sync journal before consent');
+  await evaluate('document.querySelector("[data-action=platform-consent-import]").click()');
+  // Consent activates the account scope and reloads; the automatic first
+  // sync then pushes the imported guest progress into the ledger.
+  await until(async()=>(await nodePull('learner-1',['student'],'studio-1')).some((r)=>r.family==='completed'),'learner progress reached the ledger after consent',30000);
+  await send('Page.reload');
+  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-consent boot');
+  await evaluate('ui.screen="profile";render()');
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-consent-import]"))'),false,'consent resolved');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-signout]"))'),true);
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-dashboard]"))'),false,'student sees no dashboard link');
-  // Push local progress: the repaired state holds piano 1 and 2.
+  // Push local progress: the imported state holds piano 1 and 2.
   await evaluate('document.querySelector("[data-action=platform-sync-now]").click()');
-  await until(()=>evaluate('JSON.parse(localStorage.getItem("musicher_sync_state")).lastSyncAt!==null'),'learner push');
-  await until(()=>evaluate('JSON.parse(localStorage.getItem("musicher_sync_state")).pendingServer.length===0'),'learner pull empty');
+  await until(()=>evaluate('JSON.parse(localStorage.getItem("musicher_sync_state:learner-1")).lastSyncAt!==null'),'learner push');
+  await until(()=>evaluate('JSON.parse(localStorage.getItem("musicher_sync_state:learner-1")).pendingServer.length===0'),'learner pull empty');
   assert.equal(await evaluate('JSON.parse(localStorage.getItem("musicher_app_state_v3")).courseProgress.piano.completedLessons.includes(2)'),true,'local progress untouched by sync');
   // Educator: reconfigure the stub claims, sign out, sign in as a teacher.
   await setPlatformClaims({sub:'teacher-1',roles:['teacher','studio-admin'],org:'studio-1',name:'Teacher One'});
@@ -508,19 +512,30 @@ try{
   await send('Page.reload');
   await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'post-signout boot');
   await until(()=>evaluate('window.__platformHasSession===false'),'sign out cleared on reload');
+  // Signing out restored the guest scope exactly.
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("musicher_app_state_v3")).courseProgress.piano.completedLessons.includes(2)'),true,'guest scope restored on sign-out');
   await evaluate('ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-signin]"))'),true,'signed-out profile shows sign-in');
   await evaluate('document.querySelector("[data-action=platform-signin]").click()');
   await tokenIssued('teacher-1');
+  await delay(1200);
   await send('Page.reload');
-  await until(()=>evaluate('typeof ui!=="undefined"&&ui.screen==="home"'),'post-teacher-dance boot');
-  try{
-    await until(()=>evaluate('window.__platformHasSession===true'),'teacher session flag after reload');
-    assert.equal(await evaluate('(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub'),'teacher-1');
-  }catch(err){
-    try{console.log('DUMP:',await evaluate('JSON.stringify({flag:window.__platformHasSession===true,session:sessionStorage.getItem("musicher_platform_session"),module:Boolean(window.MusicherPlatform),trace:window.__platformTrace||null,href:location.href,storage:localStorage.getItem("musicher_platform_config")!==null})'))}catch(ignored){}
-    throw err;
-  }
+  await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'post-teacher-dance boot');
+  await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='teacher-1','teacher session restored');
+  // The teacher declines the import: the live stores start fresh for the
+  // account, the guest snapshot is untouched, and nothing of the learner's
+  // progress syncs under the teacher.
+  await evaluate('ui.screen="profile";render()');
+  assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-consent-fresh]"))'),true,'consent card for the teacher account');
+  await evaluate('document.querySelector("[data-action=platform-consent-fresh]").click()');
+  await delay(1500);
+  await send('Page.reload');
+  await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'post-teacher-consent boot');
+  assert.equal(await evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='teacher-1',true);
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("musicher_app_state_v3")).courseProgress.piano===undefined||JSON.parse(localStorage.getItem("musicher_app_state_v3")).courseProgress.piano.completedLessons.length===0'),true,'teacher account starts fresh');
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("musicher_platform_scope:guest:musicher_app_state_v3")).courseProgress.piano.completedLessons.includes(2)'),true,'guest snapshot untouched under the teacher scope');
+  assert.equal((await nodePull('teacher-1',['teacher'],'studio-1')).some((r)=>r.family==='completed'),false,'the learner progress never synced under the teacher');
+  assert.equal((await nodePull('learner-1',['student'],'studio-1')).some((r)=>r.family==='completed'),true,'the learner ledger is untouched by account switching');
   await evaluate('state.lang="en";ui.screen="profile";render()');
   assert.equal(await evaluate('Boolean(document.querySelector("[data-action=platform-dashboard]"))'),true);
   await evaluate('document.querySelector("[data-action=platform-dashboard]").click()');
@@ -532,15 +547,16 @@ try{
   await evaluate('document.querySelector("#platform-learner").value="learner-1";document.querySelector("#platform-lesson").value="3"');
   await evaluate('document.querySelector("[data-action=platform-assign]").click()');
   await until(()=>evaluate('document.querySelector("#musicher-dashboard-body").textContent.includes("Lesson 3")'),'assignment listed');
-  console.log('PASS: OIDC redirect sign-in, sync, tenant isolation and educator dashboard in actual browser');
+  console.log('PASS: OIDC redirect sign-in, consent, account switching, sync, tenant isolation and educator dashboard in actual browser');
   await evaluate('ui.screen="profile";render()');
   await evaluate('document.querySelector("[data-action=platform-signout]").click()');
   await until(()=>issuerLog.filter((l)=>l.startsWith('logout')).length>=2,'final logout redirect reached the issuer',30000);
   await delay(1200);
   await send('Page.reload');
   await until(()=>evaluate('typeof ui!=="undefined"&&window.__platformHasSession===false'),'final sign out cleared on reload');
+  assert.equal(await evaluate('JSON.parse(localStorage.getItem("musicher_app_state_v3")).courseProgress.piano.completedLessons.includes(2)'),true,'guest scope restored again');
   await testIssuer.server.close();testIssuer=null;
-  await platformService.server.close();platformService=null;
+  await platformService.close();platformService=null;
   assert.deepEqual(errors,[]);
   console.log('PASS: backup data, conflict protection and corrupt record preservation in actual browser');
 }finally{

@@ -41,7 +41,9 @@ export function createJournal(storage, deviceIdOrFactory) {
         intervalIdx: Number.isInteger(review.intervalIdx) ? review.intervalIdx : 0,
         lastOutcome: review.lastOutcome ?? null,
         questionIndex: Number.isInteger(review.questionIndex) ? review.questionIndex : null,
-        lastAssessmentPct: review.lastAssessment && Number.isFinite(review.lastAssessment.pct) ? review.lastAssessment.pct : null
+        lastAssessmentPct: review.lastAssessment && Number.isFinite(review.lastAssessment.pct) ? review.lastAssessment.pct : null,
+        lastAssessmentDay: review.lastAssessment && typeof review.lastAssessment.day === "string" ? review.lastAssessment.day : null,
+        lastAssessment: review.lastAssessment && typeof review.lastAssessment === "object" ? review.lastAssessment : null
       });
     }
     for (const [lessonId, entry] of Object.entries(score)) {

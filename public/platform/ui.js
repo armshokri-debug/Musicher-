@@ -23,6 +23,19 @@ const assignmentItem = (assignment) => {
 
 export function profileHtml(ctx) {
   if (!ctx.configured) return "";
+  if (ctx.consentPending) {
+    return `
+      <div class="m-card" style="margin-bottom:16px;display:flex;flex-direction:column;gap:10px;">
+        <h2 class="serif-heading" style="font-size:1.2rem;">${esc(loc("platform.consentTitle"))}</h2>
+        <p style="font-size:0.85rem;color:var(--muted);margin:0;">${esc(loc("platform.consentPrompt", {name: (ctx.claims && ctx.claims.name) || (ctx.claims && ctx.claims.sub) || ""}))}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-pill btn-surface" style="min-height:44px;" data-action="platform-consent-import">${esc(loc("platform.consentImport"))}</button>
+          <button type="button" class="btn-pill btn-surface" style="min-height:44px;" data-action="platform-consent-fresh">${esc(loc("platform.consentFresh"))}</button>
+        </div>
+        <p style="font-size:0.78rem;color:var(--muted);margin:0;">${esc(loc("platform.consentNote"))}</p>
+      </div>
+    `;
+  }
   if (!ctx.signedIn) {
     return `
       <div class="m-card" style="margin-bottom:16px;display:flex;flex-direction:column;gap:10px;">
@@ -96,9 +109,12 @@ const competencyBadges = (learner, graph) => {
   }
   const reviews = {};
   for (const review of learner.reviewData || []) {
-    reviews[review.courseKey] = {
-      lastAssessment: Number.isFinite(review.lastAssessmentPct) ? {pct: review.lastAssessmentPct, day: new Date().toISOString().slice(0, 10)} : null
-    };
+    // The assessment carries its actual recorded day; the recency rule in
+    // the competency computation evaluates that real date, never today.
+    const assessment = review.lastAssessment && typeof review.lastAssessment === "object"
+      ? review.lastAssessment
+      : (Number.isFinite(review.lastAssessmentPct) && typeof review.lastAssessmentDay === "string" ? {pct: review.lastAssessmentPct, day: review.lastAssessmentDay} : null);
+    reviews[review.courseKey] = {lastAssessment: assessment};
   }
   try {
     const today = new Date().toISOString().slice(0, 10);
@@ -127,6 +143,7 @@ export function fillDashboardBody(el, ctx) {
       <td style="padding:8px 6px;">${digits((learner.completedKeys || []).length)}</td>
       <td style="padding:8px 6px;">${learner.lastAssessmentPct == null ? "—" : digits(learner.lastAssessmentPct) + "%"}</td>
       <td style="padding:8px 6px;">${competencyBadges(learner, ctx.graph)}</td>
+      <td style="padding:8px 6px;">${(learner.reviewData || []).filter((r) => r.lastAssessmentDay).map((r) => digits(r.lastAssessmentDay)).join(", ") || "—"}</td>
     </tr>
   `).join("");
   const assignmentRows = (ctx.assignments || []).map((assignment) => `
@@ -148,6 +165,7 @@ export function fillDashboardBody(el, ctx) {
             <th style="text-align:start;padding:6px;">${esc(loc("platform.completed"))}</th>
             <th style="text-align:start;padding:6px;">${esc(loc("platform.lastAssessment"))}</th>
             <th style="text-align:start;padding:6px;">${esc(loc("platform.competency"))}</th>
+            <th style="text-align:start;padding:6px;">${esc(loc("platform.assessmentDate"))}</th>
           </tr></thead>
           <tbody>${learnerRows}</tbody>
         </table>` : `<p style="font-size:0.85rem;color:var(--muted);">${esc(loc("platform.noLearners"))}</p>`}
