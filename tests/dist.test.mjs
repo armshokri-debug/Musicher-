@@ -16,6 +16,13 @@ test('production bundle contains the original bilingual curriculum and score dat
   assert.ok(statSync('dist/index.html').size>0);
   verifyTree('content');verifyTree('locales');
 });
+test('dist/platform ships exactly the production platform modules and no test infrastructure',()=>{
+  const files=readdirSync('dist/platform').sort();
+  assert.deepEqual(files,['client.js','journal.js','main.js','merge.js','oidc.js','scope.js','ui.js']);
+  const bundled=readFileSync('dist/platform/main.js','utf8');
+  assert.ok(!bundled.includes('startTestIssuer'),'no test issuer in the bundle');
+  assert.ok(!bundled.includes('startPlatformService'),'no test ledger in the bundle');
+});
 test('offline shell manifest, icon and service worker are packaged and linked',()=>{
   assert.ok(statSync('dist/manifest.webmanifest').size>0,'manifest');
   assert.ok(statSync('dist/sw.js').size>0,'service worker');
