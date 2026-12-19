@@ -45,7 +45,7 @@ jobs:
       - name: Verify platform sync, OIDC and tenant isolation on test infrastructure
         run: node --test --test-reporter=spec tests/platform-service.test.mjs
       - name: Verify the production backend against real PostgreSQL
-        run: node --test tests/backend.test.mjs
+        run: node --test --test-reporter=spec tests/backend.test.mjs
       - name: Verify account-scoped local progress and consent
         run: node --test tests/platform-scope.test.mjs
       - name: Verify platform merge policies

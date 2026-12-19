@@ -411,7 +411,8 @@ if (hasPostgres) {
       await scratchOwner.query("update musicher.migrations set digest = 'forged-digest'");
       await assert.rejects(() => runMigrations(scratchOwner), /digest-bound refusal/);
       await scratchOwner.end();
-      const cleaner = await pgConnect(base.pathname === '/' + scratchName ? base.toString() : base.toString());
+      base.pathname = '/postgres';
+      const cleaner = await pgConnect(base.toString());
       await cleaner.query('drop database if exists ' + scratchName);
       await cleaner.end();
     });
