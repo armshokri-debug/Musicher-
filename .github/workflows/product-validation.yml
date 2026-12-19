@@ -27,6 +27,12 @@ jobs:
         run: git diff --exit-code -- package.json package-lock.json bun.lock
       - name: Check TypeScript
         run: npm run lint
+      - name: Verify platform sync, OIDC and tenant isolation on test infrastructure
+        run: node --test tests/platform-service.test.mjs
+      - name: Verify account-scoped local progress and consent
+        run: node --test tests/platform-scope.test.mjs
+      - name: Verify platform merge policies
+        run: node --test tests/platform-merge.test.mjs
       - name: Validate bilingual curriculum
         run: node --test tests/curriculum.test.mjs
       - name: Verify progress integrity and course isolation
@@ -49,12 +55,6 @@ jobs:
         run: node --test tests/rhythm-assessment.test.mjs
       - name: Verify draft placement plan and scoring
         run: node --test tests/placement.test.mjs
-      - name: Verify platform merge policies
-        run: node --test tests/platform-merge.test.mjs
-      - name: Verify account-scoped local progress and consent
-        run: node --test tests/platform-scope.test.mjs
-      - name: Verify platform sync, OIDC and tenant isolation on test infrastructure
-        run: node --test tests/platform-service.test.mjs
       - name: Verify scheduled score voice lifecycle
         run: node --test tests/score-voice-lifecycle.test.mjs
       - name: Build application
