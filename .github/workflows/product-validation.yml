@@ -48,7 +48,7 @@ jobs:
         run: |
           node --test --test-reporter=spec tests/backend.test.mjs > backend-test.log 2>&1
           status=$?
-          grep -E "^✖|AssertionError|^ *Error:" backend-test.log | head -40 || true
+          grep -nE "✖|×|Error" backend-test.log | head -60 || true
           exit $status
       - name: Verify account-scoped local progress and consent
         run: node --test --test-reporter=dot tests/platform-scope.test.mjs
