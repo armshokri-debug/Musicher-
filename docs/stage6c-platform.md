@@ -72,9 +72,20 @@ These policies are the product-side alignment with verified SFP semantics (sessi
 - Pushes are content-diffs against the last acked push, so converged devices push nothing and unchanged content never re-sends (no write amplification).
 - Conflict resolution: the client merges with the deterministic family policies against the returned current record inside ≤ 3 bounded rounds and re-pushes with the server's revision; unresolved conflicts keep local state and retry later (never block the learner).
 - Pull by per-account cursor; this device's own push echoes are not held as pending changes.
+- **Persistent pending queue:** a new pull merges into the durable pending queue instead of replacing it — previously pulled-but-unapplied changes are never discarded; a newer revision of the same key supersedes the queued entry, and the queue applies in revision order so the newest value of every key lands.
 - Apply is explicit: the learner sees "Apply N server changes"; nothing writes to the local stores until then (assignments excepted). Applying acks the server revisions durably.
 - Durable state: local writes live in the app's own stores (durable by construction), and the acked revisions, last-pushed content markers and pending-apply queue persist per account — offline writes recover on reconnect and interrupted pushes replay safely.
 - Tombstones: derived from acked keys that vanish locally; server-side resets clear replicas, and devices offline during a reset merge into tombstones and drop stale records on apply.
+
+## 5a. Multi-tab and interrupted-switch hardening (candidate freeze)
+
+- **Scope hard-stop:** `sync()` and `applyServer()` verify that the live scope still belongs to their account before any network call or local write; another tab moving the scope cannot cause cross-account writes.
+- **Sign-out ownership:** a tab may only hand the live stores back to the guest scope when it owns them (`signOutRestoresGuest`); another account's live content is left untouched.
+- **Explicit re-activation:** an existing account snapshot is re-activated only by an explicit button in the profile ("use this account's progress on this device"), never automatically — two tabs cannot steal the live scope from each other or ping-pong. A cross-tab scope change re-evaluates the other tabs once.
+- **Resumable activation:** activation journals its intent before touching any live store and every step is idempotent, so a tab closed mid-switch leaves a state `recoverSwitch()` completes deterministically (import, fresh start, and half-applied switches all recover; tested).
+- **Import sourcing:** the consent import always sources the guest scope's own snapshot — never another account's live stores.
+
+**Candidate freeze:** this revision (CI-verified) is the frozen Stage 6C platform candidate for owner review — no further platform changes in this cycle, no merge and no deployment without owner approval.
 
 ## 6. SFP reuse boundary (important)
 
