@@ -210,7 +210,8 @@ export async function connect(url, overrides = {}) {
 
   return {
     query(sql) {
-      raw.write(frame(0x51, Buffer.from(sql, "utf8"))); // 'Q' simple query
+      // Simple query: the SQL string is null-terminated inside the payload.
+      raw.write(frame(0x51, Buffer.concat([Buffer.from(sql, "utf8"), Buffer.from([0])])));
       return readResult(reader);
     },
     raw,
