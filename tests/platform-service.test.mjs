@@ -426,11 +426,13 @@ test('the pending queue persists across syncs: new pulls never discard unapplied
   const second = await deviceA.client.sync();
   assert.ok(second.results.some((r) => r.status === 'applied'));
 
-  // Device B syncs again: the queue must hold the earlier unapplied
-  // records AND the new ones (the newer revision of the same key wins).
+  // Device B syncs again: the queue must hold every earlier unapplied
+  // record AND the new ones (a newer revision of the same key wins).
   const again = await deviceB.client.sync();
-  assert.ok(again.pendingServer.length >= queuedFirst + 1, 'nothing was discarded: ' + JSON.stringify(again.pendingServer.map((r) => r.key)));
-  assert.ok(again.pendingServer.some((r) => r.key === 'completed:piano:3'));
+  for (const key of new Set(first.pendingServer.map((r) => r.key))) {
+    assert.ok(again.pendingServer.some((r) => r.key === key), 'nothing was discarded: ' + key);
+  }
+  assert.ok(again.pendingServer.some((r) => r.key === 'completed:piano:3'), 'the new pull was added');
   const reviewEntries = again.pendingServer.filter((r) => r.key === 'review:piano:1');
   assert.equal(reviewEntries.length, 1, 'one entry per key');
   assert.equal(reviewEntries[0].data.intervalIdx, 4, 'the newer revision superseded the queued one');
