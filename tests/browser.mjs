@@ -546,7 +546,23 @@ try{
   await send('Page.reload');
   await delay(1200);
   await until(()=>evaluate('typeof ui!=="undefined"&&COURSE_LESSONS.ear.length===10'),'post-teacher-dance boot');
-  await until(()=>evaluate('window.__platformHasSession===true&&(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub')==='teacher-1','teacher session restored',45000);
+  const teacherPollResults=[];
+  try{
+    await until(async()=>{
+      let entry;
+      try{
+        const flag=await evaluate('window.__platformHasSession');
+        const sub=await evaluate('(JSON.parse(sessionStorage.getItem("musicher_platform_session")||"null")||{claims:{}}).claims.sub');
+        entry=[String(flag),String(sub)];
+      }catch(err){entry=['ERR',String(err&&err.message).slice(0,90)]}
+      teacherPollResults.push(entry.join('|'));
+      return entry[0]==='true'&&entry[1]==='teacher-1';
+    },'teacher session restored',45000);
+  }catch(err){
+    try{console.log('TEACHER POLL RESULTS:',teacherPollResults.slice(-12).join(' ; '))}catch(ignored){}
+    try{console.log('TEACHER DUMP:',await evaluate('JSON.stringify({flag:window.__platformHasSession===true,session:sessionStorage.getItem("musicher_platform_session"),trace:window.__platformTrace||null,href:location.href,scope:localStorage.getItem("musicher_platform_active_scope")})'))}catch(ignored){}
+    throw err;
+  }
   // The teacher declines the import: the live stores start fresh for the
   // account, the guest snapshot is untouched, and nothing of the learner's
   // progress syncs under the teacher.
