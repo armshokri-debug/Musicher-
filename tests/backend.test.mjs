@@ -70,7 +70,7 @@ if (hasPostgres) {
   // Every HTTP call in the suite carries an abort timeout, so a hung request
   // surfaces as a failure instead of stalling the whole process.
   const tfetch = (url, init) => fetch(url, {...init, signal: AbortSignal.timeout(15000)});
-  const get = async (path, token) => (await ttfetch + path, {headers: {Authorization: 'Bearer ' + token}}).then(async (r) => ({status: r.status, body: await r.json()})));
+  const get = async (path, token) => (await tfetch(backend.endpoint + path, {headers: {Authorization: 'Bearer ' + token}}).then(async (r) => ({status: r.status, body: await r.json()})));
 
   const memoryStorage = () => {
     const map = new Map();
@@ -100,7 +100,7 @@ if (hasPostgres) {
   const nextTime = () => ++clock;
 
   test('health is green after bootstrap: migrations current, audit chain verified', async () => {
-    const health = await (await tfetch + '/healthz')).json();
+    const health = await (await tfetch(backend.endpoint + '/healthz')).json();
     assert.equal(health.status, 'ok');
     assert.equal(health.checks['migrations-current'], true);
     assert.equal(health.checks['db-writable'], true);
@@ -108,18 +108,18 @@ if (hasPostgres) {
   });
 
   test('owner provisioning creates schools and memberships; wrong owner token is refused', async () => {
-    const refused = await tfetch + '/admin/schools', {
+    const refused = await tfetch(backend.endpoint + '/admin/schools', {
       method: 'POST', headers: {'Content-Type': 'application/json', 'X-Owner-Token': 'wrong'},
       body: JSON.stringify({name: 'Nope'})
     });
     assert.equal(refused.status, 403);
-    const create = async (name) => (await (await tfetch + '/admin/schools', {
+    const create = async (name) => (await (await tfetch(backend.endpoint + '/admin/schools', {
       method: 'POST', headers: {'Content-Type': 'application/json', 'X-Owner-Token': 'owner-test-token'},
       body: JSON.stringify({name})
     })).json()).schoolId;
     globalThis.schoolA = await create('School A');
     globalThis.schoolB = await create('School B');
-    const provision = (schoolId, sub, role, name) => tfetch + '/admin/memberships', {
+    const provision = (schoolId, sub, role, name) => tfetch(backend.endpoint + '/admin/memberships', {
       method: 'POST', headers: {'Content-Type': 'application/json', 'X-Owner-Token': 'owner-test-token'},
       body: JSON.stringify({schoolId, sub, role, name})
     }).then((r) => r.status);
@@ -130,8 +130,6 @@ if (hasPostgres) {
     assert.equal(await provision(globalThis.schoolB, 'teacher-b', 'teacher', 'Teacher B'), 200);
     assert.equal(await provision(globalThis.schoolB, 'student-b1', 'student', 'Student B One'), 200);
   });
-
-  skip('authentication failures: tampered token, wrong audience, no membership', 'covered in the non-skipped block below');
 
   if (hasPostgres) {
     test('authentication failures: tampered token, wrong audience, identity without membership', async () => {
@@ -203,11 +201,11 @@ if (hasPostgres) {
       const learnersB = (await get('/learners', teacherBToken)).body.learners;
       assert.ok(learnersB.every((l) => l.sub !== 'student-a1' && l.sub !== 'student-a2'));
 
-      const assign = await tfetch + '/assignments', {
+      const assign = await tfetch(backend.endpoint + '/assignments', {
         method: 'POST', headers: auth(teacherToken), body: JSON.stringify({learner: 'student-a1', lessonId: 4, title: 'Scales'})
       });
       assert.equal(assign.status, 200);
-      const crossAssign = await tfetch + '/assignments?school=' + globalThis.schoolA, {
+      const crossAssign = await tfetch(backend.endpoint + '/assignments?school=' + globalThis.schoolA, {
         method: 'POST', headers: auth(teacherBToken), body: JSON.stringify({learner: 'student-a1', lessonId: 9})
       }).then(async (r) => ({status: r.status, body: await r.json()}));
       assert.ok([403, 404].includes(crossAssign.status), 'cross-tenant assignment refused');
@@ -251,7 +249,7 @@ if (hasPostgres) {
 
     test('invitations are single-use digest records redeemed into one membership', async () => {
       const teacherToken = (await tokens('teacher-a', ['teacher'], 'school')).access_token;
-      const invite = await (await tfetch + '/invites', {
+      const invite = await (await tfetch(backend.endpoint + '/invites', {
         method: 'POST', headers: auth(teacherToken), body: JSON.stringify({role: 'student'})
       })).json();
       assert.ok(invite.code);
@@ -260,20 +258,20 @@ if (hasPostgres) {
       await newcomer.signIn();
       // The newcomer has no membership yet: every school-scoped call is denied.
       assert.equal((await get('/sync/pull?since=0', (await tokens('newcomer-1', ['student'], 'school')).access_token)).status, 403);
-      const redeemed = await tfetch + '/invites/redeem', {
+      const redeemed = await tfetch(backend.endpoint + '/invites/redeem', {
         method: 'POST', headers: auth((await tokens('newcomer-1', ['student'], 'school')).access_token),
         body: JSON.stringify({code: invite.code})
       });
       assert.equal(redeemed.status, 200);
       const schoolId = (await redeemed.json()).schoolId;
       assert.equal(schoolId, globalThis.schoolA);
-      const replay = await tfetch + '/invites/redeem', {
+      const replay = await tfetch(backend.endpoint + '/invites/redeem', {
         method: 'POST', headers: auth((await tokens('newcomer-1', ['student'], 'school')).access_token),
         body: JSON.stringify({code: invite.code})
       }).then(async (r) => ({status: r.status, body: await r.json()}));
       assert.equal(replay.status, 403);
       assert.equal(replay.body.reason, 'invite-already-used');
-      const unknown = await tfetch + '/invites/redeem', {
+      const unknown = await tfetch(backend.endpoint + '/invites/redeem', {
         method: 'POST', headers: auth((await tokens('newcomer-1', ['student'], 'school')).access_token),
         body: JSON.stringify({code: 'musicher-does-not-exist-aaaaaaaaaaaaaa'})
       }).then(async (r) => ({status: r.status, body: await r.json()}));
@@ -284,10 +282,10 @@ if (hasPostgres) {
 
       // The administrator can invite another administrator.
       const adminToken = (await tokens('admin-a', ['studio-admin'], 'school')).access_token;
-      const adminInvite = await (await tfetch + '/invites', {
+      const adminInvite = await (await tfetch(backend.endpoint + '/invites', {
         method: 'POST', headers: auth(adminToken), body: JSON.stringify({role: 'studio-admin'})
       })).json();
-      const adminRedeem = await tfetch + '/invites/redeem', {
+      const adminRedeem = await tfetch(backend.endpoint + '/invites/redeem', {
         method: 'POST', headers: auth((await tokens('admin-b', ['studio-admin'], 'school')).access_token),
         body: JSON.stringify({code: adminInvite.code})
       });
@@ -296,19 +294,19 @@ if (hasPostgres) {
 
     test('backup, tamper refusal and staged restore work per school', async () => {
       const adminToken = (await tokens('admin-a', ['studio-admin'], 'school')).access_token;
-      const backup = await (await tfetch + '/backup', {method: 'POST', headers: auth(adminToken)})).json();
+      const backup = await (await tfetch(backend.endpoint + '/backup', {method: 'POST', headers: auth(adminToken)})).json();
       assert.equal(backup.kind, 'musicher-school-backup');
       assert.ok(backup.records.length > 0);
 
       const tampered = JSON.parse(JSON.stringify(backup));
       tampered.records[0].key = 'tampered';
-      const refused = await tfetch + '/restore', {
+      const refused = await tfetch(backend.endpoint + '/restore', {
         method: 'POST', headers: auth(adminToken), body: JSON.stringify({manifest: tampered})
       }).then(async (r) => ({status: r.status, body: await r.json()}));
       assert.equal(refused.status, 400);
       assert.equal(refused.body.error, 'manifest-digest-mismatch');
 
-      const restored = await tfetch + '/restore', {
+      const restored = await tfetch(backend.endpoint + '/restore', {
         method: 'POST', headers: auth(adminToken), body: JSON.stringify({manifest: backup})
       });
       assert.equal(restored.status, 200);
@@ -316,16 +314,16 @@ if (hasPostgres) {
       assert.equal(afterRestore.length, 0, 'the restore reproduces the exact ledger state');
 
       // The same manifest restores into another school through its own admin.
-      await tfetch + '/admin/schools', {
+      await tfetch(backend.endpoint + '/admin/schools', {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-Owner-Token': 'owner-test-token'},
         body: JSON.stringify({name: 'School C'})
       }).then((r) => r.json()).then(async (body) => { globalThis.schoolC = body.schoolId; });
-      await tfetch + '/admin/memberships', {
+      await tfetch(backend.endpoint + '/admin/memberships', {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-Owner-Token': 'owner-test-token'},
         body: JSON.stringify({schoolId: globalThis.schoolC, sub: 'admin-c', role: 'studio-admin', name: 'Admin C'})
       }).then((r) => r.status);
       const adminCToken = (await tokens('admin-c', ['studio-admin'], 'school', {name: 'Admin C'})).access_token;
-      const crossRestore = await tfetch + '/restore', {
+      const crossRestore = await tfetch(backend.endpoint + '/restore', {
         method: 'POST', headers: auth(adminCToken), body: JSON.stringify({manifest: backup})
       }).then(async (r) => ({status: r.status, body: await r.json()}));
       assert.equal(crossRestore.status, 200);
@@ -349,13 +347,13 @@ if (hasPostgres) {
       await student.signIn();
       await student.client.sync();
       const exportToken = (await tokens('student-a2', ['student'], 'school')).access_token;
-      const manifest = await (await tfetch + '/account/export', {method: 'POST', headers: auth(exportToken)})).json();
+      const manifest = await (await tfetch(backend.endpoint + '/account/export', {method: 'POST', headers: auth(exportToken)})).json();
       assert.equal(manifest.kind, 'musicher-account-export');
       assert.ok(manifest.records.some((r) => r.key === 'completed:piano:3'));
       assert.equal(manifest.digest.length, 64);
 
       const deleteToken = (await tokens('student-a2', ['student'], 'school')).access_token;
-      assert.equal((await tfetch + '/account/delete', {method: 'POST', headers: auth(deleteToken)})).status, 200);
+      assert.equal((await tfetch(backend.endpoint + '/account/delete', {method: 'POST', headers: auth(deleteToken)})).status, 200);
       const afterDelete = await student.client.sync();
       assert.ok(afterDelete.pendingServer.every((r) => r.deleted), 'every record came back as a tombstone');
       const learnerList = (await get('/learners', (await tokens('teacher-a', ['teacher'], 'school')).access_token)).body.learners;
@@ -364,10 +362,10 @@ if (hasPostgres) {
 
     test('the last active administrator cannot be removed or demoted', async () => {
       const deleteToken = (await tokens('admin-a', ['studio-admin'], 'school')).access_token;
-      const refused = await tfetch + '/account/delete', {method: 'POST', headers: auth(deleteToken)}).then(async (r) => ({status: r.status, body: await r.json()}));
+      const refused = await tfetch(backend.endpoint + '/account/delete', {method: 'POST', headers: auth(deleteToken)}).then(async (r) => ({status: r.status, body: await r.json()}));
       assert.equal(refused.status, 403);
       assert.equal(refused.body.reason, 'last-active-admin');
-      const demote = await tfetch + '/admin/memberships', {
+      const demote = await tfetch(backend.endpoint + '/admin/memberships', {
         method: 'POST', headers: {'Content-Type': 'application/json', 'X-Owner-Token': 'owner-test-token'},
         body: JSON.stringify({schoolId: globalThis.schoolA, sub: 'admin-a', role: 'student'})
       }).then(async (r) => ({status: r.status, body: await r.json()}));
@@ -386,12 +384,12 @@ if (hasPostgres) {
       const teacherToken = (await tokens('teacher-a', ['teacher'], 'school')).access_token;
       const audit = (await get('/audit', teacherToken)).body;
       assert.equal(audit.chainOk, false, 'the tampered record breaks the chain');
-      const health = await (await tfetch + '/healthz')).json();
+      const health = await (await tfetch(backend.endpoint + '/healthz')).json();
       assert.equal(health.status, 'fail');
       assert.equal(health.checks['audit-chain-ok'], false);
       // Repair the record: the chain verifies again.
       await owner.query("update musicher.audit_log set action = " + lit2(victim[3]) + " where id = " + lit2(victim[0]));
-      const repaired = await (await tfetch + '/healthz')).json();
+      const repaired = await (await tfetch(backend.endpoint + '/healthz')).json();
       assert.equal(repaired.status, 'ok');
       await owner.end();
     });
