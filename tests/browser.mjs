@@ -57,7 +57,7 @@ const url='http://127.0.0.1:'+server.address().port+prefix;
 let testIssuer=null,platformService=null;
 const issuerLog=[];
 const profile=await mkdtemp(join(tmpdir(),'musicher-browser-'));
-let chrome,ws;const pending=new Map();let sequence=0;const errors=[];
+let chrome,ws;const pending=new Map();let sequence=0;const errors=[];let contextId=null;
 try{
   assert.ok(process.env.MUSICHER_CHROME,'Chrome executable required');
   chrome=spawn(process.env.MUSICHER_CHROME,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
@@ -69,6 +69,7 @@ try{
     const msg=JSON.parse(event.data);
     if(msg.id){const p=pending.get(msg.id);if(p){pending.delete(msg.id);clearTimeout(p.timer);msg.error?p.reject(Error(msg.error.message)):p.resolve(msg.result)}}
     else if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);
+    else if(msg.method==='Runtime.executionContextCreated'&&msg.params.context&&msg.params.context.auxData&&msg.params.context.auxData.isDefault)contextId=msg.params.context.id;
   });
   function send(method,params={}){
     return new Promise((resolve,reject)=>{
@@ -78,7 +79,10 @@ try{
     });
   }
   async function evaluate(expression){
-    const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});
+    // Always evaluate in the newest default context: after cross-origin
+    // navigations the previous default context keeps answering stale
+    // globals, which silently falsifies every poll.
+    const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true,...(contextId?{contextId}:{})});
     if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);
     return result.result.value;
   }
