@@ -101,7 +101,7 @@ const seedProgress = (storage, {completed = [], reviews = {}, scores = {}, setti
 let clock = 1000;
 const nextTime = () => ++clock;
 
-function makeDevice({sub, roles, org, seed, device = 'a', clientId} = {}) {
+function makeDevice({sub, roles, org, seed, device = 'a', clientId, endpoint} = {}) {
   const storage = memoryStorage();
   seedProgress(storage, seed || {});
   // The journal and the sync client must share one device id (as they do in
@@ -112,7 +112,7 @@ function makeDevice({sub, roles, org, seed, device = 'a', clientId} = {}) {
   const journal = createJournal(storage, deviceId);
   let token = null;
   const client = createSyncClient({
-    endpoint: service.endpoint,
+    endpoint: endpoint || service.endpoint,
     storage,
     journal,
     getAccessToken: async () => token,
@@ -408,12 +408,12 @@ test('the ledger survives a restart on its durable store, and refuses tampered f
     log: () => {}
   });
   try {
-    const device = makeDevice({sub: 'learner-1', roles: ['student'], org: 'studio-1', device: 'restart'});
+    const device = makeDevice({sub: 'learner-1', roles: ['student'], org: 'studio-1', device: 'restart', endpoint: revived.endpoint});
     await device.signIn();
     const pulled = await device.client.sync();
     assert.ok(pulled.pendingServer.some((r) => r.family === 'completed'), 'records survived the restart');
     // Memberships survived too: the educator view still resolves.
-    const teacher = makeDevice({sub: 'teacher-1', roles: ['teacher'], org: 'studio-1', device: 'restart'});
+    const teacher = makeDevice({sub: 'teacher-1', roles: ['teacher'], org: 'studio-1', device: 'restart', endpoint: revived.endpoint});
     await teacher.signIn();
     const educator = await teacher.client.fetchEducatorData();
     assert.ok(educator.learners.some((l) => l.sub === 'learner-1'));
