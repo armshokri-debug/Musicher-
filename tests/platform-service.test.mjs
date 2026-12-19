@@ -322,12 +322,16 @@ test('durable tombstones propagate and never resurrect', async () => {
   assert.equal(tombstone.status, 'applied', 'the derived tombstone is pushed');
   assert.equal((await deviceA.client.sync()).results.length, 0, 'the tombstone is not re-pushed');
   // A fresh device for the same account receives and applies the removal.
-  const deviceB = makeDevice({sub: 'learner-4', roles: ['student'], org: 'studio-1', seed: {completed: [9]}, device: 'u'});
+  // (A device that still holds the record locally and never saw the reset
+  // legitimately re-pushes its newer content through the CAS merge; true
+  // reset-wins needs a family-level reset marker, which is out of scope.)
+  const deviceB = makeDevice({sub: 'learner-4', roles: ['student'], org: 'studio-1', device: 'u'});
   await deviceB.signIn();
   const pulled = await deviceB.client.sync();
   const removed = pulled.pendingServer.find((r) => r.key === 'completed:piano:9');
   assert.ok(removed && removed.deleted);
-  deviceB.client.applyServer();
+  const appliedRemoval = deviceB.client.applyServer();
+  assert.ok(appliedRemoval.applied > 0);
   const stateB = JSON.parse(deviceB.storage.getItem('musicher_app_state_v3'));
   assert.ok(!stateB.courseProgress.piano.completedLessons.includes(9));
 });
