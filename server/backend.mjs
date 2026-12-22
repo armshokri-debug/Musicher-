@@ -118,7 +118,7 @@ export async function ensureAppRole(owner, {password}) {
   if (existing.length === 0) {
     await owner.query("create role musicher_app login password " + lit(password));
   } else {
-    await owner.query("alter role musicher_app login password " + lit(password) + " login");
+    await owner.query("alter role musicher_app password " + lit(password) + " login");
   }
 }
 
