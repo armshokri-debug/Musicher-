@@ -49,7 +49,7 @@ jobs:
           status=0
           node --test --test-reporter=tap tests/backend.test.mjs > backend-test.log 2>&1 || status=$?
           echo "--- backend gate status: $status ---"
-          grep -nE "^not ok|expected:|actual:|Error:" backend-test.log | head -50 || true
+          grep -nE "^not ok|^ +error:|expected:|actual:" backend-test.log | head -60 || true
           echo "--- summary ---"
           tail -12 backend-test.log
           exit $status
