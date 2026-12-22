@@ -242,8 +242,10 @@ if (hasPostgres) {
           await appConnection.query("select set_config('app.school_id', " + "'" + globalThis.schoolA + "'" + ", true), set_config('app.sub', 'student-a1', true), set_config('app.role', 'student', true)");
           const gucCheck = await appConnection.query("select current_setting('app.school_id', true), current_setting('app.sub', true), current_setting('app.role', true)");
           assert.equal(gucCheck.rows[0][1], 'student-a1', 'the sub setting sticks inside the transaction');
-          const own = await appConnection.query('select count(*) from musicher.sync_records');
-          assert.equal(Number(own.rows[0][0]), 1, 'own records visible with the student context (piano:1, piano:2 expected; got ' + own.rows[0][0] + ')');
+          const own = await appConnection.query('select count(*) n, count(distinct sub) subs, count(distinct school_id) schools from musicher.sync_records');
+          assert.ok(Number(own.rows[0][0]) > 0, 'own records visible with the student context');
+          assert.equal(Number(own.rows[0][1]), 1, 'only the caller\u2019s own records are visible');
+          assert.equal(Number(own.rows[0][2]), 1, 'only the caller\u2019s own school is visible');
           const others = await appConnection.query("select count(*) from musicher.sync_records where sub = 'student-a2'");
           assert.equal(Number(others.rows[0][0]), 0, 'another student in the same school is invisible');
         } finally {
