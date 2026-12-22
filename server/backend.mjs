@@ -222,21 +222,18 @@ export async function startBackend(config, overrides = {}) {
       sendJson(res, 401, {error: "unauthorized", reason: String(err && err.message)});
       return null;
     }
-    // Every app-role query runs inside request-scoped settings: the caller's
-    // own memberships are readable by their subject alone.
-    const memberships = (await transaction(app, async (tx) => {
-      await tx.query("select set_config('app.sub', " + lit(claims.sub) + ", true)");
-      return (await tx.query("select school_id::text, role from musicher.memberships where sub = " + lit(claims.sub))).rows
-        .map((row) => ({school_id: row[0], role: row[1]}));
-    }));
+    // Membership resolution is the authorization decision itself: it runs
+    // with full visibility on the owner connection (server-side, audited)
+    // and is enforced in code — the RLS policies remain as defense in depth
+    // for the data queries.
+    const memberships = (await owner.query(
+      "select school_id::text, role from musicher.memberships where sub = " + lit(claims.sub)
+    )).rows.map((row) => ({school_id: row[0], role: row[1]}));
     if (memberships.length === 0) {
       sendJson(res, 403, {error: "forbidden", reason: "no-membership"});
       return null;
     }
-    await transaction(app, async (tx) => {
-      await tx.query("select set_config('app.sub', " + lit(claims.sub) + ", true)");
-      // The provisioned display name wins over the token's short name so
-      // owner-provisioned roster names are not clobbered on every request.
+    await transaction(owner, async (tx) => {
       await tx.query(
         "insert into musicher.profiles (sub, name) values (" + lit(claims.sub) + ", " + lit(claims.name || claims.sub) + ") " +
         "on conflict (sub) do update set name = coalesce(nullif(musicher.profiles.name, ''), excluded.name), updated_at = now()"
@@ -386,7 +383,7 @@ export async function startBackend(config, overrides = {}) {
             }
             const updated = (await tx.query(
               "update musicher.sync_records set rev = " + jsonLit(record.rev) + ", data = " + jsonLit(record.data === undefined ? null : record.data) +
-              ", deleted = " + lit(!!record.deleted) + ", updated_at = now() " +
+              ", deleted = " + lit(!!record.deleted) + ", updated_at = now(), seq = nextval('musicher.sync_record_seq') " +
               "where school_id = " + lit(school) + "::uuid and sub = " + lit(ownerSub) + " and key = " + lit(record.key) +
               " and seq = " + lit(currentRow.seq) + " returning seq"
             )).rows;
