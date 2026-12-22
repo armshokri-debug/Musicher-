@@ -222,8 +222,9 @@ if (hasPostgres) {
       const appConnection = await pgConnect(APP_DATABASE_URL);
       try {
         // Without request settings nothing is visible at all.
-        // Without request settings nothing is visible at all.
-        const rlsState = await appConnection.query("select relname, relrowsecurity from pg_class where relnamespace = 'musicher'::regnamespace and relkind = 'r' order by relname");
+        // Without request settings nothing is visible at all. The migration
+        // bookkeeping table is owner-only (RLS asserted on the data tables).
+        const rlsState = await appConnection.query("select relname, relrowsecurity from pg_class where relnamespace = 'musicher'::regnamespace and relkind = 'r' and relname <> 'migrations' order by relname");
         const policyCount = await appConnection.query("select count(*) from pg_policies where schemaname = 'musicher'");
         assert.equal(Number(policyCount.rows[0][0]), 12, 'RLS policies installed: ' + JSON.stringify(rlsState.rows));
         for (const row of rlsState.rows) {

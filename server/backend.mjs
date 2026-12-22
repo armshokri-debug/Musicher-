@@ -127,6 +127,9 @@ export async function grantAppRole(owner) {
   await owner.query("grant select, insert, update, delete on all tables in schema musicher to musicher_app");
   await owner.query("grant usage, select on all sequences in schema musicher to musicher_app");
   await owner.query("grant execute on all functions in schema musicher to musicher_app");
+  // The migration bookkeeping table is owner-only: the app role must never
+  // read or alter it.
+  await owner.query("revoke all on musicher.migrations from musicher_app");
 }
 
 // ---------------------------------------------------------------- auth
