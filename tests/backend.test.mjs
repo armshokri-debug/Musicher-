@@ -222,26 +222,40 @@ if (hasPostgres) {
       const appConnection = await pgConnect(APP_DATABASE_URL);
       try {
         // Without request settings nothing is visible at all.
+        // Without request settings nothing is visible at all.
         const none = await appConnection.query('select count(*) from musicher.sync_records');
         assert.equal(Number(none.rows[0][0]), 0, 'RLS hides everything without the request context');
         // A student context sees only its own records in its own school.
-        await appConnection.query("select set_config('app.school_id', " + "'" + globalThis.schoolA + "'" + ", true), set_config('app.sub', 'student-a1', true), set_config('app.role', 'student', true)");
-        const own = await appConnection.query('select count(*) from musicher.sync_records');
-        assert.ok(Number(own.rows[0][0]) > 0);
-        const others = await appConnection.query("select count(*) from musicher.sync_records where sub = 'student-a2'");
-        assert.equal(Number(others.rows[0][0]), 0, 'another student in the same school is invisible');
-        // A direct cross-tenant INSERT with a student context is refused.
-        let refused = false;
+        // The settings are transaction-local, exactly as the backend sets
+        // them, so they must be queried inside the same transaction.
+        await appConnection.query('begin');
         try {
-          await appConnection.query("insert into musicher.sync_records (school_id, sub, key, family, rev) values ('" + globalThis.schoolB + "', 'student-b1', 'rls-probe', 'completed', '{}')");
-        } catch (err) {
-          refused = /row-level security|violates/i.test(String(err && err.message));
+          await appConnection.query("select set_config('app.school_id', " + "'" + globalThis.schoolA + "'" + ", true), set_config('app.sub', 'student-a1', true), set_config('app.role', 'student', true)");
+          const own = await appConnection.query('select count(*) from musicher.sync_records');
+          assert.equal(Number(own.rows[0][0]), 1, 'own records visible with the student context (piano:1, piano:2 expected; got ' + own.rows[0][0] + ')');
+          const others = await appConnection.query("select count(*) from musicher.sync_records where sub = 'student-a2'");
+          assert.equal(Number(others.rows[0][0]), 0, 'another student in the same school is invisible');
+        } finally {
+          await appConnection.query('commit');
         }
-        if (!refused) {
-          const probe = await appConnection.query("select count(*) from musicher.sync_records where key = 'rls-probe'");
-          refused = Number(probe.rows[0][0]) === 0;
+        // A direct cross-tenant INSERT with a student context is refused.
+        await appConnection.query('begin');
+        try {
+          await appConnection.query("select set_config('app.school_id', '" + globalThis.schoolA + "', true), set_config('app.sub', 'student-a1', true), set_config('app.role', 'student', true)");
+          let refused = false;
+          try {
+            await appConnection.query("insert into musicher.sync_records (school_id, sub, key, family, rev) values ('" + globalThis.schoolB + "', 'student-b1', 'rls-probe', 'completed', '{}')");
+          } catch (err) {
+            refused = /row-level security|violates/i.test(String(err && err.message));
+          }
+          if (!refused) {
+            const probe = await appConnection.query("select count(*) from musicher.sync_records where key = 'rls-probe'");
+            refused = Number(probe.rows[0][0]) === 0;
+          }
+          assert.ok(refused, 'the cross-tenant write is refused');
+        } finally {
+          await appConnection.query('rollback');
         }
-        assert.ok(refused, 'the cross-tenant write is refused');
       } finally {
         await appConnection.end();
       }
