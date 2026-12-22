@@ -399,13 +399,13 @@ export async function startBackend(config, overrides = {}) {
 
       if (req.method === "GET" && url.pathname === "/sync/pull") {
         const since = Number(url.searchParams.get("since")) || 0;
-        const records = (await transaction(app, async (tx) => {
+        const records = await transaction(app, async (tx) => {
           await tx.query(gucs(school, sub, role));
           return (await tx.query(
             "select key, family, rev::text, data::text, deleted, seq from musicher.sync_records " +
             "where school_id = " + lit(school) + "::uuid and sub = " + lit(sub) + " and seq > " + lit(since) + " order by seq"
-          )).rows;
-        })).rows.map((row) => ({key: row[0], family: row[1], rev: JSON.parse(row[2]), data: row[3] === null ? null : JSON.parse(row[3]), deleted: isTrue(row[4]), seq: Number(row[5])}));
+          )).rows.map((row) => ({key: row[0], family: row[1], rev: JSON.parse(row[2]), data: row[3] === null ? null : JSON.parse(row[3]), deleted: isTrue(row[4]), seq: Number(row[5])}));
+        });
         const cursor = records.reduce((max, record) => Math.max(max, record.seq), since);
         return sendJson(res, 200, {cursor, records});
       }
@@ -451,13 +451,13 @@ export async function startBackend(config, overrides = {}) {
       if (req.method === "GET" && url.pathname === "/assignments") {
         if (!educators(role)) return sendJson(res, 403, {error: "forbidden"});
         const learnerSub = url.searchParams.get("learner");
-        const rows = (await transaction(app, async (tx) => {
+        const rows = await transaction(app, async (tx) => {
           await tx.query(gucs(school, sub, role));
           return (await tx.query(
             "select sub, key, data::text, rev::text, seq from musicher.sync_records where school_id = " + lit(school) + "::uuid and family = 'assignment' and deleted = false" +
             (learnerSub ? " and sub = " + lit(learnerSub) : " and data->>'assignedBy' = " + lit(sub))
-          )).rows;
-        })).rows.map((row) => ({learner: row[0], key: row[1], ...(row[2] === null ? {} : JSON.parse(row[2])), rev: JSON.parse(row[3]), seq: Number(row[4])}));
+          )).rows.map((row) => ({learner: row[0], key: row[1], ...(row[2] === null ? {} : JSON.parse(row[2])), rev: JSON.parse(row[3]), seq: Number(row[4])}));
+        });
         return sendJson(res, 200, {assignments: rows});
       }
 
@@ -525,12 +525,12 @@ export async function startBackend(config, overrides = {}) {
       }
 
       if (req.method === "POST" && url.pathname === "/account/export") {
-        const records = (await transaction(app, async (tx) => {
+        const records = await transaction(app, async (tx) => {
           await tx.query(gucs(school, sub, role));
           return (await tx.query(
             "select key, family, rev::text, data::text, deleted, seq from musicher.sync_records where school_id = " + lit(school) + "::uuid and sub = " + lit(sub) + " order by key"
-          )).rows;
-        })).rows.map((row) => ({key: row[0], family: row[1], rev: JSON.parse(row[2]), data: row[3] === null ? null : JSON.parse(row[3]), deleted: isTrue(row[4]), seq: Number(row[5])}));
+          )).rows.map((row) => ({key: row[0], family: row[1], rev: JSON.parse(row[2]), data: row[3] === null ? null : JSON.parse(row[3]), deleted: isTrue(row[4]), seq: Number(row[5])}));
+        });
         const manifest = {
           kind: "musicher-account-export", sub, school, exportedAt: new Date().toISOString(), records,
           digest: sha256Hex(canonical(records))
@@ -569,12 +569,12 @@ export async function startBackend(config, overrides = {}) {
 
       if (req.method === "POST" && url.pathname === "/backup") {
         if (role !== "studio-admin") return sendJson(res, 403, {error: "forbidden"});
-        const records = (await transaction(app, async (tx) => {
+        const records = await transaction(app, async (tx) => {
           await tx.query(gucs(school, sub, role));
           return (await tx.query(
             "select sub, key, family, rev::text, data::text, deleted, seq from musicher.sync_records where school_id = " + lit(school) + "::uuid order by sub, key"
-          )).rows;
-        })).rows.map((row) => ({sub: row[0], key: row[1], family: row[2], rev: JSON.parse(row[3]), data: row[4] === null ? null : JSON.parse(row[4]), deleted: isTrue(row[5]), seq: Number(row[6])}));
+          )).rows.map((row) => ({sub: row[0], key: row[1], family: row[2], rev: JSON.parse(row[3]), data: row[4] === null ? null : JSON.parse(row[4]), deleted: isTrue(row[5]), seq: Number(row[6])}));
+        });
         const manifest = {
           kind: "musicher-school-backup", school, createdAt: new Date().toISOString(), records,
           digest: sha256Hex(canonical(records))
