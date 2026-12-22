@@ -53,6 +53,16 @@ jobs:
           echo "--- summary ---"
           tail -12 backend-test.log
           exit $status
+      - name: Dump backend database state
+        if: always()
+        run: |
+          node --input-type=module -e "
+            import {connect} from './server/pg.mjs';
+            const c = await connect(process.env.DATABASE_URL);
+            console.log('RECORDS:', JSON.stringify((await c.query('select school_id::text, sub, key, deleted, seq from musicher.sync_records order by seq')).rows));
+            console.log('MEMBERS:', JSON.stringify((await c.query('select school_id::text, sub, role from musicher.memberships')).rows));
+            await c.end();
+          " || true
       - name: Verify account-scoped local progress and consent
         run: node --test --test-reporter=dot tests/platform-scope.test.mjs
       - name: Verify platform merge policies
