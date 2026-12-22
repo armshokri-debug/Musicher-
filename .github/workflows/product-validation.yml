@@ -62,7 +62,7 @@ jobs:
             console.log('RECORDS:', JSON.stringify((await c.query('select school_id::text, sub, key, deleted, seq from musicher.sync_records order by seq')).rows));
             console.log('MEMBERS:', JSON.stringify((await c.query('select school_id::text, sub, role from musicher.memberships')).rows));
             await c.end();
-          " || true
+          " 2>&1 || true
       - name: Verify account-scoped local progress and consent
         run: node --test --test-reporter=dot tests/platform-scope.test.mjs
       - name: Verify platform merge policies
