@@ -59,8 +59,8 @@ jobs:
           node --input-type=module -e "
             import {connect} from './server/pg.mjs';
             const c = await connect(process.env.DATABASE_URL);
-            console.log('RECORDS:', JSON.stringify((await c.query('select school_id::text, sub, key, deleted, seq from musicher.sync_records order by seq')).rows));
-            console.log('MEMBERS:', JSON.stringify((await c.query('select school_id::text, sub, role from musicher.memberships')).rows));
+            console.log('RECORDS-BY-SUB:', JSON.stringify((await c.query('select school_id::text school, sub, count(*) n, bool_or(deleted) any_deleted from musicher.sync_records group by 1, 2 order by 1, 2')).rows));
+            console.log('MEMBERS-BY-SCHOOL:', JSON.stringify((await c.query('select school_id::text school, role, count(*) n from musicher.memberships group by 1, 2 order by 1, 2')).rows));
             await c.end();
           " 2>&1 || true
       - name: Verify account-scoped local progress and consent
