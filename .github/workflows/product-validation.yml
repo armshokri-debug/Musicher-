@@ -44,6 +44,8 @@ jobs:
         run: npm run lint
       - name: Verify platform sync, OIDC and tenant isolation on test infrastructure
         run: node --test --test-reporter=dot tests/platform-service.test.mjs
+      - name: Diagnose the backend sync flow
+        run: node --test --test-reporter=tap --test-name-pattern='roundtrip|converge' tests/backend.test.mjs 2>&1 | tail -75 || true
       - name: Verify the production backend against real PostgreSQL
         run: |
           status=0
