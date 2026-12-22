@@ -235,9 +235,13 @@ if (hasPostgres) {
         // A student context sees only its own records in its own school.
         // The settings are transaction-local, exactly as the backend sets
         // them, so they must be queried inside the same transaction.
+        const identity = await appConnection.query('select current_user, current_setting(\'app.school_id\', true)');
+        assert.equal(identity.rows[0][0], 'musicher_app', 'the app connection must be the non-superuser role');
         await appConnection.query('begin');
         try {
           await appConnection.query("select set_config('app.school_id', " + "'" + globalThis.schoolA + "'" + ", true), set_config('app.sub', 'student-a1', true), set_config('app.role', 'student', true)");
+          const gucCheck = await appConnection.query("select current_setting('app.school_id', true), current_setting('app.sub', true), current_setting('app.role', true)");
+          assert.equal(gucCheck.rows[0][1], 'student-a1', 'the sub setting sticks inside the transaction');
           const own = await appConnection.query('select count(*) from musicher.sync_records');
           assert.equal(Number(own.rows[0][0]), 1, 'own records visible with the student context (piano:1, piano:2 expected; got ' + own.rows[0][0] + ')');
           const others = await appConnection.query("select count(*) from musicher.sync_records where sub = 'student-a2'");
