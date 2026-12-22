@@ -223,6 +223,12 @@ if (hasPostgres) {
       try {
         // Without request settings nothing is visible at all.
         // Without request settings nothing is visible at all.
+        const rlsState = await appConnection.query("select relname, relrowsecurity from pg_class where relnamespace = 'musicher'::regnamespace and relkind = 'r' order by relname");
+        const policyCount = await appConnection.query("select count(*) from pg_policies where schemaname = 'musicher'");
+        assert.equal(Number(policyCount.rows[0][0]), 12, 'RLS policies installed: ' + JSON.stringify(rlsState.rows));
+        for (const row of rlsState.rows) {
+          assert.equal(row[1], 't', 'row level security enabled on ' + row[0]);
+        }
         const none = await appConnection.query('select count(*) from musicher.sync_records');
         assert.equal(Number(none.rows[0][0]), 0, 'RLS hides everything without the request context');
         // A student context sees only its own records in its own school.
