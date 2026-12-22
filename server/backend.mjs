@@ -232,9 +232,11 @@ export async function startBackend(config, overrides = {}) {
     }
     await transaction(app, async (tx) => {
       await tx.query("select set_config('app.sub', " + lit(claims.sub) + ", true)");
+      // The provisioned display name wins over the token's short name so
+      // owner-provisioned roster names are not clobbered on every request.
       await tx.query(
         "insert into musicher.profiles (sub, name) values (" + lit(claims.sub) + ", " + lit(claims.name || claims.sub) + ") " +
-        "on conflict (sub) do update set name = excluded.name, updated_at = now()"
+        "on conflict (sub) do update set name = coalesce(nullif(musicher.profiles.name, ''), excluded.name), updated_at = now()"
       );
     });
     return {claims, memberships};

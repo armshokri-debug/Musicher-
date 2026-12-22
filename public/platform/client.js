@@ -126,7 +126,11 @@ export function createSyncClient({endpoint, storage, journal, getAccessToken, sc
           body: JSON.stringify({records: pending})
         });
         if (response.status === 401) throw new Error("session-expired");
-        if (!response.ok) throw new Error("sync-push-failed");
+        if (!response.ok) {
+          let reason = "";
+          try { reason = ": " + ((await response.json()).reason || JSON.stringify(body || {})); } catch (err) {}
+          throw new Error("sync-push-failed" + reason);
+        }
         const body = await response.json();
         const outcome = body.results || [];
         results.push(...outcome);
@@ -161,7 +165,11 @@ export function createSyncClient({endpoint, storage, journal, getAccessToken, sc
         headers: authHeaders(token)
       });
       if (pullResponse.status === 401) throw new Error("session-expired");
-      if (!pullResponse.ok) throw new Error("sync-pull-failed");
+      if (!pullResponse.ok) {
+        let reason = "";
+        try { reason = ": " + JSON.stringify(await pullResponse.json()); } catch (err) {}
+        throw new Error("sync-pull-failed" + reason);
+      }
       const pullBody = await pullResponse.json();
       state.cursor = Math.max(Number(state.cursor) || 0, Number(pullBody.cursor) || 0);
       // The pending queue is persistent: a new pull merges into it instead
