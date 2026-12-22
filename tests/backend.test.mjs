@@ -155,7 +155,7 @@ if (hasPostgres) {
       const first = await learner.client.sync();
       assert.ok(first.results.every((r) => r.status === 'applied'));
       const replay = await learner.client.sync();
-      assert.equal(replay.results.length, 0, 'unchanged content is never re-pushed');
+      assert.deepEqual(replay.results, [], 'unchanged content is never re-pushed: ' + JSON.stringify(replay.results));
 
       const second = device({sub: 'student-a1', device: 'two'});
       await second.signIn();
