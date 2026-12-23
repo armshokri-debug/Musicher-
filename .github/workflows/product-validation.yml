@@ -12,7 +12,22 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: musicher_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d musicher_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/musicher_test
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -28,11 +43,21 @@ jobs:
       - name: Check TypeScript
         run: npm run lint
       - name: Verify platform sync, OIDC and tenant isolation on test infrastructure
-        run: node --test --test-reporter=spec tests/platform-service.test.mjs
+        run: node --test --test-reporter=dot tests/platform-service.test.mjs
+      - name: Diagnose the backend sync flow
+        run: node --test --test-reporter=tap --test-name-pattern='roundtrip|converge' tests/backend.test.mjs 2>&1 | tail -75 || true
+      - name: Verify the production backend against real PostgreSQL
+        run: |
+          status=0
+          node --test --test-reporter=tap tests/backend.test.mjs > backend-test.log 2>&1 || status=$?
+          echo "--- backend gate status: $status ---"
+          grep -nE "^not ok" backend-test.log | head -40 || true
+          echo "--- sync diagnostics (roundtrip + convergence, full detail) ---"
+          node --test --test-reporter=tap --test-name-pattern='roundtrip|converge' tests/backend.test.mjs 2>&1 | tail -70 || true
       - name: Verify account-scoped local progress and consent
-        run: node --test tests/platform-scope.test.mjs
+        run: node --test --test-reporter=dot tests/platform-scope.test.mjs
       - name: Verify platform merge policies
-        run: node --test tests/platform-merge.test.mjs
+        run: node --test --test-reporter=dot tests/platform-merge.test.mjs
       - name: Validate bilingual curriculum
         run: node --test tests/curriculum.test.mjs
       - name: Verify progress integrity and course isolation

@@ -15,7 +15,12 @@ const jwtEncode = (header, payload, key) => {
 
 export async function startTestIssuer({port = 0, log = () => {}} = {}) {
   const {publicKey, privateKey} = generateKeyPairSync("rsa", {modulusLength: 2048});
-  const jwk = {...publicKey.export({format: "jwk"}), kid: "test-key-1", use: "sig", alg: "RS256"};
+  const initialJwk = {...publicKey.export({format: "jwk"}), kid: "test-key-1", use: "sig", alg: "RS256"};
+  // The signing key is mutable so the JWKS-rotation behaviour of consumers
+  // can be exercised: __rotate-keys swaps in a fresh key and the JWKS
+  // endpoint then serves ONLY the new key (no overlap, like a hard
+  // rotation).
+  let signing = {privateKey, jwk: initialJwk};
   let claims = {sub: "learner-1", roles: ["student"], org: "studio-1", name: "Learner One"};
   const authorizations = new Map(); // state -> {challenge, nonce, claims, clientId, redirectUri}
   const codes = new Map(); // code -> authorization
@@ -46,6 +51,13 @@ export async function startTestIssuer({port = 0, log = () => {}} = {}) {
         return sendJson(200, {ok: true, claims});
       }
       if (path === "/platform-test/__config" && req.method === "GET") return sendJson(200, {claims});
+
+      if (path === "/platform-test/__rotate-keys" && req.method === "POST") {
+        const fresh = generateKeyPairSync("rsa", {modulusLength: 2048});
+        const kid = "test-key-" + randomBytes(4).toString("hex");
+        signing = {privateKey: fresh.privateKey, jwk: {...fresh.publicKey.export({format: "jwk"}), kid, use: "sig", alg: "RS256"}};
+        return sendJson(200, {ok: true, kid: signing.jwk.kid});
+      }
 
       if (path === "/platform-test/oidc/.well-known/openid-configuration") {
         const base = issuer(req.socket.localPort);
@@ -104,14 +116,14 @@ export async function startTestIssuer({port = 0, log = () => {}} = {}) {
           roles: code.claims.roles, org: code.claims.org, name: code.claims.name,
           iat: now, exp: now + 3600
         };
-        const header = {alg: "RS256", kid: jwk.kid, typ: "JWT"};
-        const idToken = jwtEncode(header, {...payload, nonce: code.nonce}, privateKey);
-        const accessToken = jwtEncode(header, payload, privateKey);
+        const header = {alg: "RS256", kid: signing.jwk.kid, typ: "JWT"};
+        const idToken = jwtEncode(header, {...payload, nonce: code.nonce}, signing.privateKey);
+        const accessToken = jwtEncode(header, payload, signing.privateKey);
         log("token-issued", payload.sub);
         return sendJson(200, {access_token: accessToken, id_token: idToken, token_type: "Bearer", expires_in: 3600});
       }
 
-      if (path === "/platform-test/oidc/jwks") return sendJson(200, {keys: [jwk]});
+      if (path === "/platform-test/oidc/jwks") return sendJson(200, {keys: [signing.jwk]});
 
       if (path === "/platform-test/oidc/logout") {
         log("logout", url.searchParams.get("id_token_hint") ? "with-hint" : "without-hint");
@@ -130,5 +142,5 @@ export async function startTestIssuer({port = 0, log = () => {}} = {}) {
 
   const server = await import("node:http").then((http) => http.createServer(serve));
   await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
-  return {server, port: server.address().port, issuer: issuer(server.address().port), jwks: {keys: [jwk]}};
+  return {server, port: server.address().port, issuer: issuer(server.address().port), jwks: {keys: [signing.jwk]}};
 }
