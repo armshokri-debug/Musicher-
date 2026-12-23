@@ -142,5 +142,5 @@ export async function startTestIssuer({port = 0, log = () => {}} = {}) {
 
   const server = await import("node:http").then((http) => http.createServer(serve));
   await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
-  return {server, port: server.address().port, issuer: issuer(server.address().port), jwks: {keys: [jwk]}};
+  return {server, port: server.address().port, issuer: issuer(server.address().port), jwks: {keys: [signing.jwk]}};
 }
