@@ -37,12 +37,25 @@ export function loadConfig(env) {
   const required = ["DATABASE_URL", "APP_DATABASE_URL", "ISSUER", "AUDIENCE", "OWNER_TOKEN"];
   const missing = required.filter((name) => !env[name]);
   if (missing.length > 0) throw new Error("backend: missing configuration: " + missing.join(", "));
+  // Transport security is fail-closed: database connections must use TLS
+  // (sslmode=require/verify-full) unless the operator explicitly accepts
+  // plaintext transport for a disposable environment.
+  const allowPlaintext = env.ALLOW_PLAINTEXT_DATABASE === "true";
+  for (const [name, url] of [["DATABASE_URL", env.DATABASE_URL], ["APP_DATABASE_URL", env.APP_DATABASE_URL]]) {
+    const mode = new URL(url).searchParams.get("sslmode");
+    if (!(mode === "require" || mode === "verify-full") && !allowPlaintext) {
+      throw new Error("backend: " + name + " must use sslmode=require (TLS) unless ALLOW_PLAINTEXT_DATABASE=true (got sslmode=" + (mode || "unset") + ")");
+    }
+  }
   return {
     databaseUrl: env.DATABASE_URL,
     appDatabaseUrl: env.APP_DATABASE_URL,
     issuer: env.ISSUER.replace(/\/+$/, ""),
     audience: env.AUDIENCE,
     ownerToken: env.OWNER_TOKEN,
+    corsOrigins: (env.CORS_ORIGINS || "").split(",").map((origin) => origin.trim()).filter(Boolean),
+    rateLimitPerMinute: Number(env.RATE_LIMIT_PER_MINUTE) || 240,
+    maxBodyBytes: Number(env.MAX_BODY_BYTES) || 1_000_000,
     port: Number(env.PORT) || 0
   };
 }
@@ -57,7 +70,8 @@ function appRolePasswordOf(appDatabaseUrl) {
 
 // -------------------------------------------------------------- migrations
 const MIGRATIONS = [
-  {name: "001-schema.sql", file: "schema.sql"}
+  {name: "001-schema.sql", file: "schema.sql"},
+  {name: "002-hardening.sql", file: "002-hardening.sql"}
 ];
 
 function splitStatements(sql) {
@@ -130,6 +144,21 @@ export async function grantAppRole(owner) {
   // The migration bookkeeping table is owner-only: the app role must never
   // read or alter it.
   await owner.query("revoke all on musicher.migrations from musicher_app");
+  // The audit log is append-only through the owner connection: the app
+  // role may read (policy-scoped) but never write, edit or purge it.
+  await owner.query("revoke insert, update, delete on musicher.audit_log from musicher_app");
+}
+
+// Transport security: the database connections must use TLS unless the
+// operator explicitly accepts plaintext for a disposable environment.
+function assertTransportSecurity(config) {
+  const allowPlaintext = config.allowPlaintextDatabase === true;
+  for (const [name, url] of [["DATABASE_URL", config.databaseUrl], ["APP_DATABASE_URL", config.appDatabaseUrl]]) {
+    const mode = new URL(url).searchParams.get("sslmode");
+    if (!(mode === "require" || mode === "verify-full") && !allowPlaintext) {
+      throw new Error("backend: " + name + " must use sslmode=require (TLS) unless ALLOW_PLAINTEXT_DATABASE=true (got sslmode=" + (mode || "unset") + ")");
+    }
+  }
 }
 
 // ---------------------------------------------------------------- auth
@@ -153,7 +182,9 @@ function verifyJwt(token, jwks, {issuer, audience}) {
   const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
   if (!audiences.includes(audience)) throw new Error("bad-audience");
   if (!payload.sub) throw new Error("missing-subject");
-  if (typeof payload.exp !== "number" || payload.exp * 1000 < Date.now() - 60000) throw new Error("expired-token");
+  const now = Date.now();
+  if (typeof payload.nbf === "number" && payload.nbf * 1000 > now + 60000) throw new Error("token-not-yet-valid");
+  if (typeof payload.exp !== "number" || payload.exp * 1000 < now - 60000) throw new Error("expired-token");
   return payload;
 }
 
@@ -193,9 +224,14 @@ async function verifyAuditChain(owner) {
 
 // ------------------------------------------------------------------ service
 export async function startBackend(config, overrides = {}) {
+  assertTransportSecurity(config);
   const jwksCache = {};
   const issuer = config.issuer;
   const audience = config.audience;
+  const corsOrigins = new Set(config.corsOrigins || []);
+  const rateWindowMs = 60000;
+  const rateLimit = Number(config.rateLimitPerMinute) || 240;
+  const rateState = new Map();
   const appPassword = config.appRolePassword || appRolePasswordOf(config.appDatabaseUrl);
   const owner = await pgConnect(config.databaseUrl);
   await ensureAppRole(owner, {password: appPassword});
@@ -203,25 +239,79 @@ export async function startBackend(config, overrides = {}) {
   await grantAppRole(owner);
   const app = await pgConnect(config.appDatabaseUrl);
 
-  const parseBody = async (req) => {
+  const parseBody = async (req, res) => {
+    const declared = Number(req.headers["content-length"] || 0);
+    if (declared > (config.maxBodyBytes || 1_000_000)) {
+      sendJson(res, 413, {error: "payload-too-large"}, corsHeaders(req));
+      return null;
+    }
     const chunks = [];
-    for await (const chunk of req) chunks.push(chunk);
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > (config.maxBodyBytes || 1_000_000)) {
+        sendJson(res, 413, {error: "payload-too-large"}, corsHeaders(req));
+        return null;
+      }
+      chunks.push(chunk);
+    }
     const text = Buffer.concat(chunks).toString("utf8");
     return text.length === 0 ? {} : JSON.parse(text);
   };
-  const sendJson = (res, status, body) => {
-    res.writeHead(status, {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"});
+
+  const corsHeaders = (req) => {
+    // Explicit origin allow-list only: a wildcard origin would hand any
+    // site the ability to read authenticated responses. Unlisted origins
+    // (and no-Origin same-origin clients) get no CORS headers at all.
+    const origin = req.headers.origin;
+    if (!origin || !corsOrigins.has(origin)) return {};
+    return {"Access-Control-Allow-Origin": origin, Vary: "Origin", "Access-Control-Allow-Credentials": "false"};
+  };
+  const sendJson = (res, status, body, extraHeaders = {}, req = null) => {
+    res.writeHead(status, {"Content-Type": "application/json", ...(req ? corsHeaders(req) : {}), ...extraHeaders});
     res.end(JSON.stringify(body));
   };
 
-  async function resolveCaller(req, res) {
-    let claims;
-    try {
-      claims = verifyJwt((req.headers.authorization || "").replace(/^Bearer\s+/i, ""), await loadJwks(issuer, jwksCache), {issuer, audience});
-    } catch (err) {
-      sendJson(res, 401, {error: "unauthorized", reason: String(err && err.message)});
-      return null;
+  // Fixed-window in-memory rate limiter, keyed by authenticated subject
+  // (abuse protection for sync, invitation redemption and management
+  // routes; the health probe is exempt).
+  const allowRequest = (key) => {
+    const nowMs = Date.now();
+    const entry = rateState.get(key);
+    if (!entry || nowMs - entry.start >= rateWindowMs) {
+      if (rateState.size > 10000) {
+        for (const [k, v] of rateState) if (nowMs - v.start >= rateWindowMs) rateState.delete(k);
+      }
+      rateState.set(key, {start: nowMs, count: 1});
+      return true;
     }
+    entry.count += 1;
+    return entry.count <= rateLimit;
+  };
+
+  async function verifyTokenWithRotation(req, res) {
+    const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return verifyJwt(token, await loadJwks(issuer, jwksCache), {issuer, audience});
+      } catch (err) {
+        // Key rotation: an unknown signing key triggers exactly one JWKS
+        // refetch so rotated issuer keys are picked up without restart;
+        // every other failure is final.
+        if (attempt === 0 && String(err && err.message) === "unknown-signing-key") {
+          delete jwksCache.jwks;
+          continue;
+        }
+        sendJson(res, 401, {error: "unauthorized", reason: String(err && err.message)});
+        return null;
+      }
+    }
+    return null;
+  }
+
+  async function resolveCaller(req, res) {
+    const claims = await verifyTokenWithRotation(req, res);
+    if (!claims) return null;
     // Membership resolution is the authorization decision itself: it runs
     // with full visibility on the owner connection (server-side, audited)
     // and is enforced in code — the RLS policies remain as defense in depth
@@ -258,7 +348,7 @@ export async function startBackend(config, overrides = {}) {
     try {
       if (req.method === "OPTIONS") {
         res.writeHead(204, {
-          "Access-Control-Allow-Origin": "*",
+          ...corsHeaders(req),
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Owner-Token"
         });
@@ -282,8 +372,12 @@ export async function startBackend(config, overrides = {}) {
       // later deliverable) ----------------------------------------------
       if (url.pathname.startsWith("/admin/")) {
         if (!ownerGuard(req, res)) return;
+        if (!allowRequest("owner")) {
+          return sendJson(res, 429, {error: "rate-limited", retryAfterSeconds: 10}, {"Retry-After": "10"}, req);
+        }
         if (req.method === "POST" && url.pathname === "/admin/schools") {
-          const body = await parseBody(req);
+          const body = await parseBody(req, res);
+          if (body === null) return;
           const name = String(body.name || "").slice(0, 120);
           if (!name) return sendJson(res, 400, {error: "invalid-request"});
           const id = (await owner.query("insert into musicher.schools (name) values (" + lit(name) + ") returning id::text")).rows[0][0];
@@ -291,7 +385,8 @@ export async function startBackend(config, overrides = {}) {
           return sendJson(res, 200, {schoolId: id});
         }
         if (req.method === "POST" && url.pathname === "/admin/memberships") {
-          const body = await parseBody(req);
+          const body = await parseBody(req, res);
+          if (body === null) return;
           if (!body.schoolId || !body.sub || !["student", "teacher", "studio-admin"].includes(body.role)) {
             return sendJson(res, 400, {error: "invalid-request"});
           }
@@ -325,6 +420,11 @@ export async function startBackend(config, overrides = {}) {
       // --- authenticated surface ----------------------------------------
       const caller = await resolveCaller(req, res);
       if (!caller) return;
+      // Abuse protection: fixed-window limit per authenticated subject on
+      // every state-changing or read route (the health probe is exempt).
+      if (!allowRequest("subject:" + caller.claims.sub)) {
+        return sendJson(res, 429, {error: "rate-limited", retryAfterSeconds: 10}, {"Retry-After": "10"}, req);
+      }
       const requestedSchool = url.searchParams.get("school");
       const membership = caller.memberships.find((m) => m.school_id === requestedSchool) || caller.memberships[0];
       const school = membership.school_id;
@@ -332,7 +432,8 @@ export async function startBackend(config, overrides = {}) {
       const sub = caller.claims.sub;
 
       if (req.method === "POST" && url.pathname === "/sync/push") {
-        const body = await parseBody(req);
+        const body = await parseBody(req, res);
+        if (body === null) return;
         const records = Array.isArray(body.records) ? body.records : [];
         const results = [];
         await transaction(app, async (tx) => {
@@ -347,9 +448,20 @@ export async function startBackend(config, overrides = {}) {
               continue;
             }
             // Educator assignment records are stored under the learner's
-            // subject; the RLS assignment policies authorize that write.
+            // subject — but only for learners of the educator's own school;
+            // anything else is refused so no orphaned cross-tenant records
+            // can be created.
             const ownerSub = record.family === "assignment" && educators(role) && typeof record.sub === "string" && record.sub.length > 0
               ? record.sub.slice(0, 128) : sub;
+            if (record.family === "assignment" && educators(role) && ownerSub !== sub) {
+              const learner = (await tx.query(
+                "select 1 from musicher.memberships where school_id = " + lit(school) + "::uuid and sub = " + lit(ownerSub) + " and role = 'student'"
+              )).rows;
+              if (learner.length === 0) {
+                results.push({key: record.key, status: "rejected", reason: "learner-not-in-this-school"});
+                continue;
+              }
+            }
             const current = (await tx.query(
               "select seq, rev::text, data::text, deleted from musicher.sync_records " +
               "where school_id = " + lit(school) + "::uuid and sub = " + lit(ownerSub) + " and key = " + lit(record.key)
@@ -463,7 +575,8 @@ export async function startBackend(config, overrides = {}) {
 
       if (req.method === "POST" && url.pathname === "/assignments") {
         if (!educators(role)) return sendJson(res, 403, {error: "forbidden"});
-        const body = await parseBody(req);
+        const body = await parseBody(req, res);
+        if (body === null) return;
         if (!body.learner || !Number.isInteger(body.lessonId) || body.lessonId < 1) return sendJson(res, 400, {error: "invalid-request"});
         const target = (await transaction(app, async (tx) => {
           await tx.query(gucs(school, sub, role));
@@ -482,13 +595,14 @@ export async function startBackend(config, overrides = {}) {
             jsonLit({lessonId: body.lessonId, title: String(body.title || "").slice(0, 200), dueAt: body.dueAt || null, assignedBy: sub, assignedAt: rev.updatedAt}) + ", false)"
           );
         });
-        await appendAudit(app, {actor: sub, action: "assignment-created", detail: {school, learner: body.learner, lessonId: body.lessonId}, school});
+        await appendAudit(owner, {actor: sub, action: "assignment-created", detail: {school, learner: body.learner, lessonId: body.lessonId}, school});
         return sendJson(res, 200, {ok: true, key});
       }
 
       if (req.method === "POST" && url.pathname === "/invites") {
         if (!educators(role)) return sendJson(res, 403, {error: "forbidden"});
-        const body = await parseBody(req);
+        const body = await parseBody(req, res);
+        if (body === null) return;
         if (!["student", "teacher", "studio-admin"].includes(body.role)) return sendJson(res, 400, {error: "invalid-request"});
         if (body.role === "studio-admin" && role !== "studio-admin") return sendJson(res, 403, {error: "forbidden", reason: "admin-invite-requires-admin"});
         const code = "musicher-" + randomBytes(18).toString("base64url");
@@ -500,12 +614,13 @@ export async function startBackend(config, overrides = {}) {
             lit(school) + "::uuid, " + lit(digest) + ", " + lit(body.role) + ", " + lit(sub) + ")"
           );
         });
-        await appendAudit(app, {actor: sub, action: "invitation-created", detail: {school, role, digestPrefix: digest.slice(0, 12)}, school});
+        await appendAudit(owner, {actor: sub, action: "invitation-created", detail: {school, role, digestPrefix: digest.slice(0, 12)}, school});
         return sendJson(res, 200, {code, role});
       }
 
       if (req.method === "POST" && url.pathname === "/invites/redeem") {
-        const body = await parseBody(req);
+        const body = await parseBody(req, res);
+        if (body === null) return;
         let schoolId;
         try {
           schoolId = (await app.query(
@@ -516,7 +631,7 @@ export async function startBackend(config, overrides = {}) {
           const kind = reason.includes("invite-already-used") ? "invite-already-used" : reason.includes("invite-not-found") ? "invite-not-found" : "invalid-invite";
           return sendJson(res, 403, {error: "forbidden", reason: kind});
         }
-        await appendAudit(app, {actor: sub, action: "invitation-redeemed", detail: {school: schoolId}, school: schoolId});
+        await appendAudit(owner, {actor: sub, action: "invitation-redeemed", detail: {school: schoolId}, school: schoolId});
         return sendJson(res, 200, {ok: true, schoolId});
       }
 
@@ -535,7 +650,7 @@ export async function startBackend(config, overrides = {}) {
           kind: "musicher-account-export", sub, school, exportedAt: new Date().toISOString(), records,
           digest: sha256Hex(canonical(records))
         };
-        await appendAudit(app, {actor: sub, action: "account-exported", detail: {school, records: records.length}, school});
+        await appendAudit(owner, {actor: sub, action: "account-exported", detail: {school, records: records.length}, school});
         return sendJson(res, 200, manifest);
       }
 
@@ -583,19 +698,20 @@ export async function startBackend(config, overrides = {}) {
           await tx.query(gucs(school, sub, role));
           await tx.query("insert into musicher.backups (school_id, manifest, created_by) values (" + lit(school) + "::uuid, " + jsonLit(manifest) + ", " + lit(sub) + ")");
         });
-        await appendAudit(app, {actor: sub, action: "backup-created", detail: {school, records: records.length}, school});
+        await appendAudit(owner, {actor: sub, action: "backup-created", detail: {school, records: records.length}, school});
         return sendJson(res, 200, manifest);
       }
 
       if (req.method === "POST" && url.pathname === "/restore") {
         if (role !== "studio-admin") return sendJson(res, 403, {error: "forbidden"});
-        const body = await parseBody(req);
+        const body = await parseBody(req, res);
+        if (body === null) return;
         const manifest = body.manifest;
         if (!manifest || manifest.kind !== "musicher-school-backup" || !Array.isArray(manifest.records)) {
           return sendJson(res, 400, {error: "invalid-manifest"});
         }
         if (sha256Hex(canonical(manifest.records)) !== manifest.digest) {
-          await appendAudit(app, {actor: sub, action: "restore-refused", detail: {school, reason: "digest-mismatch"}, school});
+          await appendAudit(owner, {actor: sub, action: "restore-refused", detail: {school, reason: "digest-mismatch"}, school});
           return sendJson(res, 400, {error: "manifest-digest-mismatch"});
         }
         // Staged restore: the school dataset is replaced inside one
@@ -612,7 +728,7 @@ export async function startBackend(config, overrides = {}) {
             );
           }
         });
-        await appendAudit(app, {actor: sub, action: "school-restored", detail: {school, records: manifest.records.length}, school});
+        await appendAudit(owner, {actor: sub, action: "school-restored", detail: {school, records: manifest.records.length}, school});
         return sendJson(res, 200, {ok: true, records: manifest.records.length});
       }
 

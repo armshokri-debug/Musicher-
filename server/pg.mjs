@@ -26,14 +26,14 @@ function parseUrl(url) {
     throw new Error("pg: unsupported connection scheme " + parsed.protocol);
   }
   const params = new URLSearchParams(parsed.search);
-  const sslmode = params.get("sslmode") || params.get("ssl");
+  const sslmode = params.get("sslmode") || params.get("ssl") || "require";
   return {
     host: parsed.hostname || "127.0.0.1",
     port: Number(parsed.port) || 5432,
     user: decodeURIComponent(parsed.username || "postgres"),
     password: decodeURIComponent(parsed.password || ""),
     database: decodeURIComponent(parsed.pathname.replace(/^\//, "")),
-    ssl: sslmode === "require" || sslmode === "verify-full" ? true : sslmode === "disable" ? false : "prefer"
+    ssl: sslmode === "require" || sslmode === "verify-full" ? true : sslmode === "disable" ? false : "strict"
   };
 }
 
@@ -101,7 +101,9 @@ async function openSocket(host, port, ssl) {
   });
   socket.setNoDelay(true);
   if (ssl === false) return socket;
-  // SSLRequest: Int32 length (8) + Int32 code. 'S' → upgrade, 'N' → plain.
+  // SSLRequest: Int32 length (8) + Int32 code. 'S' → upgrade, 'N' → refused.
+  // There is no silent downgrade: a server that refuses TLS fails the
+  // connection unless the caller explicitly chose sslmode=disable.
   socket.write(Buffer.concat([int32(8), int32(SSL_REQUEST_CODE)]));
   const answer = await new Promise((resolve, reject) => {
     socket.once("data", (chunk) => resolve(chunk[0]));
@@ -109,8 +111,7 @@ async function openSocket(host, port, ssl) {
     socket.once("close", () => reject(new Error("pg: connection closed")));
   });
   if (answer !== 0x53) {
-    if (ssl === true) throw new Error("pg: the server refused TLS but sslmode requires it");
-    return socket; // prefer: continue without TLS
+    throw new Error("pg: the server refused TLS (SSLRequest answered 'N') — no plaintext downgrade; use sslmode=disable only for disposable environments");
   }
   const tls = tlsConnect({socket, servername: host, rejectUnauthorized: true});
   await new Promise((resolve, reject) => {

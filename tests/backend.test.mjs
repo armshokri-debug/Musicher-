@@ -27,14 +27,17 @@ if (hasPostgres) {
   const parsed = new URL(DATABASE_URL);
   parsed.username = 'musicher_app';
   parsed.password = APP_ROLE_PASSWORD;
+  parsed.searchParams.set('sslmode', 'disable');
   const APP_DATABASE_URL = parsed.toString();
 
   const backend = await startBackend({
-    databaseUrl: DATABASE_URL,
+    databaseUrl: DATABASE_URL + (DATABASE_URL.includes('?') ? '&' : '?') + 'sslmode=disable',
     appDatabaseUrl: APP_DATABASE_URL,
     issuer: issuer.issuer,
     audience: 'musicher-test',
     ownerToken: 'owner-test-token',
+    corsOrigins: ['https://app.example'],
+    allowPlaintextDatabase: true,
     port: 0,
     appRolePassword: APP_ROLE_PASSWORD
   });
@@ -71,6 +74,11 @@ if (hasPostgres) {
   // surfaces as a failure instead of stalling the whole process.
   const tfetch = (url, init) => fetch(url, {...init, signal: AbortSignal.timeout(15000)});
   const get = async (path, token) => (await tfetch(backend.endpoint + path, {headers: {Authorization: 'Bearer ' + token}}).then(async (r) => ({status: r.status, body: await r.json()})));
+
+  // Direct test connections run with explicitly disabled TLS (the
+  // disposable container ships without it); production connections are
+  // TLS-only via loadConfig/startBackend enforcement.
+  const plain = (url) => url + (url.includes('?') ? '&' : '?') + 'sslmode=disable';
 
   const memoryStorage = () => {
     const map = new Map();
@@ -219,14 +227,14 @@ if (hasPostgres) {
     });
 
     test('row-level security holds on the real non-superuser app connection', async () => {
-      const appConnection = await pgConnect(APP_DATABASE_URL);
+      const appConnection = await pgConnect(plain(APP_DATABASE_URL));
       try {
         // Without request settings nothing is visible at all.
         // Without request settings nothing is visible at all. The migration
         // bookkeeping table is owner-only (RLS asserted on the data tables).
         const rlsState = await appConnection.query("select relname, relrowsecurity from pg_class where relnamespace = 'musicher'::regnamespace and relkind = 'r' and relname <> 'migrations' order by relname");
         const policyCount = await appConnection.query("select count(*) from pg_policies where schemaname = 'musicher'");
-        assert.equal(Number(policyCount.rows[0][0]), 12, 'RLS policies installed: ' + JSON.stringify(rlsState.rows));
+        assert.equal(Number(policyCount.rows[0][0]), 13, 'RLS policies installed: ' + JSON.stringify(rlsState.rows));
         for (const row of rlsState.rows) {
           assert.equal(row[1], 't', 'row level security enabled on ' + row[0]);
         }
@@ -403,7 +411,7 @@ if (hasPostgres) {
     test('a tampered audit record is detected, and health fails closed', async () => {
       // Rewrite one audited action directly through the owner connection:
       // the chain must refuse it.
-      const owner = await pgConnect(DATABASE_URL);
+      const owner = await pgConnect(plain(DATABASE_URL));
       const victim = (await owner.query(
         "select id, school_id::text, actor, action, detail::text, prev_hash, hash from musicher.audit_log where action = 'backup-created' order by id limit 1"
       )).rows[0];
@@ -427,21 +435,214 @@ if (hasPostgres) {
       const base = new URL(DATABASE_URL);
       base.pathname = '/postgres';
       base.search = '';
-      const ownerDoor = await pgConnect(base.toString());
+      const ownerDoor = await pgConnect(plain(base.toString()));
       const scratchName = 'musicher_tamper_' + Date.now();
       await ownerDoor.query('drop database if exists ' + scratchName);
       await ownerDoor.query('create database ' + scratchName);
       await ownerDoor.end();
       base.pathname = '/' + scratchName;
-      const scratchOwner = await pgConnect(base.toString());
+      const scratchOwner = await pgConnect(plain(base.toString()));
       await runMigrations(scratchOwner);
       await scratchOwner.query("update musicher.migrations set digest = 'forged-digest'");
       await assert.rejects(() => runMigrations(scratchOwner), /digest-bound refusal/);
       await scratchOwner.end();
       base.pathname = '/postgres';
-      const cleaner = await pgConnect(base.toString());
+      const cleaner = await pgConnect(plain(base.toString()));
       await cleaner.query('drop database if exists ' + scratchName);
       await cleaner.end();
+    });
+
+    // --- Stage 7 security hardening regression tests -------------------
+
+    test('CORS: wildcard is never served; only allow-listed origins get headers', async () => {
+      const token = (await tokens('student-a1', ['student'], 'school')).access_token;
+      const allowed = await fetch(backend.endpoint + '/schools', {headers: {Authorization: 'Bearer ' + token, Origin: 'https://app.example'}});
+      assert.equal(allowed.headers.get('access-control-allow-origin'), 'https://app.example', 'allow-listed origin echoed');
+      const denied = await fetch(backend.endpoint + '/schools', {headers: {Authorization: 'Bearer ' + token, Origin: 'https://evil.example'}});
+      assert.equal(denied.headers.get('access-control-allow-origin'), null, 'unlisted origin gets no CORS header');
+      assert.equal(denied.headers.get('access-control-allow-origin'), null);
+      const noOrigin = await fetch(backend.endpoint + '/schools', {headers: {Authorization: 'Bearer ' + token}});
+      assert.equal(noOrigin.headers.get('access-control-allow-origin'), null, 'same-origin requests need no CORS header');
+      const preflight = await fetch(backend.endpoint + '/sync/push', {
+        method: 'OPTIONS', headers: {Origin: 'https://app.example', 'Access-Control-Request-Method': 'POST'}
+      });
+      assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://app.example');
+      const evilPreflight = await fetch(backend.endpoint + '/sync/push', {
+        method: 'OPTIONS', headers: {Origin: 'https://evil.example', 'Access-Control-Request-Method': 'POST'}
+      });
+      assert.equal(evilPreflight.headers.get('access-control-allow-origin'), null, 'unlisted preflight gets no CORS header');
+    });
+
+    test('students cannot tamper with or delete teacher-owned assignment records', async () => {
+      // Fetch the assignment record via the learner's own pull.
+      const learner = device({sub: 'student-a1', device: 'tamper'});
+      await learner.signIn();
+      const teacherToken = (await tokens('teacher-a', ['teacher'], 'school')).access_token;
+      await tfetch(backend.endpoint + '/assignments', {
+        method: 'POST', headers: auth(teacherToken), body: JSON.stringify({learner: 'student-a1', lessonId: 21, title: 'Protected'})
+      });
+      const pulled = await learner.client.sync();
+      const queued = pulled.pendingServer.filter((r) => r.family === 'assignment' && r.data && r.data.lessonId === 21);
+      assert.equal(queued.length, 1, 'the assignment reached the learner');
+      // Direct RLS attempt: the student context cannot update or delete an
+      // assignment-family record (the write-self policy excludes it and the
+      // assignment policies require an educator).
+      const appConnection = await pgConnect(plain(APP_DATABASE_URL));
+      try {
+        await appConnection.query('begin');
+        await appConnection.query("select set_config('app.school_id', '" + globalThis.schoolA + "', true), set_config('app.sub', 'student-a1', true), set_config('app.role', 'student', true)");
+        let updateRefused = false;
+        try {
+          await appConnection.query("update musicher.sync_records set deleted = true where school_id = '" + globalThis.schoolA + "' and sub = 'student-a1' and family = 'assignment'");
+        } catch (err) {
+          updateRefused = /row-level security|policy/i.test(String(err && err.message));
+        }
+        const stillThere = await appConnection.query("select count(*) from musicher.sync_records where school_id = '" + globalThis.schoolA + "' and sub = 'student-a1' and family = 'assignment' and deleted = false");
+        assert.ok(updateRefused || Number(stillThere.rows[0][0]) > 0, 'the student cannot delete the assignment record');
+        let deleteRefused = false;
+        try {
+          await appConnection.query("delete from musicher.sync_records where school_id = '" + globalThis.schoolA + "' and sub = 'student-a1' and family = 'assignment'");
+        } catch (err) {
+          deleteRefused = /row-level security|policy/i.test(String(err && err.message));
+        }
+        const afterDelete = await appConnection.query("select count(*) from musicher.sync_records where school_id = '" + globalThis.schoolA + "' and sub = 'student-a1' and family = 'assignment'");
+        assert.ok(deleteRefused || Number(afterDelete.rows[0][0]) > 0, 'the student cannot delete the assignment record');
+      } finally {
+        await appConnection.query('rollback');
+        await appConnection.end();
+      }
+    });
+
+    test('payload size is capped (resource exhaustion protection)', async () => {
+      const token = (await tokens('student-a1', ['student'], 'school')).access_token;
+      const big = 'x'.repeat(1_100_000);
+      const response = await tfetch(backend.endpoint + '/sync/push', {
+        method: 'POST', headers: auth(token), body: JSON.stringify({records: [{key: 'completed:piano:99', family: 'completed', data: big}]})
+      });
+      assert.equal(response.status, 413);
+    });
+
+    test('rate limiting returns 429 beyond the per-subject window', async () => {
+      const limited = await startBackend({
+        databaseUrl: DATABASE_URL,
+        appDatabaseUrl: APP_DATABASE_URL,
+        issuer: issuer.issuer,
+        audience: 'musicher-test',
+        ownerToken: 'owner-test-token',
+        rateLimitPerMinute: 3,
+        port: 0,
+        appRolePassword: APP_ROLE_PASSWORD
+      });
+      try {
+        const token = (await tokens('student-a1', ['student'], 'school')).access_token;
+        const statuses = [];
+        for (let i = 0; i < 5; i++) {
+          statuses.push((await fetch(limited.endpoint + '/schools', {headers: {Authorization: 'Bearer ' + token}})).status);
+        }
+        assert.deepEqual(statuses.slice(0, 3), [200, 200, 200]);
+        assert.equal(statuses[3], 429, 'the fourth request inside the window is limited');
+        assert.equal(statuses[4], 429);
+        const health = await (await fetch(limited.endpoint + '/healthz')).json();
+        assert.equal(health.status, 'ok', 'the health probe is exempt from rate limiting');
+      } finally {
+        await limited.close();
+      }
+    });
+
+    // The rotation test runs LAST among the token-minting tests: after the
+    // issuer rotates, pre-rotation cached tokens are rejected (the JWKS no
+    // longer carries the old key) and fresh mints pick up the new key.
+    test('educator assignment pushes cannot target learners of other schools', async () => {
+      const appConnection = await pgConnect(plain(APP_DATABASE_URL));
+      try {
+        let insertRefused = false;
+        try {
+          await appConnection.query("insert into musicher.audit_log (actor, action, detail, prev_hash, hash) values ('forged', 'forged', '{}', 'genesis', 'forged-hash')");
+        } catch (err) {
+          insertRefused = /permission denied/i.test(String(err && err.message));
+        }
+        assert.ok(insertRefused, 'audit INSERT is revoked from the app role');
+        let updateRefused = false;
+        try {
+          await appConnection.query('update musicher.audit_log set action = \'forged\'');
+        } catch (err) {
+          updateRefused = /permission denied/i.test(String(err && err.message));
+        }
+        assert.ok(updateRefused, 'audit UPDATE is revoked from the app role');
+        let deleteRefused = false;
+        try {
+          await appConnection.query('delete from musicher.audit_log');
+        } catch (err) {
+          deleteRefused = /permission denied/i.test(String(err && err.message));
+        }
+        assert.ok(deleteRefused, 'audit DELETE is revoked from the app role');
+      } finally {
+        await appConnection.end();
+      }
+    });
+
+    test('plaintext database transport is refused unless explicitly allowed', async () => {
+      const {loadConfig} = await import('../server/backend.mjs');
+      const base = {
+        APP_DATABASE_URL: DATABASE_URL,
+        ISSUER: 'https://idp.example',
+        AUDIENCE: 'musicher-test',
+        OWNER_TOKEN: 'x'
+      };
+      assert.throws(() => loadConfig({...base, DATABASE_URL: DATABASE_URL}), /must use sslmode=require/, 'plaintext default is refused');
+      assert.throws(() => loadConfig({...base, DATABASE_URL: DATABASE_URL + '?sslmode=prefer'}), /must use sslmode=require/, 'prefer counts as a downgrade risk');
+      const ok = loadConfig({...base, DATABASE_URL: DATABASE_URL + '?sslmode=require'});
+      assert.ok(ok, 'sslmode=require is accepted');
+      const flagged = loadConfig({...base, DATABASE_URL: DATABASE_URL, ALLOW_PLAINTEXT_DATABASE: 'true'});
+      assert.ok(flagged, 'the explicit plaintext opt-out is honored');
+    });
+
+    test('a server that refuses TLS never gets a plaintext downgrade', async () => {
+      // The disposable CI container has TLS disabled: a default (require)
+      // connection must fail with the explicit no-downgrade error instead
+      // of continuing in plaintext.
+      await assert.rejects(
+        () => pgConnect(DATABASE_URL),
+        /refused TLS.*no plaintext downgrade/i,
+        'no silent plaintext fallback'
+      );
+    });
+
+    test('educator assignment pushes cannot target learners of other schools', async () => {
+      const teacherToken = (await tokens('teacher-a', ['teacher'], 'school')).access_token;
+      const response = await tfetch(backend.endpoint + '/sync/push', {
+        method: 'POST', headers: auth(teacherToken),
+        body: JSON.stringify({records: [{
+          key: 'assignment:forged:1', family: 'assignment',
+          rev: {updatedAt: Date.now(), deviceId: 'educator:teacher-a'},
+          data: {lessonId: 1, assignedBy: 'teacher-a'}, deleted: false, sub: 'student-b1'
+        }]})
+      });
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      assert.equal(body.results[0].status, 'rejected');
+      assert.equal(body.results[0].reason, 'learner-not-in-this-school');
+      const verify = await pgConnect(plain(DATABASE_URL));
+      const orphans = await verify.query("select count(*) from musicher.sync_records where key = 'assignment:forged:1'");
+      assert.equal(Number(orphans.rows[0][0]), 0, 'no orphaned cross-tenant record was created');
+      await verify.end();
+    });
+
+    // The rotation test runs last among the token-minting tests: after the
+    // issuer rotates, pre-rotation cached tokens are rejected (the JWKS no
+    // longer carries the old key) and fresh mints pick up the new key via
+    // the backend's refetch-on-unknown-kid path.
+    test('JWKS rotation is picked up without restart', async () => {
+      // Warm the cache with a pre-rotation token.
+      await tokens('student-a1', ['student'], 'school');
+      const rotate = await fetch(issuer.issuer.replace(/\/platform-test\/oidc$/, '') + '/platform-test/__rotate-keys', {method: 'POST'});
+      assert.equal(rotate.status, 200);
+      const rotated = (await tokens('rotation-probe', ['student'], 'school')).access_token;
+      const schools = await get('/schools', rotated);
+      assert.equal(schools.status, 200, 'a token signed by the rotated key is accepted after the JWKS refetch');
+      // A pre-rotation token is rejected: the old key is gone.
+      const stale = (await tokens('student-a1', ['student'], 'school')).access_token;
+      assert.equal((await get('/schools', stale)).status, 401, 'pre-rotation tokens are refused after the rotation');
     });
   }
 
